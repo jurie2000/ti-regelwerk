@@ -1,6 +1,7 @@
 .gradle/
 build/
 !tooling/build/
+!tooling/build/src/**/build/
 .kotlin/
 .idea/
 *.iml
