@@ -8,6 +8,7 @@ import java.sql.Connection
 import java.sql.DriverManager
 import kotlin.io.path.copyTo
 import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
@@ -76,6 +77,23 @@ class SqliteBuilderTest {
             db.strings("SELECT entity_id FROM states WHERE summary LIKE '%mehreren Zugängen%'"),
         )
         assertEquals(listOf("2017-01-01|2026-12-31"), db.strings("SELECT valid_from || '|' || valid_until FROM states"))
+    }
+
+    @Test
+    fun `sources are searchable by title`() {
+        val db = built().resolve("ti.sqlite")
+        assertEquals(listOf("gemSpec_Beispiel"), db.strings("SELECT id FROM search WHERE search MATCH '\"Beispiel-Spezifikation\"'"))
+    }
+
+    @Test
+    fun `retired entries stay out of the search in data`() {
+        val root = repoCopy()
+        val file = root.resolve("data/model/components/bsp-zugang.yaml")
+        file.writeText(file.readText().replace("status: bestätigt", "status: entfallen\nvalidUntil: 2026-06-30"))
+        val dir = SqliteBuilder.build(root, root.resolve("site"))
+        val db = dir.resolve("ti.sqlite")
+        assertEquals(listOf("bsp-zugang"), db.strings("SELECT id FROM components WHERE status = 'entfallen'"))
+        assertEquals(emptyList(), db.strings("SELECT id FROM search WHERE search MATCH 'Beispielzugang'"))
     }
 
     @Test

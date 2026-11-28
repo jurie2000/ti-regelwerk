@@ -4,6 +4,7 @@ import de.tiregelwerk.model.Catalog
 import de.tiregelwerk.model.CatalogLoader
 import de.tiregelwerk.model.Entry
 import de.tiregelwerk.model.ModelEntry
+import de.tiregelwerk.model.Status
 import java.nio.file.Files
 import java.nio.file.Path
 import java.sql.Connection
@@ -44,20 +45,21 @@ object SqliteBuilder {
         require(version.matches(v)) { "Ungültige Version: $v" }
         val dir = site.resolve("v").resolve(v)
         Files.createDirectories(dir)
-        write(dir.resolve("ti.sqlite"), repo.data)
-        write(dir.resolve("ti-archive.sqlite"), repo.archive)
+        write(dir.resolve("ti.sqlite"), repo.data, indexRetired = false)
+        write(dir.resolve("ti-archive.sqlite"), repo.archive, indexRetired = true)
         return dir
     }
 
     private fun write(
         file: Path,
         c: Catalog,
+        indexRetired: Boolean,
     ) {
         Files.deleteIfExists(file)
         DriverManager.getConnection("jdbc:sqlite:$file").use { db ->
             db.autoCommit = false
             db.createStatement().use { s -> SCHEMA.split(';').filter { it.isNotBlank() }.forEach(s::execute) }
-            fill(db, c)
+            fill(db, c, indexRetired)
             db.commit()
         }
     }
@@ -89,6 +91,7 @@ object SqliteBuilder {
     private fun fill(
         db: Connection,
         c: Catalog,
+        indexRetired: Boolean,
     ) {
         c.sources.forEach {
             db.insert(
@@ -103,10 +106,11 @@ object SqliteBuilder {
                 json(it.deadlines),
                 *it.meta(),
             )
+            db.insert("search", it.id, it.title, null, null, null)
         }
         c.facts.forEach {
             db.insert("facts", it.id, it.source, it.section, it.statement, it.status?.label(), *it.meta())
-            db.insert("search", it.id, null, null, null, it.statement)
+            if (indexRetired || it.status != Status.ENTFALLEN) db.insert("search", it.id, null, null, null, it.statement)
         }
         c.components.forEach {
             db.insert(
@@ -146,8 +150,10 @@ object SqliteBuilder {
         }
         c.modelEntries.forEach { m ->
             m.basedOn.forEach { db.insert("based_on", m.id, it) }
-            // Nur der aktuelle Stand wird durchsucht, frühere Stände (previous) nie.
-            db.insert("search", m.id, m.name, m.summary, m.aliases.joinToString(" ").ifEmpty { null }, null)
+            // Nur der aktuelle, nicht entfallene Stand wird durchsucht (im Archiv auch Entfallenes), previous nie.
+            if (indexRetired || m.status != Status.ENTFALLEN) {
+                db.insert("search", m.id, m.name, m.summary, m.aliases.joinToString(" ").ifEmpty { null }, null)
+            }
             m.previous.forEach {
                 db.insert(
                     "states",
