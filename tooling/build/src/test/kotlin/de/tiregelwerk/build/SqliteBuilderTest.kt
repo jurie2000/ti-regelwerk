@@ -166,4 +166,27 @@ class SqliteBuilderTest {
         assertEquals(1, run(arrayOf(root.toString()), PrintStream(out)))
         assertFalse(root.resolve("site").exists())
     }
+
+    @Test
+    fun `archived earlier states with the id of a data entry become states`() {
+        val root = repoCopy()
+        val src = root.resolve("data/model/components/bsp-terminal.yaml").readText().substringBefore("previous:")
+
+        fun archived(
+            year: String,
+            from: String,
+            until: String,
+        ) {
+            val f = root.resolve("archive/$year/model/components/bsp-terminal.yaml")
+            Files.createDirectories(f.parent)
+            f.writeText(src.replace("validFrom: 2027-01-01\n", "validFrom: $from\n").replace("validUntil: null", "validUntil: $until"))
+        }
+        archived("2023", "2017-01-01", "2023-12-31")
+        archived("2024", "2024-01-01", "2024-12-31")
+        val dir = SqliteBuilder.build(root, root.resolve("site"))
+        val arc = dir.resolve("ti-archive.sqlite")
+        assertEquals(listOf("bsp-terminal"), arc.strings("SELECT id FROM components WHERE id = 'bsp-terminal'"))
+        assertEquals(listOf("2024-01-01"), arc.strings("SELECT valid_from FROM states WHERE entity_id = 'bsp-terminal'"))
+        assertEquals(1, arc.strings("SELECT id FROM search WHERE id = 'bsp-terminal'").size)
+    }
 }

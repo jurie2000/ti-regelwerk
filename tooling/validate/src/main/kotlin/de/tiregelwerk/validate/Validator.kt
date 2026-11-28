@@ -166,9 +166,18 @@ object Validator {
 
         private fun ids() {
             val entries = sources.map { it to it.v.id } + facts.map { it to it.v.id } + models.map { it to it.v.id }
-            entries.groupBy { it.second }.filter { it.value.size > 1 }.forEach { (id, list) ->
-                list.drop(1).forEach { err(it.first, "id", "ID '$id' doppelt vergeben (zuerst in ${list.first().first.file})") }
-            }
+            entries
+                .groupBy { it.second }
+                .filter {
+                    it.value.size > 1 &&
+                        !archivedStates(
+                            it.value.map { e ->
+                                e.first
+                            },
+                        )
+                }.forEach { (id, list) ->
+                    list.drop(1).forEach { err(it.first, "id", "ID '$id' doppelt vergeben (zuerst in ${list.first().first.file})") }
+                }
             (sources.map { it as Item<*> to it.v.id } + models.map { it to it.v.id }).forEach { (i, id) ->
                 if (Path.of(i.file).nameWithoutExtension != id) err(i, "id", "Dateiname muss der ID '$id' entsprechen")
             }
@@ -186,6 +195,10 @@ object Validator {
                 if (prefix != null && !f.v.id.startsWith("F-$prefix-")) err(f, "id", "Fakten-ID muss mit 'F-$prefix-' beginnen")
             }
         }
+
+        /** Erlaubt: ein Modell-Eintrag in `data/` plus Archivdateien gleicher ID, die frühere Stände (5.5) tragen. */
+        private fun archivedStates(items: List<Item<*>>) =
+            items.all { it.v is ModelEntry } && items.count { !it.archived } <= 1 && items.map { it.v!!::class }.distinct().size == 1
 
         // Prüfungen 3, 4 (Schema: basedOn minItems), 6 (Verweise auf entfallene), 10 (data → archive)
 
@@ -222,13 +235,15 @@ object Validator {
         }
 
         private fun references() {
+            // Bei gleicher ID (Archivstand eines Eintrags aus data/) gilt der Eintrag in data/.
+            val current = models.sortedByDescending { it.archived }
             val index: Map<Kind, Map<String, Item<*>>> =
                 mapOf(
                     Kind.FACT to facts.associateBy { it.v.id },
                     Kind.SOURCE to sources.associateBy { it.v.id },
-                    Kind.COMPONENT to models.filter { it.v is Component }.associateBy { it.v.id },
-                    Kind.CONNECTION to models.filter { it.v is Connection }.associateBy { it.v.id },
-                    Kind.MODEL to models.associateBy { it.v.id },
+                    Kind.COMPONENT to current.filter { it.v is Component }.associateBy { it.v.id },
+                    Kind.CONNECTION to current.filter { it.v is Connection }.associateBy { it.v.id },
+                    Kind.MODEL to current.associateBy { it.v.id },
                 )
             (facts + models).forEach { item ->
                 refs(item.v).forEach { r ->
@@ -253,9 +268,15 @@ object Validator {
         private fun modelChecks(i: Item<ModelEntry>) {
             val m = i.v
             if (m.validUntil != null && m.validFrom > m.validUntil!!) err(i, "validUntil", "validUntil liegt vor validFrom")
-            if ((m.status == Status.ENTFALLEN) !=
-                (m.validUntil != null)
-            ) {
+            // Archivierte Altstände (5.5) tragen validUntil auch ohne Status 'entfallen'.
+            val mismatch =
+                if (i.archived) {
+                    m.status == Status.ENTFALLEN && m.validUntil == null
+                } else {
+                    (m.status == Status.ENTFALLEN) !=
+                        (m.validUntil != null)
+                }
+            if (mismatch) {
                 err(i, "validUntil", "Status 'entfallen' und validUntil gehören zusammen")
             }
             if (m.summary.length > 120 ||
