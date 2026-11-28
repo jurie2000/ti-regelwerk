@@ -1,0 +1,158 @@
+package de.tiregelwerk.build
+
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.sql.Connection
+import java.sql.DriverManager
+import kotlin.io.path.copyTo
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.relativeTo
+import kotlin.io.path.walk
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class SqliteBuilderTest {
+    private val fixtures = Path.of("../model/src/test/resources/fixtures").toAbsolutePath().normalize()
+    private val schemaDir = Path.of("../../schema").toAbsolutePath().normalize()
+
+    private fun repoCopy(): Path {
+        val dir = Files.createTempDirectory("repo")
+        fixtures.walk().filter { Files.isRegularFile(it) }.forEach {
+            val target = dir.resolve(it.relativeTo(fixtures).toString())
+            Files.createDirectories(target.parent)
+            it.copyTo(target)
+        }
+        schemaDir.walk().filter { Files.isRegularFile(it) }.forEach {
+            val target = dir.resolve("schema").resolve(it.relativeTo(schemaDir).toString())
+            Files.createDirectories(target.parent)
+            it.copyTo(target)
+        }
+        return dir
+    }
+
+    private fun <T> Path.query(
+        sql: String,
+        read: (java.sql.ResultSet) -> T,
+    ): List<T> =
+        DriverManager.getConnection("jdbc:sqlite:$this").use { db: Connection ->
+            db.createStatement().use { s ->
+                val rs = s.executeQuery(sql)
+                generateSequence { if (rs.next()) read(rs) else null }.toList()
+            }
+        }
+
+    private fun Path.strings(sql: String) = query(sql) { it.getString(1) }
+
+    private fun built(): Path {
+        val root = repoCopy()
+        return SqliteBuilder.build(root, root.resolve("site"))
+    }
+
+    @Test
+    fun `builds both databases under site v version`() {
+        val dir = built()
+        assertEquals("2026.12.0", dir.fileName.toString())
+        assertTrue(dir.resolve("ti.sqlite").exists())
+        assertTrue(dir.resolve("ti-archive.sqlite").exists())
+    }
+
+    @Test
+    fun `fts5 finds component by alias`() {
+        val db = built().resolve("ti.sqlite")
+        assertEquals(listOf("bsp-terminal"), db.strings("SELECT id FROM search WHERE search MATCH '\"Beispiel-KT\"'"))
+    }
+
+    @Test
+    fun `previous text is in states but not searchable`() {
+        val db = built().resolve("ti.sqlite")
+        assertEquals(emptyList(), db.strings("SELECT id FROM search WHERE search MATCH 'mehreren'"))
+        assertEquals(
+            listOf("bsp-terminal"),
+            db.strings("SELECT entity_id FROM states WHERE summary LIKE '%mehreren Zugängen%'"),
+        )
+        assertEquals(listOf("2017-01-01|2026-12-31"), db.strings("SELECT valid_from || '|' || valid_until FROM states"))
+    }
+
+    @Test
+    fun `sources are searchable by title`() {
+        val db = built().resolve("ti.sqlite")
+        assertEquals(listOf("gemSpec_Beispiel"), db.strings("SELECT id FROM search WHERE search MATCH '\"Beispiel-Spezifikation\"'"))
+    }
+
+    @Test
+    fun `retired entries stay out of the search in data`() {
+        val root = repoCopy()
+        val file = root.resolve("data/model/components/bsp-zugang.yaml")
+        file.writeText(file.readText().replace("status: bestätigt", "status: entfallen\nvalidUntil: 2026-06-30"))
+        val dir = SqliteBuilder.build(root, root.resolve("site"))
+        val db = dir.resolve("ti.sqlite")
+        assertEquals(listOf("bsp-zugang"), db.strings("SELECT id FROM components WHERE status = 'entfallen'"))
+        assertEquals(emptyList(), db.strings("SELECT id FROM search WHERE search MATCH 'Beispielzugang'"))
+    }
+
+    @Test
+    fun `archive entry only in archive database`() {
+        val dir = built()
+        assertEquals(emptyList(), dir.resolve("ti.sqlite").strings("SELECT id FROM components WHERE id = 'bsp-altgeraet'"))
+        assertEquals(emptyList(), dir.resolve("ti.sqlite").strings("SELECT id FROM search WHERE search MATCH 'Altgerät'"))
+        val archive = dir.resolve("ti-archive.sqlite")
+        assertEquals(listOf("bsp-altgeraet"), archive.strings("SELECT id FROM components"))
+        assertEquals(listOf("bsp-altgeraet"), archive.strings("SELECT id FROM search WHERE search MATCH 'Altgerät'"))
+    }
+
+    @Test
+    fun `stores validity status revision and last change`() {
+        val db = built().resolve("ti.sqlite")
+        val row =
+            db.strings(
+                "SELECT status||'|'||valid_from||'|'||ifnull(valid_until,'-')||'|'||revision||'|'||change_type||'|'||change_date||'|'||change_note FROM components WHERE id='bsp-terminal'",
+            )
+        assertEquals(listOf("bestätigt|2027-01-01|-|2|spec|2026-12-03|Ab 2027 ist das Terminal nur noch mit einem Zugang gepairt."), row)
+    }
+
+    @Test
+    fun `fills all tables and based_on`() {
+        val db = built().resolve("ti.sqlite")
+        listOf("sources", "facts", "components", "connections", "flows", "flow_steps", "rules", "based_on").forEach {
+            assertTrue(db.strings("SELECT count(*) FROM $it").single().toInt() > 0, it)
+        }
+        assertEquals(listOf("F-BSP-001"), db.strings("SELECT fact_id FROM based_on WHERE entity_id='bsp-terminal'"))
+    }
+
+    @Test
+    fun `rebuild overwrites existing files`() {
+        val root = repoCopy()
+        val dir = SqliteBuilder.build(root, root.resolve("site"))
+        SqliteBuilder.build(root, root.resolve("site"))
+        assertEquals(
+            2,
+            dir
+                .resolve("ti.sqlite")
+                .strings("SELECT count(*) FROM components")
+                .single()
+                .toInt(),
+        )
+    }
+
+    @Test
+    fun `run builds when valid`() {
+        val root = repoCopy()
+        assertEquals(0, run(arrayOf(root.toString()), PrintStream(ByteArrayOutputStream())))
+        assertTrue(root.resolve("site/v/2026.12.0/ti.sqlite").exists())
+    }
+
+    @Test
+    fun `run aborts on validation errors without writing`() {
+        val root = repoCopy()
+        root.resolve("data/model/components/bsp-zugang.yaml").writeText("id: kaputt\n")
+        val out = ByteArrayOutputStream()
+        assertEquals(1, run(arrayOf(root.toString()), PrintStream(out)))
+        assertFalse(root.resolve("site").exists())
+    }
+}
