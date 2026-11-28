@@ -1,0 +1,10 @@
+id: bsp-terminal-zugang
+a: { component: bsp-terminal }
+b: { component: bsp-zugang }
+protocol: SICCT
+summary: Terminal und Zugang sprechen SICCT über das LAN.
+basedOn: [F-BSP-002]
+status: bestätigt
+validFrom: 2020-01-01
+revision: 1
+lastChange: { type: neu, date: 2026-11-28 }

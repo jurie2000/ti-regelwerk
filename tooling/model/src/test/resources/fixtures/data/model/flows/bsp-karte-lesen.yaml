@@ -1,0 +1,21 @@
+id: bsp-karte-lesen
+name: Karte lesen
+summary: Der Zugang liest eine Karte über das Terminal aus.
+steps:
+  - n: 1
+    from: bsp-zugang
+    to: bsp-terminal
+    via: bsp-terminal-zugang
+    message: Leseauftrag
+    basedOn: [F-BSP-003]
+  - n: 2
+    from: bsp-terminal
+    to: bsp-zugang
+    via: bsp-terminal-zugang
+    message: Kartendaten
+    basedOn: [F-BSP-003]
+basedOn: [F-BSP-003]
+status: bestätigt
+validFrom: 2020-01-01
+revision: 1
+lastChange: { type: neu, date: 2026-11-28 }
