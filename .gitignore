@@ -1,0 +1,11 @@
+.gradle/
+build/
+!tooling/build/
+.kotlin/
+.idea/
+*.iml
+.DS_Store
+site/
+runs/
+*.sqlite
+.herdr/
