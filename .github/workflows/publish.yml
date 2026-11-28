@@ -1,0 +1,77 @@
+name: publish
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Bisherige Versionen von Pages holen
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p site/v site/bundles
+          code=$(curl -sSL -o /tmp/versions.json -w '%{http_code}' "$BASE_URL/versions.json")
+          if [ "$code" = "404" ]; then
+            echo "Noch kein veröffentlichter Stand (erster Lauf)."
+            exit 0
+          fi
+          [ "$code" = "200" ] || { echo "versions.json: HTTP $code" >&2; exit 1; }
+          for v in $(jq -r '.versions[]' /tmp/versions.json); do
+            curl -fsSL -o "site/bundles/$v.tar.gz" "$BASE_URL/bundles/$v.tar.gz"
+            mkdir -p "site/v/$v"
+            tar -xzf "site/bundles/$v.tar.gz" -C "site/v/$v"
+          done
+      - name: Build
+        run: ./gradlew :tooling:build:run
+      - name: Bundle der neuen Version für spätere Läufe
+        run: |
+          set -euo pipefail
+          v=$(jq -r '.latest' site/versions.json)
+          tar -czf "site/bundles/$v.tar.gz" -C "site/v/$v" .
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
+
+  release:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # TODO T-007: MCP-JAR bauen und per `gh release upload` hochladen (Platzhalter, bisher nur Checkout).

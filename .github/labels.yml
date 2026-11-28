@@ -1,0 +1,12 @@
+- name: spec
+  color: "0e8a16"
+  description: Spec-Änderung - die TI hat sich geändert (neuer Stand, previous)
+- name: korrektur
+  color: "d93f0b"
+  description: Korrektur - Fehler berichtigt, Gültigkeit bleibt
+- name: archiv
+  color: "5319e7"
+  description: Entfallenes wird nach archive/ verschoben
+- name: tooling
+  color: "1d76db"
+  description: Code, Schema, Workflows, keine Daten
