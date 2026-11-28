@@ -9,7 +9,10 @@ fun run(
     args: Array<String>,
     out: PrintStream = System.out,
 ): Int {
-    val findings = Validator.validate(Path.of(args.firstOrNull() ?: "."))
+    val list = args.toList()
+    val base = list.indexOf("--base").takeIf { it >= 0 }?.let { list.getOrNull(it + 1) }
+    val root = Path.of(list.filterIndexed { i, a -> !a.startsWith("--") && (i == 0 || list[i - 1] != "--base") }.firstOrNull() ?: ".")
+    val findings = Validator.validate(root) + (base?.let { PrMode.check(root, it) } ?: emptyList())
     findings.forEach { out.println(it) }
     return if (findings.any { it.severity == Severity.ERROR }) 1 else 0
 }
