@@ -63,6 +63,17 @@ class SqliteBuilderTest {
     }
 
     @Test
+    fun `meta table carries version date and archive limit in both databases`() {
+        val dir = built()
+        listOf("ti.sqlite", "ti-archive.sqlite").forEach {
+            assertEquals(
+                listOf("archive_after_months=24", "date=2026-12-01", "version=2026.12.0"),
+                dir.resolve(it).strings("SELECT key || '=' || value FROM meta ORDER BY key"),
+            )
+        }
+    }
+
+    @Test
     fun `fts5 finds component by alias`() {
         val db = built().resolve("ti.sqlite")
         assertEquals(listOf("bsp-terminal"), db.strings("SELECT id FROM search WHERE search MATCH '\"Beispiel-KT\"'"))

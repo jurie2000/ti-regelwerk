@@ -72,6 +72,17 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      # TODO T-007: MCP-JAR bauen und per `gh release upload` hochladen (Platzhalter, bisher nur Checkout).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: MCP-JAR bauen
+        run: ./gradlew :tooling:mcp:shadowJar
+      - name: JAR an das Release hängen
+        uses: softprops/action-gh-release@v2
+        with:
+          files: tooling/mcp/build/libs/ti-regelwerk-mcp.jar
