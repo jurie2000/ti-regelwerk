@@ -32,6 +32,7 @@ object SqliteBuilder {
         CREATE TABLE based_on (entity_id TEXT, fact_id TEXT, PRIMARY KEY (entity_id, fact_id));
         CREATE TABLE states (entity_id TEXT, valid_from TEXT, valid_until TEXT, status TEXT, name TEXT, summary TEXT,
             description TEXT, aliases TEXT, protocol TEXT, based_on TEXT);
+        CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
         CREATE VIRTUAL TABLE search USING fts5(id, name, summary, aliases, statement);
     """
 
@@ -45,8 +46,9 @@ object SqliteBuilder {
         require(version.matches(v)) { "Ungültige Version: $v" }
         val dir = site.resolve("v").resolve(v)
         Files.createDirectories(dir)
-        write(dir.resolve("ti.sqlite"), repo.data, indexRetired = false)
-        write(dir.resolve("ti-archive.sqlite"), repo.archive, indexRetired = true)
+        val meta = repo.data.meta
+        write(dir.resolve("ti.sqlite"), repo.data, indexRetired = false, meta)
+        write(dir.resolve("ti-archive.sqlite"), repo.archive, indexRetired = true, meta)
         return dir
     }
 
@@ -54,12 +56,19 @@ object SqliteBuilder {
         file: Path,
         c: Catalog,
         indexRetired: Boolean,
+        meta: de.tiregelwerk.model.Meta?,
     ) {
         Files.deleteIfExists(file)
         DriverManager.getConnection("jdbc:sqlite:$file").use { db ->
             db.autoCommit = false
             db.createStatement().use { s -> SCHEMA.split(';').filter { it.isNotBlank() }.forEach(s::execute) }
             fill(db, c, indexRetired)
+            // Version, Datum und Archivgrenze der Daten für den MCP-Server.
+            meta?.let {
+                db.insert("meta", "version", it.version)
+                db.insert("meta", "date", it.date.toString())
+                db.insert("meta", "archive_after_months", it.archiveAfterMonths.toString())
+            }
             db.commit()
         }
     }
