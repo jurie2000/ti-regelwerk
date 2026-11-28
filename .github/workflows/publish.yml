@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  # Laufstatus von spec-sync übernehmen (runs/latest.json), Pages baut nur dieser Workflow.
+  workflow_run:
+    workflows: [spec-sync]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -14,9 +19,12 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref_type == 'branch'
+    if: github.ref_type == 'branch' && github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,6 +34,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/configure-pages@v5
         id: pages
+      - name: Laufstatus aus spec-sync übernehmen
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: runs-latest
+          path: site/runs
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Laufstatus prüfen
+        if: github.event_name == 'workflow_run'
+        run: jq -e 'type == "object"' site/runs/latest.json > /dev/null
+      - name: Bisherigen Laufstatus von Pages holen
+        if: github.event_name != 'workflow_run'
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p site/runs
+          code=$(curl -sSL -o site/runs/latest.json -w '%{http_code}' "$BASE_URL/runs/latest.json")
+          if [ "$code" != "200" ]; then
+            [ "$code" = "404" ] || { echo "runs/latest.json: HTTP $code" >&2; exit 1; }
+            rm -f site/runs/latest.json
+          fi
       - name: Bisherige Versionen von Pages holen
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
