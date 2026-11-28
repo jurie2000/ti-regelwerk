@@ -1,0 +1,197 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Verbindung",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "a",
+    "b",
+    "protocol",
+    "summary",
+    "basedOn",
+    "status",
+    "validFrom",
+    "revision",
+    "lastChange"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "a": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        }
+      }
+    },
+    "b": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "component"
+      ],
+      "properties": {
+        "component": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]*$"
+        }
+      }
+    },
+    "protocol": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "basedOn": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^F-[A-Z0-9]{2,8}-[0-9]{3,}$"
+      },
+      "minItems": 1
+    },
+    "status": {
+      "enum": [
+        "bestätigt",
+        "plausibel",
+        "offen",
+        "entfallen"
+      ]
+    },
+    "validFrom": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+    },
+    "validUntil": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lastChange": {
+      "type": "object",
+      "required": [
+        "type",
+        "date"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "neu",
+            "spec",
+            "korrektur"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "spec",
+              "korrektur"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "note"
+        ]
+      }
+    },
+    "previous": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "validFrom",
+          "validUntil",
+          "basedOn",
+          "status"
+        ],
+        "properties": {
+          "validFrom": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "basedOn": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^F-[A-Z0-9]{2,8}-[0-9]{3,}$"
+            },
+            "minItems": 1
+          },
+          "status": {
+            "enum": [
+              "bestätigt",
+              "plausibel",
+              "offen",
+              "entfallen"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "aliases": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "protocol": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$id": "https://jurie2000.github.io/ti-regelwerk/schema/connection.json"
+}

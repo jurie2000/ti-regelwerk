@@ -1,0 +1,11 @@
+id: bsp-altgeraet
+name: Altgerät
+kind: device
+summary: Nicht mehr zugelassenes Beispielgerät.
+aliases: [AG]
+basedOn: [F-BSP-001]
+status: entfallen
+validFrom: 2010-01-01
+validUntil: 2024-12-31
+revision: 3
+lastChange: { type: spec, date: 2025-01-02, note: Zulassung ist ausgelaufen. }

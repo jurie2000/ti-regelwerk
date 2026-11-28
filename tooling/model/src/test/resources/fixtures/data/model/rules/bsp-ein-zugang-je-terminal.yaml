@@ -1,0 +1,9 @@
+id: bsp-ein-zugang-je-terminal
+kind: constraint
+summary: Ein Terminal ist nur mit einem Zugang gleichzeitig gepairt.
+subjects: [bsp-terminal, bsp-zugang]
+basedOn: [F-BSP-001]
+status: bestätigt
+validFrom: 2020-01-01
+revision: 1
+lastChange: { type: neu, date: 2026-11-28 }
