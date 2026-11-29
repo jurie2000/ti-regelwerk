@@ -1,0 +1,9 @@
+# Einstiegsseiten für `discover` (docs/001-pflege.md, Abschnitt 5). Nur gematik-Domains (Allowlist im Werkzeug).
+# Jede Seite listet Dokumentseiten unter /docs/<Typ>/<Typ>_<Name>/; die Versionen stehen auf der Dokumentseite.
+entryPages:
+  # Spezifikationsübersicht (gemSpecPages)
+  - {url: "https://gemspec.gematik.de/docs/gemSpec/", art: spezifikation}
+  # Produkttypsteckbriefe: nennen die verbindlichen Dokumente je Produkttyp
+  - {url: "https://gemspec.gematik.de/docs/gemProdT/", art: steckbrief}
+# offen: Anwendungsseiten im Fachportal (fachportal.gematik.de). Eine Einstiegs-URL ist noch nicht belegt;
+# erst eintragen, wenn sie an der echten Seite geprüft ist.
