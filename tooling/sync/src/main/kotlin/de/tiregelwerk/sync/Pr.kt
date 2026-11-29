@@ -93,8 +93,7 @@ object Pr {
         require(Files.exists(proposalFile)) { "proposal.md fehlt in runs/$runId" }
         val reportFile = dir.resolve("pruefbericht.md")
         val proposal = Files.readString(proposalFile).trimEnd()
-        val body = if (Files.exists(reportFile)) proposal + "\n\n---\n\n" + Files.readString(reportFile).trimEnd() else proposal
-        require(body.length <= MAX_BODY) { "PR-Text zu lang (${body.length} Zeichen, höchstens $MAX_BODY)" }
+        require(proposal.length <= MAX_BODY) { "PR-Text zu lang (${proposal.length} Zeichen, höchstens $MAX_BODY)" }
 
         fun git(vararg args: String): ProcResult = runner.run(root, listOf("git") + args)
 
@@ -110,6 +109,12 @@ object Pr {
         ) { "Keine Änderungen in data/: Abbruch ohne Ergebnis (Abschnitt 4.3)" }
         val branch = "sync/$mode-$today-$short"
         require(git("rev-parse", "--verify", "--quiet", "refs/heads/$branch").exit != 0) { "Branch existiert schon: $branch" }
+
+        // Prüfbericht (6.5) aus verified.yaml und Diff, solange noch kein Branch angelegt ist; sonst ein handgeschriebener.
+        val built = Report.build(root, runId, runner)?.also { Files.writeString(reportFile, it) }
+        val report = built ?: reportFile.takeIf { Files.exists(it) }?.let { Files.readString(it) }
+        val body = if (report != null) proposal + "\n\n---\n\n" + report.trimEnd() else proposal
+        require(body.length <= MAX_BODY) { "PR-Text zu lang (${body.length} Zeichen, höchstens $MAX_BODY)" }
 
         val title = if (area.isNotBlank()) "$mode: ${area.take(80)}" else "$mode: $runId"
         gitOk("checkout", "-b", branch)

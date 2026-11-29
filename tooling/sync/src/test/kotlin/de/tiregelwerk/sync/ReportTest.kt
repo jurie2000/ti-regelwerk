@@ -1,0 +1,241 @@
+package de.tiregelwerk.sync
+
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.LocalDate
+import kotlin.io.path.createDirectories
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** P-008a: Prüfbericht aus verified.yaml und Diff, jeder Eintrag mit Block und Link je Fakt, „Was prüfen?“ oben, Verworfenes gelistet. */
+class ReportTest {
+    @TempDir
+    lateinit var tmp: Path
+
+    private lateinit var repo: Path
+    private val link = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/"
+
+    private fun sh(vararg cmd: String) =
+        SystemRunner
+            .run(repo, cmd.toList())
+            .also { check(it.exit == 0) { it.err } }
+            .out
+            .trim()
+
+    @BeforeEach
+    fun setup() {
+        repo = tmp.resolve("repo").also { it.createDirectories() }
+        Path.of("../model/src/test/resources/fixtures/data").toFile().copyRecursively(repo.resolve("data").toFile())
+        sh("git", "init", "-q", "-b", "main")
+        sh("git", "config", "user.email", "t@example.org")
+        sh("git", "config", "user.name", "Test")
+        sh("git", "add", ".")
+        sh("git", "commit", "-q", "-m", "start")
+
+        // Entwurf des bearbeiter: neue Fakten, neuer Eintrag, geänderter Bestandseintrag
+        repo.resolve("data/facts/gemSpec_Demo.yaml").writeText(
+            """
+            - {id: F-DEMO-001, source: gemSpec_Demo, section: "4.2", statement: "Ein Terminal ist mit höchstens einem Konnektor | Zugang gepairt.", revision: 1}
+            - {id: F-DEMO-002, source: gemSpec_Demo, section: "4.3", statement: "Terminal und Konnektor sprechen SICCT über das LAN, sofern der Betreiber es freigibt.", revision: 1}
+            - {id: F-DEMO-003, source: gemSpec_Demo, section: "5.1", statement: "Der Konnektor speichert nichts.", revision: 1}
+            """.trimIndent() + "\n",
+        )
+        repo.resolve("data/model/components/demo-terminal.yaml").writeText(
+            """
+            id: demo-terminal
+            name: Demo-Kartenterminal
+            kind: device
+            summary: Liest Karten.
+            basedOn: [F-DEMO-001, F-DEMO-002]
+            status: bestätigt
+            lastChange: {type: neu, date: 2026-12-07}
+            """.trimIndent() + "\n",
+        )
+        val old = repo.resolve("data/model/components/bsp-terminal.yaml")
+        old.writeText(old.readText().replace("revision: 2", "revision: 3") + "\n")
+
+        val run = repo.resolve("runs/r1").also { it.createDirectories() }
+        run.resolve("triage.yaml").writeText("mode: neu\narea: Demo-Kartenterminal\nkeywords: []\n")
+        run.resolve("sources.yaml").writeText(
+            "sources:\n" +
+                "  - {id: gemSpec_Demo, url: \"$link\", resolvedUrl: \"$link\", newVersion: \"1.0.0\", " +
+                "retrieved: \"2026-12-07\", status: neu}\n" +
+                "  - {id: gemSpec_Kaputt, url: \"https://x/\", resolvedUrl: \"https://x/\", " +
+                "retrieved: \"2026-12-07\", status: unklar, note: Version nicht auflösbar}\n",
+        )
+        run.resolve("candidates.yaml").writeText(
+            """
+            - {id: K-1, source: gemSpec_Demo, section: "4.2", quote: "mit höchstens einem Konnektor", statement: "Ein Terminal ist mit höchstens einem Konnektor | Zugang gepairt.", confidence: hoch}
+            - {id: K-2, source: gemSpec_Demo, section: "4.3", quote: "SICCT über das LAN", statement: "Terminal und Konnektor sprechen SICCT über das LAN.", confidence: hoch}
+            - {id: K-3, source: gemSpec_Demo, section: "5.1", quote: "gibt es nicht", statement: "Der Konnektor speichert alles.", confidence: mittel}
+            - {id: K-4, source: gemSpec_Demo, section: "9.9", quote: "egal", statement: "Etwas anderes.", confidence: hoch}
+            - {id: K-5, source: gemSpec_Demo, section: "4.2", quote: "Zugang gepairt", statement: "Ein Zugang ist gepairt.", confidence: mittel}
+            """.trimIndent() + "\n",
+        )
+        run.resolve("located.yaml").writeText(
+            """
+            results:
+              - {candidate: K-4, status: nicht_auffindbar, reason: "Abschnitt 9.9 nicht im Inhaltsverzeichnis von gemSpec_Demo"}
+            """.trimIndent() + "\n",
+        )
+        run.resolve("verified.yaml").writeText(
+            """
+            - candidate: K-1
+              verdict: belegt
+              reason: ausdrücklich
+              locator: {section: "4.2", requirement: A_90001, keyword: MUSS, link: "$link#A_90001"}
+              counterChecks: [{where: "4.2.3", finding: Ausnahme beim Wechsel, effect: präzisiert}]
+              questions: []
+            - candidate: K-2
+              verdict: teilweise
+              reason: nur mit Freigabe
+              locator: {section: "4.3", page: 7, requirement: A_90002, keyword: SOLL, link: "$link#A_90002"}
+              questions: [{q: "Gilt das auch beim TI-Gateway?", blocking: nein}]
+              suggestedStatement: Terminal und Konnektor sprechen SICCT über das LAN, sofern der Betreiber es freigibt.
+            - candidate: K-3
+              verdict: nicht_belegt
+              reason: Die Stelle sagt das Gegenteil.
+            - candidate: K-5
+              verdict: belegt
+              reason: ok
+              locator: {section: "4.2", link: "$link#4.2"}
+              questions: [{q: "Gilt das immer?", blocking: ja}]
+            """.trimIndent() + "\n",
+        )
+    }
+
+    private fun report() = Report.build(repo, "r1")!!
+
+    @Test
+    fun `Kopf nennt Modus, Bereich, Lauf, Quellen mit Version und Abrufdatum und die Zahlen`() {
+        val r = report()
+        assertTrue(r.startsWith("## Prüfbericht\n"))
+        assertTrue(r.contains("**Modus:** neu · **Bereich:** Demo-Kartenterminal · **Lauf:** r1"))
+        assertTrue(r.contains("gemSpec_Demo 1.0.0 (abgerufen 2026-12-07)"))
+        assertTrue(
+            r.contains("Kandidaten 5 · belegt 2 · teilweise 1 · verworfen 2 · Gegenfragen 2"),
+            r.lines().first { it.contains("Zahlen") },
+        )
+    }
+
+    @Test
+    fun `Was prüfen steht oben und nennt teilweise, Gegenfragen, mittleres Vertrauen und Fakten ohne Beleg`() {
+        val r = report()
+        val order =
+            listOf(
+                "### Was prüfen?",
+                "### Einträge",
+                "### Fakten ohne geänderten Eintrag",
+                "### Verworfen",
+                "### Offene Punkte",
+            ).map {
+                r.indexOf(it)
+            }
+        assertTrue(order.all { it >= 0 } && order == order.sorted(), "Reihenfolge: $order")
+        val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
+        assertTrue(check.contains("**F-DEMO-003** hat keinen Beleg"))
+        assertTrue(
+            check.contains("**K-2** nur teilweise belegt, übernommen als: „Terminal und Konnektor sprechen SICCT über das LAN, sofern"),
+        )
+        assertTrue(check.contains("Gegenfrage zu **K-2**: Gilt das auch beim TI-Gateway? (nicht blockierend)"))
+        assertTrue(check.contains("Gegenfrage zu **K-5**: Gilt das immer? (blockierend)"))
+        assertTrue(check.contains("**K-5** hat Vertrauen „mittel“"))
+        assertTrue(check.indexOf("F-DEMO-003") < check.indexOf("K-2"), "Fakt ohne Beleg zuerst")
+    }
+
+    @Test
+    fun `jeder Eintrag hat einen Block mit Link je Fakt, Gegenprüfung und Checkbox`() {
+        val r = report()
+        val block = r.substring(r.indexOf("> **`demo-terminal`"), r.indexOf("### Fakten ohne geänderten Eintrag"))
+        assertTrue(block.lines().filter { it.isNotBlank() }.all { it.startsWith(">") })
+        assertTrue(block.contains("> **`demo-terminal` · Demo-Kartenterminal** (neu)"))
+        val rows = block.lines().filter { it.startsWith("> | F-DEMO") }
+        assertEquals(2, rows.size)
+        assertTrue(
+            rows.all { it.contains("](https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/#A_9000") },
+            rows.toString(),
+        )
+        assertTrue(rows[0].contains("[gemSpec_Demo 1.0.0, Abschnitt 4.2, A_90001 (MUSS)]"))
+        assertTrue(rows[1].contains("[gemSpec_Demo 1.0.0, Abschnitt 4.3, S. 7, A_90002 (SOLL)]"))
+        assertTrue(
+            rows[0].contains("„mit höchstens einem Konnektor“") && rows[0].contains("| belegt |") && rows[1].contains("| teilweise |"),
+        )
+        assertTrue(rows[0].contains("Konnektor \\| Zugang"), "Pipe im Text ist maskiert")
+        assertTrue(block.contains("> Gegenprüfung: 4.2.3 präzisiert (Ausnahme beim Wechsel)"))
+        assertTrue(block.contains("> - [ ] geprüft"))
+    }
+
+    @Test
+    fun `geänderter Bestandseintrag erscheint mit Änderungsart und Bestandsfakt`() {
+        val r = report()
+        val block =
+            r.substring(
+                r.indexOf("> **`bsp-terminal`"),
+                r.indexOf("> **`demo-terminal`").let {
+                    if (it >
+                        r.indexOf("> **`bsp-terminal`")
+                    ) {
+                        it
+                    } else {
+                        r.indexOf("### Fakten ohne geänderten Eintrag")
+                    }
+                },
+            )
+        assertTrue(block.contains("(spec)"), block)
+        assertTrue(block.contains("| F-BSP-001 |") && block.contains("Bestand, nicht in diesem Lauf geprüft"))
+    }
+
+    @Test
+    fun `Fakt ohne Eintrag und Verworfenes sind gelistet, Gründe stehen dabei`() {
+        val r = report()
+        val loose = r.substring(r.indexOf("### Fakten ohne geänderten Eintrag"), r.indexOf("### Verworfen"))
+        assertTrue(loose.contains("| F-DEMO-003 |") && loose.contains("ohne Beleg"))
+        val rejected = r.substring(r.indexOf("### Verworfen"), r.indexOf("### Offene Punkte"))
+        assertTrue(rejected.contains("| K-3 | Der Konnektor speichert alles. | nicht_belegt | Die Stelle sagt das Gegenteil. |"))
+        assertTrue(
+            rejected.contains("| K-4 |") &&
+                rejected.contains("nicht_auffindbar") &&
+                rejected.contains("Abschnitt 9.9 nicht im Inhaltsverzeichnis"),
+        )
+        assertTrue(r.substring(r.indexOf("### Offene Punkte")).contains("Quelle gemSpec_Kaputt übersprungen: Version nicht auflösbar"))
+    }
+
+    @Test
+    fun `ohne verified yaml gibt es keinen Bericht`() {
+        Files.delete(repo.resolve("runs/r1/verified.yaml"))
+        assertNull(Report.build(repo, "r1"))
+    }
+
+    @Test
+    fun `pr hängt den Bericht an den PR-Text und legt pruefbericht md ab`() {
+        repo.resolve("runs/r1/proposal.md").writeText("# Vorschlag\nText.\n")
+        val calls = mutableListOf<String>()
+        val runner =
+            Runner { dir, cmd ->
+                if (cmd[0] != "gh") {
+                    SystemRunner.run(dir, cmd)
+                } else {
+                    if (cmd.getOrNull(1) == "pr") calls += Path.of(cmd[cmd.indexOf("--body-file") + 1]).readText()
+                    ProcResult(0, if (cmd.getOrNull(2) == "list") "[{\"name\":\"neu\"}]" else "https://github.com/x/y/pull/1\n", "")
+                }
+            }
+        // origin für den Push
+        val remote = tmp.resolve("remote.git").also { it.createDirectories() }
+        SystemRunner.run(remote, listOf("git", "init", "-q", "--bare"))
+        sh("git", "remote", "add", "origin", remote.toString())
+        val result = Pr.run(repo, "r1", runner, LocalDate.parse("2026-12-07"))
+        assertEquals("https://github.com/x/y/pull/1", result.url)
+        val body = calls.single()
+        assertTrue(body.startsWith("# Vorschlag\nText.\n\n---\n\n## Prüfbericht"))
+        assertEquals(
+            repo.resolve("runs/r1/pruefbericht.md").readText().trimEnd(),
+            body.substringAfter("\n\n---\n\n").trimEnd(),
+        )
+    }
+}
