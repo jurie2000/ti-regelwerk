@@ -23,7 +23,7 @@ schritte:
   - {id: sources-check, art: tool, befehl: sources-check, zweck: "Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen", status: pending}
   - {id: sections, art: tool, befehl: sections, zweck: "Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen", status: pending}
   - {id: extract, art: agent, agent: extractor, skill: spec-sync-extract, zweck: "Fakt-Kandidaten mit Prüfzitat schreiben", status: pending}
-  - {id: verify, art: agent, agent: gegenpruefer, befehl: locate, zweck: "Fundstelle finden, unabhängig gegenprüfen", status: pending}
+  - {id: verify, art: agent, agent: gegenpruefer, skill: spec-sync-verify, befehl: locate, zweck: "Fundstelle finden, unabhängig gegenprüfen", status: pending}
   - {id: propose, art: agent, agent: bearbeiter, skill: spec-sync-propose, zweck: "Belegte Kandidaten mit data/ abgleichen und als Entwurf einarbeiten", status: pending}
   - {id: validate, art: tool, befehl: validate, zweck: "Validator und ./gradlew check auf dem Lauf-Branch", status: pending}
   - {id: pr, art: tool, befehl: pr, zweck: "Branch, Pull Request mit Prüfbericht; Status waiting_for_human", status: pending}
