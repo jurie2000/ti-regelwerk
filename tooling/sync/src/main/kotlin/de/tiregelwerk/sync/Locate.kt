@@ -1,0 +1,247 @@
+package de.tiregelwerk.sync
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.module.kotlin.convertValue
+import com.fasterxml.jackson.module.kotlin.readValue
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
+
+/** Fakt-Kandidat aus `candidates.yaml` (Abschnitt 6.2); nur die Felder, die `locate` braucht. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class Candidate(
+    val id: String,
+    val source: String,
+    val section: String,
+    val quote: String,
+)
+
+/** Genaue Fundstelle eines Prüfzitats (wird später am Fakt gespeichert, Abschnitt 6.4). */
+data class Locator(
+    val section: String,
+    val page: Int? = null,
+    val anchor: String? = null,
+    val requirement: String? = null,
+    val keyword: String? = null,
+    val link: String? = null,
+)
+
+/** Ergebnis je Kandidat in `located.yaml`: `gefunden` mit [locator] oder `nicht_auffindbar` mit [reason]. */
+data class LocateResult(
+    val candidate: String,
+    val status: String,
+    val reason: String? = null,
+    val locator: Locator? = null,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+private data class Toc(
+    val sections: List<TocEntry>,
+)
+
+/** `locate` (docs/001-pflege.md, Abschnitt 5): findet das Prüfzitat im zitierten Abschnitt und baut die Fundstelle. */
+object Locate {
+    private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
+    private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
+    private const val REQ = """(?:[A-Z]+\d?-)?A_\d+(?:-\d+)?"""
+    private val REQ_ANY = Regex("""\b$REQ\b""")
+    private val REQ_HEADING = Regex("""(?m)^\s*(?:\[=>]\s*)?($REQ)\s+[-–]\s+\S""")
+    private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
+    private val CANONICAL =
+        mapOf(
+            "DÜRFEN NICHT" to "DARF NICHT",
+            "SOLLEN NICHT" to "SOLL NICHT",
+            "MÜSSEN" to "MUSS",
+            "SOLLEN" to "SOLL",
+            "KÖNNEN" to "KANN",
+        )
+
+    /** Position `[start, end)` des Zitats im Original [text]; tolerant bei Leerzeichen, Groß-/Kleinschreibung, Silbentrennung. */
+    fun find(
+        text: String,
+        quote: String,
+    ): IntRange? {
+        for (dropHyphens in listOf(false, true)) {
+            val t = Normalized(text, dropHyphens)
+            val q = Normalized(quote, dropHyphens).text.trim()
+            if (q.isEmpty()) return null
+            val i = t.text.indexOf(q)
+            if (i >= 0) return t.map[i] until (t.map[i + q.length - 1] + 1)
+        }
+        return null
+    }
+
+    private class Normalized(
+        raw: String,
+        dropHyphens: Boolean,
+    ) {
+        val text: String
+        val map: IntArray
+
+        init {
+            val out = StringBuilder()
+            val idx = ArrayList<Int>()
+
+            fun emit(
+                c: Char,
+                at: Int,
+            ) {
+                out.append(c)
+                idx += at
+            }
+            var i = 0
+            while (i < raw.length) {
+                val c = raw[i]
+                when {
+                    c == '­' -> {}
+                    c.isWhitespace() || c == ' ' -> if (out.isNotEmpty() && out.last() != ' ') emit(' ', i)
+                    c == '-' && hyphenation(raw, i, out) -> i = skipSpaces(raw, i + 1) - 1
+                    c == '-' || c in "–—‒" -> if (!dropHyphens) emit('-', i)
+                    c in "„“”‟«»" -> emit('"', i)
+                    c in "‘’‚" -> emit('\'', i)
+                    else -> emit(c.lowercaseChar(), i)
+                }
+                i++
+            }
+            text = out.toString()
+            map = idx.toIntArray()
+        }
+
+        /** Trennstrich am Zeilenende: Buchstabe davor, Zeilenumbruch, Kleinbuchstabe danach. */
+        private fun hyphenation(
+            raw: String,
+            i: Int,
+            out: StringBuilder,
+        ): Boolean {
+            val j = skipSpaces(raw, i + 1)
+            return out.isNotEmpty() &&
+                out.last().isLetter() &&
+                j < raw.length &&
+                raw[j].isLowerCase() &&
+                raw.substring(i + 1, j).contains('\n')
+        }
+
+        private fun skipSpaces(
+            raw: String,
+            from: Int,
+        ): Int {
+            var j = from
+            while (j < raw.length && (raw[j].isWhitespace() || raw[j] == ' ')) j++
+            return j
+        }
+    }
+
+    /** Nächstliegende Anforderungs-ID vor oder im Zitat: bevorzugt eine Kopfzeile `ID - Titel`, sonst jede ID. */
+    fun requirement(
+        text: String,
+        range: IntRange,
+    ): String? {
+        val before = text.substring(0, range.last + 1)
+        return REQ_HEADING
+            .findAll(before)
+            .lastOrNull()
+            ?.groupValues
+            ?.get(1) ?: REQ_ANY.findAll(before).lastOrNull()?.value
+    }
+
+    /** Erstes Schlüsselwort im Satz (bzw. in den Sätzen), die das Zitat enthalten; `null` ohne Treffer. */
+    fun keyword(
+        text: String,
+        range: IntRange,
+    ): String? {
+        val sentence = text.substring(sentenceStart(text, range.first), sentenceEnd(text, range.last + 1))
+        val found = KEYWORD.find(sentence)?.value ?: return null
+        return CANONICAL[found] ?: found
+    }
+
+    private fun isTerminator(
+        text: String,
+        i: Int,
+    ): Boolean {
+        if (text[i] == '\n') return true
+        if (text[i] !in ".!?" || i + 1 >= text.length || !text[i + 1].isWhitespace()) return false
+        val word = text.substring(0, i).takeLastWhile { it.isLetter() }
+        return text[i] != '.' || word.length > 3
+    }
+
+    private fun sentenceStart(
+        text: String,
+        from: Int,
+    ): Int {
+        var i = from - 1
+        while (i >= 0 && !isTerminator(text, i)) i--
+        return i + 1
+    }
+
+    private fun sentenceEnd(
+        text: String,
+        from: Int,
+    ): Int {
+        var i = from
+        while (i < text.length && !isTerminator(text, i)) i++
+        return minOf(i + 1, text.length)
+    }
+
+    /** Fundstelle für ein Zitat in einem Abschnitt; `null`, wenn das Zitat nicht vorkommt. */
+    fun locator(
+        entry: TocEntry,
+        text: String,
+        quote: String,
+        sourceUrl: String,
+    ): Locator? {
+        val range = find(text, quote) ?: return null
+        val requirement = requirement(text, range)
+        val page = entry.pageStarts?.lastOrNull { it.offset <= range.first }?.page ?: entry.page
+        val base = sourceUrl.substringBefore('#')
+        val link =
+            when {
+                page != null -> "$base#page=$page"
+                else -> (requirement ?: entry.anchor)?.let { "$base#$it" } ?: base
+            }
+        return Locator(entry.number, page, entry.anchor, requirement, keyword(text, range), link)
+    }
+
+    /** Liest `candidates.yaml`, `sources.yaml` und `text/<quelle>/toc.yaml`; schreibt `located.yaml`. */
+    fun run(
+        root: Path,
+        runId: String,
+    ): List<LocateResult> {
+        val dir = RunFiles.runDir(root, runId)
+        val tree = RunFiles.yaml.readTree(dir.resolve("candidates.yaml").toFile())
+        val list: JsonNode =
+            if (tree.isArray) {
+                tree
+            } else {
+                tree["candidates"]
+                    ?: throw IllegalArgumentException("candidates.yaml: Liste fehlt")
+            }
+        val candidates = RunFiles.yaml.convertValue<List<Candidate>>(list)
+        val sources = RunFiles.yaml.readValue<Map<String, List<SourceResult>>>(dir.resolve("sources.yaml").toFile())["sources"].orEmpty()
+        val results = candidates.map { locate(dir, it, sources) }
+        RunFiles.writeYaml(dir.resolve("located.yaml"), mapOf("results" to results))
+        return results
+    }
+
+    private fun locate(
+        dir: Path,
+        c: Candidate,
+        sources: List<SourceResult>,
+    ): LocateResult {
+        fun missing(reason: String) = LocateResult(c.id, "nicht_auffindbar", reason)
+        if (!SOURCE_ID.matches(c.source)) return missing("Ungültige Quellen-ID: ${c.source}")
+        val source = sources.firstOrNull { it.id == c.source } ?: return missing("Quelle ${c.source} nicht in sources.yaml")
+        val tocFile = dir.resolve("text/${c.source}/toc.yaml")
+        if (!Files.exists(tocFile)) return missing("Kein Inhaltsverzeichnis für ${c.source} (sections gelaufen?)")
+        val entry =
+            RunFiles.yaml
+                .readValue<Toc>(tocFile.toFile())
+                .sections
+                .firstOrNull { it.number == c.section }
+                ?: return missing("Abschnitt ${c.section} nicht im Inhaltsverzeichnis von ${c.source}")
+        if (!FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
+        val text = Files.readString(dir.resolve("text/${c.source}/${entry.file}"))
+        val locator = locator(entry, text, c.quote, source.resolvedUrl) ?: return missing("Zitat nicht im Abschnitt ${c.section} gefunden")
+        return LocateResult(c.id, "gefunden", locator = locator)
+    }
+}

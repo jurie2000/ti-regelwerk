@@ -1,0 +1,141 @@
+package de.tiregelwerk.sync
+
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class LocateTest {
+    @TempDir
+    lateinit var root: Path
+
+    private val text =
+        """
+        [=>]
+        TIP1-A_2971 - Über LAN-Netzwerk administrieren
+        Das eHealth-Kartenterminal KANN Schnittstellen anbieten, die es ermöglichen.
+        [<=]
+        A_17225-01 - Pairing
+        Siehe auch A_1111. Ein Terminal MUSS mit genau einem Konnek-
+        tor gepairt sein. Es DARF NICHT mehrfach gepairt werden.
+        [<=]
+        Das Gerät MUSS z. B. ein „Konnektor“ nutzen.
+        """.trimIndent()
+
+    private fun found(quote: String) = Locate.find(text, quote)?.let { text.substring(it) }
+
+    @Test
+    fun `Zitat wird gefunden, tolerant bei Leerzeichen, Umbruch, Groß- und Kleinschreibung`() {
+        assertEquals("Das eHealth-Kartenterminal KANN Schnittstellen", found("das  eHealth-Kartenterminal\nkann schnittstellen"))
+        assertEquals("genau einem Konnek-\ntor gepairt", found("genau einem Konnektor gepairt"))
+        assertEquals("„Konnektor“ nutzen", found("\"Konnektor\" nutzen"))
+    }
+
+    @Test
+    fun `fehlendes oder leeres Zitat wird nicht gefunden`() {
+        assertNull(found("eHealth Kartenterminal"), "Bindestrich ist kein Leerzeichen")
+        assertNull(found("gibt es nicht"))
+        assertNull(found("   "))
+    }
+
+    @Test
+    fun `Anforderungs-ID ist die Kopfzeile davor, nicht ein Verweis im Text`() {
+        val r = Locate.find(text, "genau einem Konnektor gepairt")!!
+        assertEquals("A_17225-01", Locate.requirement(text, r))
+        assertEquals("TIP1-A_2971", Locate.requirement(text, Locate.find(text, "Schnittstellen anbieten")!!))
+        assertNull(Locate.requirement("Text ohne Kennung. Zitat hier.", Locate.find("Text ohne Kennung. Zitat hier.", "Zitat hier")!!))
+    }
+
+    @Test
+    fun `Schlüsselwort kommt aus dem Satz des Zitats`() {
+        fun kw(q: String) = Locate.keyword(text, Locate.find(text, q)!!)
+        assertEquals("KANN", kw("Schnittstellen anbieten"))
+        assertEquals("MUSS", kw("genau einem Konnektor gepairt"))
+        assertEquals("DARF NICHT", kw("mehrfach gepairt"))
+        assertEquals("MUSS", kw("nutzen"), "z. B. beendet den Satz nicht")
+        assertNull(kw("Über LAN-Netzwerk administrieren"))
+    }
+
+    @Test
+    fun `Link bei HTML zeigt auf die Anforderung, sonst auf den Abschnittsanker`() {
+        val entry = TocEntry("4.2.1", "Pairing", text.length, "4.2.1.txt", anchor = "4.2.1")
+        val l =
+            Locate.locator(
+                entry,
+                text,
+                "genau einem Konnektor gepairt",
+                "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/",
+            )!!
+        assertEquals("https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_17225-01", l.link)
+        assertEquals(Locator("4.2.1", null, "4.2.1", "A_17225-01", "MUSS", l.link), l)
+        val ohneId = Locate.locator(entry, "Nur Text hier.", "Nur Text", "https://x/doc/#alt")!!
+        assertEquals("https://x/doc/#4.2.1", ohneId.link)
+    }
+
+    @Test
+    fun `Link bei PDF nennt die Seite des Zitats`() {
+        val entry = TocEntry("4.2", "T", 50, "4.2.txt", page = 40, pageStarts = listOf(PageStart(40, 0), PageStart(41, 20)))
+        val t = "Erste Seite Text hier.\nZweite Seite: Zitat steht hier."
+        assertEquals(41, Locate.locator(entry, t, "Zitat steht hier", "https://x/doc.pdf")!!.page)
+        assertEquals("https://x/doc.pdf#page=41", Locate.locator(entry, t, "Zitat steht hier", "https://x/doc.pdf")!!.link)
+        assertEquals("https://x/doc.pdf#page=40", Locate.locator(entry, t, "Erste Seite", "https://x/doc.pdf")!!.link)
+        assertNull(Locate.locator(entry, t, "fehlt", "https://x/doc.pdf"))
+    }
+
+    private fun setup(candidates: String) {
+        val dir = root.resolve("runs/r1").also { it.createDirectories() }
+        dir.resolve("sources.yaml").writeText(
+            "sources:\n  - {id: gemSpec_KT, url: \"https://gemspec.gematik.de/k/\", resolvedUrl: \"https://gemspec.gematik.de/k/\"," +
+                " retrieved: \"2026-12-07\", status: neu}\n",
+        )
+        val text = root.resolve("runs/r1/text/gemSpec_KT").also { it.createDirectories() }
+        text.resolve("4.2.1.txt").writeText(this.text + "\n")
+        text.resolve("toc.yaml").writeText(
+            "source: gemSpec_KT\nsections:\n  - {number: \"4.2.1\", title: Pairing, chars: 10, file: 4.2.1.txt, anchor: \"4.2.1\"}\n",
+        )
+        dir.resolve("candidates.yaml").writeText(candidates)
+    }
+
+    @Test
+    fun `run schreibt located yaml mit Fundstelle und Gründen für nicht auffindbare Kandidaten`() {
+        setup(
+            """
+            - {id: K-1, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: egal, confidence: hoch, note: null}
+            - {id: K-2, source: gemSpec_KT, section: "4.2.1", quote: "steht nirgends"}
+            - {id: K-3, source: gemSpec_KT, section: "9.9", quote: "genau einem Konnektor gepairt"}
+            - {id: K-4, source: gemSpec_X, section: "4.2.1", quote: "x"}
+            - {id: K-5, source: "../x", section: "4.2.1", quote: "x"}
+            """.trimIndent() + "\n",
+        )
+        val results = Locate.run(root, "r1")
+        assertEquals(
+            listOf("gefunden", "nicht_auffindbar", "nicht_auffindbar", "nicht_auffindbar", "nicht_auffindbar"),
+            results.map { it.status },
+        )
+        assertEquals("A_17225-01", results[0].locator!!.requirement)
+        assertEquals("https://gemspec.gematik.de/k/#A_17225-01", results[0].locator!!.link)
+        assertTrue(results[1].reason!!.contains("Zitat nicht"))
+        assertTrue(results[2].reason!!.contains("9.9"))
+        assertTrue(results[3].reason!!.contains("gemSpec_X"))
+        assertTrue(results[4].reason!!.contains("Ungültige Quellen-ID"))
+        assertTrue(results.drop(1).all { it.locator == null })
+        val out = root.resolve("runs/r1/located.yaml").readText()
+        assertTrue(out.contains("status: gefunden") && out.contains("keyword: MUSS") && out.contains("section: 4.2.1"))
+    }
+
+    @Test
+    fun `candidates yaml darf auch eine Map mit candidates sein, Fehler schreiben nichts`() {
+        setup("candidates:\n  - {id: K-1, source: gemSpec_KT, section: \"4.2.1\", quote: \"MUSS mit genau\"}\n")
+        assertNotNull(Locate.run(root, "r1").single().locator)
+        root.resolve("runs/r1/candidates.yaml").writeText("sonst: 1\n")
+        assertThrows<IllegalArgumentException> { Locate.run(root, "r1") }
+        assertThrows<IllegalArgumentException> { Locate.run(root, "../r1") }
+    }
+}
