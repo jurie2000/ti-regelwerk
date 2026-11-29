@@ -76,6 +76,7 @@ class PipelineTest {
             "located.yaml",
             "verified.yaml",
             "proposal.md",
+            "pruefbericht.md",
             "pr-body.md",
             "state.json",
         ).forEach { assertTrue(run.resolve(it).exists(), "$it fehlt") }
@@ -101,6 +102,7 @@ class PipelineTest {
                 .contains("lokal"),
         )
         assertTrue(run.resolve("pr-body.md").readText().startsWith("# Demo-Kartenterminal aufnehmen"))
+        assertTrue(run.resolve("pr-body.md").readText().contains("## Prüfbericht"))
     }
 
     @Test
