@@ -157,10 +157,28 @@ object SqliteBuilder {
         c.rules.forEach {
             db.insert("rules", it.id, it.kind.name.lowercase(), it.summary, it.description, json(it.subjects), *it.valid(), *it.meta())
         }
+        val seen = mutableSetOf<String>()
         c.modelEntries.forEach { m ->
+            // Gleiche ID mehrfach (Archivdateien je Jahr, 5.5): erste Datei ist der Eintrag, die übrigen sind frühere Stände.
+            val first = seen.add(m.id)
+            if (!first) {
+                db.insert(
+                    "states",
+                    m.id,
+                    m.validFrom.toString(),
+                    m.validUntil?.toString(),
+                    m.status.label(),
+                    m.name,
+                    m.summary,
+                    m.description,
+                    json(m.aliases),
+                    m.protocol,
+                    json(m.basedOn),
+                )
+            }
             m.basedOn.forEach { db.insert("based_on", m.id, it) }
             // Nur der aktuelle, nicht entfallene Stand wird durchsucht (im Archiv auch Entfallenes), previous nie.
-            if (indexRetired || m.status != Status.ENTFALLEN) {
+            if (first && (indexRetired || m.status != Status.ENTFALLEN)) {
                 db.insert("search", m.id, m.name, m.summary, m.aliases.joinToString(" ").ifEmpty { null }, null)
             }
             m.previous.forEach {

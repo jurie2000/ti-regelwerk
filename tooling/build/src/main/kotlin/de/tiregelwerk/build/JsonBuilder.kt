@@ -99,7 +99,8 @@ internal object JsonBuilder {
         }
         write(
             dir.resolve("entries.json"),
-            (data + items(repo.archive, true)).map {
+            // Archivdateien gleicher ID tragen frühere Stände eines Eintrags aus data/ (5.5).
+            (data + items(repo.archive, true).filter { a -> data.none { it.entry.id == a.entry.id } }.distinctBy { it.entry.id }).map {
                 mapOf(
                     "id" to it.entry.id,
                     "kind" to it.art.kind,

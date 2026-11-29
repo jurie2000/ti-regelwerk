@@ -60,6 +60,12 @@ kopieren (Projekt) oder nach `~/.claude/skills/` (alle Projekte).
 für Agenten stehen in `CLAUDE.md`. Dieses Gerüst enthält noch keine
 Fachinhalte, nur Test-Fixtures.
 
+Archivieren (5.5): `./gradlew :tooling:validate:archive` verschiebt abgelaufene
+Stände nach `archive/`, `./gradlew :tooling:validate:archive --dry` listet nur
+(`--dry-run` fängt Gradle selbst ab und führt nichts aus). `--today <JJJJ-MM-TT>`
+setzt den Stichtag. Die Dateien werden neu serialisiert, Kommentare gehen
+verloren. Monatlich öffnet `spec-sync.yml` bei Treffern einen PR mit Label `archiv`.
+
 ## Lizenzen
 
 Code: MIT (`LICENSE`). Daten in `data/`: CC BY 4.0 (`data/LICENSE`). Wer die

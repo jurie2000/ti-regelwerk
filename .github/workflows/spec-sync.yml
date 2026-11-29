@@ -7,6 +7,8 @@ name: spec-sync
 on:
   schedule:
     - cron: '0 5 * * 1'
+    # Monatlich: zusätzlich der Archiv-Job (archive, Abschnitt 5.5 der Spec).
+    - cron: '0 6 1 * *'
   workflow_dispatch:
     inputs:
       auftrag:
@@ -79,3 +81,64 @@ jobs:
       - name: Job rot, wenn der Validator fehlschlug
         if: steps.validate.outcome != 'success'
         run: exit 1
+
+  # Monatlich (und manuell): verschiebt Abgelaufenes nach archive/ und öffnet bei Treffern einen PR mit Label
+  # `archiv`. Abweichung von „nur contents: read“: Der Branch-Push braucht contents: write, daher nur in diesem Job.
+  archive:
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 6 1 * *'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Archiv ausführen
+        run: ./gradlew --quiet :tooling:validate:archive | tee "$RUNNER_TEMP/archive.txt"
+      - name: Ergebnis prüfen
+        run: ./gradlew :tooling:validate:run
+      - name: PR mit Label archiv öffnen (nur bei Treffern)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain -- data archive)" ]; then
+            echo "Nichts zu archivieren, kein PR."
+            exit 0
+          fi
+          branch="archiv-$(date -u +%Y-%m)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -- data archive
+          git commit -m "Archiv: abgelaufene Stände nach archive/ verschoben"
+          git push origin "$branch"
+          {
+            echo "Art: archiv"
+            echo
+            echo "## Zusammenfassung"
+            echo "Verschiebt abgelaufene Stände und Einträge nach archive/ (Abschnitt 5.5). Keine inhaltlichen Änderungen."
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/archive.txt"
+            echo '```'
+            echo
+            echo "## Geprüft, unverändert:"
+            echo "-"
+            echo
+            echo "## Annahmen"
+            echo "-"
+            echo
+            echo "## Entscheidungen"
+            echo "-"
+            echo
+            echo "## Offene Punkte"
+            echo "-"
+          } > "$RUNNER_TEMP/pr.md"
+          gh pr create --base main --head "$branch" --label archiv \
+            --title "Archiv $(date -u +%Y-%m)" --body-file "$RUNNER_TEMP/pr.md"
