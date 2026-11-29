@@ -6,9 +6,38 @@ import java.nio.file.Path
 import kotlin.system.exitProcess
 
 private const val USAGE =
-    "Aufruf: run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--root <pfad>]"
-private val REQUIRED = listOf("run", "step", "status")
-private val KNOWN = REQUIRED + listOf("note", "pr", "auftrag", "root")
+    """Aufruf:
+  run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--root <pfad>]
+  sources-check --run <id> [--root <pfad>]"""
+
+private class Command(
+    val required: List<String>,
+    val optional: List<String>,
+    val exec: (Map<String, String>, PrintStream) -> Unit,
+)
+
+private val COMMANDS =
+    mapOf(
+        "run-state" to
+            Command(listOf("run", "step", "status"), listOf("note", "pr", "auftrag", "root")) { o, out ->
+                val state =
+                    RunStateStore(root(o)).update(
+                        runId = o.getValue("run"),
+                        step = o.getValue("step"),
+                        status = o.getValue("status"),
+                        note = o["note"],
+                        pr = o["pr"],
+                        auftrag = o["auftrag"] ?: "",
+                    )
+                out.println("${state.runId}: ${state.status}")
+            },
+        "sources-check" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                SourcesCheck.run(root(o), o.getValue("run")).forEach { out.println("${it.id}: ${it.status}") }
+            },
+    )
+
+private fun root(o: Map<String, String>) = Path.of(o["root"] ?: ".")
 
 fun main(args: Array<String>) {
     exitProcess(run(args.toList(), System.out, System.err))
@@ -20,26 +49,17 @@ internal fun run(
     out: PrintStream,
     err: PrintStream,
 ): Int {
-    if (args.firstOrNull() != "run-state") return usage(err, "Unbekannter Befehl")
-    val opts = parseOptions(args.drop(1)).getOrElse { return usage(err, it.message) }
-    REQUIRED.firstOrNull { it !in opts }?.let { return usage(err, "--$it fehlt") }
+    val command = COMMANDS[args.firstOrNull()] ?: return usage(err, "Unbekannter Befehl")
+    val opts = parseOptions(args.drop(1), command.required + command.optional).getOrElse { return usage(err, it.message) }
+    command.required.firstOrNull { it !in opts }?.let { return usage(err, "--$it fehlt") }
     return try {
-        val state =
-            RunStateStore(Path.of(opts["root"] ?: ".")).update(
-                runId = opts.getValue("run"),
-                step = opts.getValue("step"),
-                status = opts.getValue("status"),
-                note = opts["note"],
-                pr = opts["pr"],
-                auftrag = opts["auftrag"] ?: "",
-            )
-        out.println("${state.runId}: ${state.status}")
+        command.exec(opts, out)
         0
     } catch (e: IllegalArgumentException) {
         err.println(e.message)
         1
     } catch (e: IOException) {
-        err.println("Lesen/Schreiben fehlgeschlagen (state.json defekt?): ${e.message}")
+        err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt, z. B. state.json?): ${e.message}")
         3
     }
 }
@@ -53,12 +73,15 @@ private fun usage(
 }
 
 /** Paare `--name wert`; unbekannte oder doppelte Namen und Werte, die mit `--` beginnen, sind Fehler. */
-internal fun parseOptions(args: List<String>): Result<Map<String, String>> =
+internal fun parseOptions(
+    args: List<String>,
+    known: List<String>,
+): Result<Map<String, String>> =
     runCatching {
         require(args.size % 2 == 0) { "Option ohne Wert: ${args.last()}" }
         val result = mutableMapOf<String, String>()
         args.chunked(2).forEach { (name, value) ->
-            require(name.startsWith("--") && name.removePrefix("--") in KNOWN) { "Unbekannte Option: $name" }
+            require(name.startsWith("--") && name.removePrefix("--") in known) { "Unbekannte Option: $name" }
             require(!value.startsWith("--")) { "Wert fehlt für $name" }
             require(result.put(name.removePrefix("--"), value) == null) { "Option doppelt: $name" }
         }
