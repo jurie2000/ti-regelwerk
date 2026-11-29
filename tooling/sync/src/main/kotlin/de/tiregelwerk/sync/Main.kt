@@ -10,6 +10,7 @@ private const val USAGE =
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--root <pfad>]
   sources-check --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
+  scope --run <id> [--root <pfad>]
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]"""
 
@@ -41,6 +42,11 @@ private val COMMANDS =
         "discover" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 Discover.run(root(o), o.getValue("run")).forEach { out.println("${it.docType}: ${it.title} ${it.version ?: "-"}") }
+            },
+        "scope" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                val r = Scope.run(root(o), o.getValue("run"))
+                out.println("${r.sources.size} Quellen (${r.newSources.size} neu), ${r.entries.size} Einträge")
             },
         "sections" to
             Command(listOf("run"), listOf("root")) { o, out ->

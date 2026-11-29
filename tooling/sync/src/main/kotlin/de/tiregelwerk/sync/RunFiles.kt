@@ -20,6 +20,10 @@ internal object RunFiles {
                 .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS),
         ).registerKotlinModule().setSerializationInclusion(JsonInclude.Include.NON_NULL)
 
+    val json: com.fasterxml.jackson.databind.ObjectMapper =
+        com.fasterxml.jackson.databind
+            .ObjectMapper()
+
     private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
     /** `<root>/runs/<runId>`; ungültige Lauf-IDs (Pfadanteile) sind ein Fehler. */

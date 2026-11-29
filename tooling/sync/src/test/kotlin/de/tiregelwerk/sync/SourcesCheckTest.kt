@@ -165,7 +165,9 @@ class SourcesCheckTest {
     @Test
     fun `run liest scope yaml und schreibt sources yaml, Fehler schreibt nichts`() {
         val dir = root.resolve("runs/r1").also { it.createDirectories() }
-        dir.resolve("scope.yaml").writeText("sources:\n  - {id: gemSpec_KT, url: \"$base/docs/gemSpec_KT_V3.1.0/\"}\n")
+        dir.resolve("scope.yaml").writeText(
+            "mode: spec\nentries: [a]\nnewSources: []\nsources:\n  - {id: gemSpec_KT, url: \"$base/docs/gemSpec_KT_V3.1.0/\"}\n",
+        )
         val results = SourcesCheck.run(root, "r1", checker())
         assertEquals(listOf("neu"), results.map { it.status })
         val text = dir.resolve("sources.yaml").readText()
