@@ -1,0 +1,6 @@
+- candidate: K-001
+  verdict: belegt
+  reason: Abschnitt 4.2 sagt das ausdrücklich (MUSS, A_90001).
+  counterChecks: []
+  questions: []
+  suggestedStatement: null

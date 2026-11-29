@@ -119,6 +119,7 @@ class PrTest {
         val r = Pr.run(repo, "r1", Fake(ghMissing = true), today)
         assertNull(r.url)
         assertTrue(r.note!!.contains("bleibt lokal"))
+        assertTrue(repo.resolve("runs/r1/pr-body.md").readText().startsWith("# Vorschlag"), "PR-Text für den PR von Hand")
         assertEquals(r.branch, git("rev-parse", "--abbrev-ref", "HEAD"))
         assertEquals("", SystemRunner.run(remote, listOf("git", "branch", "--list")).out.trim())
     }

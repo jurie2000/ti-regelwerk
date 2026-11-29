@@ -5,6 +5,8 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.nio.file.Files
+import java.nio.file.Path
 import java.time.Duration
 
 /** Abgerufene Seite: Ziel nach Weiterleitungen, Inhalt und Content-Type. */
@@ -27,6 +29,7 @@ class Fetcher(
     private val allowedSchemes: Set<String> = setOf("https"),
     private val timeout: Duration = Duration.ofSeconds(30),
     private val maxBytes: Int = 20 * 1024 * 1024,
+    private val fixtures: Path? = null,
 ) {
     private val client =
         HttpClient
@@ -50,6 +53,7 @@ class Fetcher(
         start: URI,
         label: String,
     ): Page {
+        if (fixtures != null) return fromFixture(start, label)
         var uri = start
         repeat(MAX_REDIRECTS + 1) {
             val request =
@@ -74,6 +78,21 @@ class Fetcher(
             }
         }
         throw IOException("Mehr als $MAX_REDIRECTS Weiterleitungen")
+    }
+
+    /** Offline-Modus (Trockenlauf): `https://<host>/<pfad>/` liest `<fixtures>/<host>/<pfad>/index.html`, sonst die Datei. */
+    private fun fromFixture(
+        uri: URI,
+        label: String,
+    ): Page {
+        requireAllowed(uri, label)
+        val rel = uri.path.trimStart('/').let { if (it.isEmpty() || it.endsWith("/")) it + "index.html" else it }
+        val base = fixtures!!.resolve(uri.host.lowercase()).normalize()
+        val file = base.resolve(rel).normalize()
+        if (!file.startsWith(base)) throw IOException("Ungültiger Fixture-Pfad: ${uri.path}")
+        if (!Files.isRegularFile(file)) throw IOException("HTTP 404 (Fixture fehlt: $uri)")
+        val type = if (file.fileName.toString().endsWith(".pdf")) "application/pdf" else "text/html; charset=utf-8"
+        return Page(uri, Files.readAllBytes(file), type)
     }
 
     companion object {

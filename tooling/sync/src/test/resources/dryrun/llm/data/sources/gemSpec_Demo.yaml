@@ -1,0 +1,9 @@
+id: gemSpec_Demo
+factPrefix: DEMO
+title: Demo-Spezifikation
+url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/
+version: "1.0.0"
+retrieved: 2026-12-07
+sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+revision: 1
+lastChange: { type: neu, date: 2026-12-07 }

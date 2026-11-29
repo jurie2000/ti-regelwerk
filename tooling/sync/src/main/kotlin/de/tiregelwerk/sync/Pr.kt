@@ -117,13 +117,18 @@ object Pr {
         gitOk("commit", "-m", title)
         val commit = gitOk("rev-parse", "HEAD")
 
+        val bodyFile = dir.resolve("pr-body.md").also { Files.writeString(it, body) }
         val gh = runCatching { runner.run(root, listOf("gh", "--version")) }.getOrNull()
         if (gh == null || gh.exit != 0) {
-            return PrResult(branch, commit, null, "gh nicht verfügbar: Branch $branch bleibt lokal. Pushen und PR von Hand erstellen.")
+            return PrResult(
+                branch,
+                commit,
+                null,
+                "gh nicht verfügbar: Branch $branch bleibt lokal. Pushen und PR von Hand erstellen (Text: runs/$runId/pr-body.md).",
+            )
         }
         gitOk("push", "-u", "origin", branch)
         ensureLabel(root, runner, mode!!)
-        val bodyFile = dir.resolve("pr-body.md").also { Files.writeString(it, body) }
         val created =
             runner.run(
                 root,

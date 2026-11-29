@@ -1,0 +1,231 @@
+package de.tiregelwerk.sync
+
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.time.LocalDate
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+/** P-008: Trockenlauf mit Fixtures, ohne Netz, mit Quelle aus Datei: alle Zwischendateien und ein lokaler Branch. */
+class PipelineTest {
+    @TempDir
+    lateinit var tmp: Path
+
+    private val today = LocalDate.parse("2026-12-07")
+    private val schema = Path.of("../../schema").toAbsolutePath().normalize()
+    private lateinit var repo: Path
+    private lateinit var fx: Path
+
+    private fun sh(vararg cmd: String) =
+        SystemRunner
+            .run(repo, cmd.toList())
+            .also { check(it.exit == 0) { it.err } }
+            .out
+            .trim()
+
+    private fun copy(
+        from: Path,
+        to: Path,
+    ) = from.toFile().copyRecursively(to.toFile())
+
+    @BeforeEach
+    fun setup() {
+        fx = tmp.resolve("fx").also { copy(Path.of("src/test/resources/dryrun"), it) }
+        repo = tmp.resolve("repo").also { Files.createDirectories(it) }
+        copy(Path.of("../model/src/test/resources/fixtures/data"), repo.resolve("data"))
+        sh("git", "init", "-q", "-b", "main")
+        sh("git", "config", "user.email", "t@example.org")
+        sh("git", "config", "user.name", "Test")
+        sh("git", "add", ".")
+        sh("git", "commit", "-q", "-m", "start")
+    }
+
+    private fun pipeline(id: String = "r1") = Pipeline(repo, id, fx, schema, today)
+
+    private fun status(
+        state: RunState,
+        step: String,
+    ) = state.steps.first { it.id == step }.status
+
+    @Test
+    fun `Trockenlauf erzeugt alle Zwischendateien und einen lokalen Branch, pusht aber nichts`() {
+        val state = pipeline().run(auftrag = "Demo-Kartenterminal aufnehmen")
+        assertEquals("waiting_for_human", state.status)
+        assertEquals(RunState.STEPS.dropLast(1).map { "done" } + "waiting_for_human", state.steps.map { it.status })
+        val run = repo.resolve("runs/r1")
+        listOf(
+            "triage.yaml",
+            "catalog.yaml",
+            "selection.yaml",
+            "scope.yaml",
+            "sources.yaml",
+            "text/gemSpec_Demo/toc.yaml",
+            "text/gemSpec_Demo/4.2.txt",
+            "candidates.yaml",
+            "located.yaml",
+            "verified.yaml",
+            "proposal.md",
+            "pr-body.md",
+            "state.json",
+        ).forEach { assertTrue(run.resolve(it).exists(), "$it fehlt") }
+        assertTrue(repo.resolve("runs/latest.json").exists())
+
+        assertTrue(run.resolve("sources.yaml").readText().contains("status: neu"))
+        assertTrue(run.resolve("text/gemSpec_Demo/4.2.txt").readText().contains("MUSS mit höchstens einem Demo-Konnektor"))
+        val located = run.resolve("located.yaml").readText()
+        assertTrue(located.contains("status: gefunden") && located.contains("requirement: A_90001") && located.contains("keyword: MUSS"))
+        assertTrue(located.contains("link: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/#A_90001"))
+
+        val branch = "sync/neu-2026-12-07-demo-kartenterminal"
+        assertEquals(branch, sh("git", "rev-parse", "--abbrev-ref", "HEAD"))
+        assertEquals(
+            setOf("data/facts/gemSpec_Demo.yaml", "data/model/components/demo-terminal.yaml", "data/sources/gemSpec_Demo.yaml"),
+            sh("git", "show", "--name-only", "--format=", "HEAD").lines().toSet(),
+        )
+        assertEquals("", sh("git", "remote"), "kein Remote, nichts gepusht")
+        assertTrue(
+            state.steps
+                .last()
+                .note!!
+                .contains("lokal"),
+        )
+        assertTrue(run.resolve("pr-body.md").readText().startsWith("# Demo-Kartenterminal aufnehmen"))
+    }
+
+    @Test
+    fun `mit stop-after verify laufen die späteren Schritte nicht und es gibt keinen Branch`() {
+        val state = pipeline().run(stopAfter = "verify")
+        assertEquals("running", state.status)
+        assertEquals(
+            listOf("done").let { d ->
+                RunState.STEPS.take(7).map { d[0] } + RunState.STEPS.drop(7).map { "pending" }
+            },
+            state.steps.map { it.status },
+        )
+        assertTrue(repo.resolve("runs/r1/verified.yaml").exists())
+        assertFalse(repo.resolve("runs/r1/proposal.md").exists())
+        assertEquals("main", sh("git", "rev-parse", "--abbrev-ref", "HEAD"))
+        assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
+        assertFalse(repo.resolve("data/sources/gemSpec_Demo.yaml").exists())
+    }
+
+    @Test
+    fun `Frage in triage ist ein Haltepunkt`() {
+        fx.resolve("llm/triage.yaml").writeText("mode: neu\narea: x\nkeywords: []\nquestion: Welcher Bereich ist gemeint?\n")
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", state.status)
+        assertEquals("waiting_for_human", status(state, "triage"))
+        assertTrue(
+            state.steps
+                .first()
+                .note!!
+                .contains("Welcher Bereich"),
+        )
+        assertTrue(state.steps.drop(1).all { it.status == "pending" })
+    }
+
+    @Test
+    fun `leere Auswahl in discover und blockierende Gegenfrage in verify halten an`() {
+        fx.resolve("llm/selection.yaml").writeText("selected: []\n")
+        assertEquals("waiting_for_human", status(pipeline("a").run(), "discover"))
+        fx.resolve("llm/selection.yaml").writeText(Path.of("src/test/resources/dryrun/llm/selection.yaml").readText())
+        fx.resolve("llm/verified.yaml").writeText(
+            "- {candidate: K-001, verdict: belegt, questions: [{q: \"Gilt das auch beim TI-Gateway?\", blocking: ja}]}\n",
+        )
+        val state = pipeline("b").run()
+        assertEquals("waiting_for_human", status(state, "verify"))
+        assertEquals("pending", status(state, "propose"))
+        assertEquals("main", sh("git", "rev-parse", "--abbrev-ref", "HEAD"))
+    }
+
+    @Test
+    fun `fehlende Fixture-Datei lässt den Schritt scheitern, Rest bleibt offen`() {
+        fx.resolve("llm/candidates.yaml").deleteExisting()
+        val state = pipeline().run()
+        assertEquals("failed", state.status)
+        assertEquals("failed", status(state, "extract"))
+        assertTrue(
+            state.steps
+                .first { it.id == "extract" }
+                .note!!
+                .contains("candidates.yaml"),
+        )
+        assertEquals("pending", status(state, "verify"))
+    }
+
+    @Test
+    fun `ungültiger Entwurf lässt validate scheitern und es entsteht kein Branch`() {
+        fx.resolve("llm/data/model/components/demo-terminal.yaml").writeText("id: demo-terminal\nname: x\n")
+        val state = pipeline().run()
+        assertEquals("failed", status(state, "validate"))
+        assertEquals("pending", status(state, "pr"))
+        assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
+    }
+
+    @Test
+    fun `Modus spec mit unveränderten Quellen endet ohne PR (Abbruch ohne Ergebnis)`() {
+        val first = pipeline("r0").run(stopAfter = "sources-check")
+        assertEquals("done", status(first, "sources-check"))
+        val sha = Regex("sha256: (\\w+)").find(repo.resolve("runs/r0/sources.yaml").readText())!!.groupValues[1]
+        val source = fx.resolve("llm/data/sources/gemSpec_Demo.yaml")
+        repo
+            .resolve("data/sources")
+            .also { Files.createDirectories(it) }
+            .resolve("gemSpec_Demo.yaml")
+            .writeText(source.readText().replace(Regex("sha256: \".*\""), "sha256: \"$sha\""))
+        fx
+            .resolve(
+                "llm/triage.yaml",
+            ).writeText("mode: spec\narea: Demo prüfen\nkeywords: []\nsourceHints: [gemSpec_Demo]\nquestion: null\n")
+        val state = pipeline("r1").run()
+        assertEquals("done", state.status)
+        assertEquals("done", status(state, "sources-check"))
+        assertTrue(state.steps.last().status == "skipped" && status(state, "extract") == "skipped")
+        assertTrue(
+            state.steps
+                .first { it.id == "sources-check" }
+                .note!!
+                .contains("unverändert"),
+        )
+        assertFalse(repo.resolve("runs/r1/pr-body.md").exists())
+        assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
+    }
+
+    @Test
+    fun `unbekanntes stop-after und fehlende Optionen werden abgelehnt`() {
+        assertThrows<IllegalArgumentException> { pipeline().run(stopAfter = "gibt-es-nicht") }
+        val err = ByteArrayOutputStream()
+        val code =
+            run(listOf("dry-run", "--run", "r1", "--fixtures", fx.toString()), PrintStream(ByteArrayOutputStream()), PrintStream(err))
+        assertEquals(2, code)
+        assertTrue(err.toString().contains("--root fehlt"))
+    }
+
+    @Test
+    fun `Befehl dry-run druckt je Schritt den Status`() {
+        val out = ByteArrayOutputStream()
+        val code =
+            run(
+                listOf("dry-run", "--run", "r1", "--fixtures", fx.toString(), "--root", repo.toString(), "--stop-after", "scope"),
+                PrintStream(out),
+                PrintStream(ByteArrayOutputStream()),
+            )
+        assertEquals(0, code)
+        assertTrue(
+            out.toString().contains("triage: done") &&
+                out.toString().contains("scope: done") &&
+                out.toString().contains("Gesamtstatus: running"),
+        )
+    }
+}
