@@ -57,11 +57,12 @@ def inside(root, path, patterns):
 
 
 def main():
+    raw = sys.stdin.read()  # immer zuerst lesen, sonst bekommt der Aufrufer beim Schreiben einen Broken pipe
     if len(sys.argv) != 2 or sys.argv[1] not in PROFILES:
         deny("Profil fehlt oder unbekannt (extractor, gegenpruefer, bearbeiter).")
     profile = sys.argv[1]
     try:
-        data = json.load(sys.stdin)
+        data = json.loads(raw)
         tool = data["tool_name"]
         args = data.get("tool_input") or {}
         root = os.environ.get("CLAUDE_PROJECT_DIR") or data["cwd"]
