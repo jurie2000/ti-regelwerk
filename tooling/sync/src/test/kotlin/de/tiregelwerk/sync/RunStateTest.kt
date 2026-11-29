@@ -9,6 +9,7 @@ import java.nio.file.Path
 import java.time.Instant
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
@@ -72,5 +73,62 @@ class RunStateTest {
     fun `Lauf-ID mit Pfadanteilen wird abgelehnt`() {
         assertThrows<IllegalArgumentException> { store.update("../x", "triage", "done") }
         assertThrows<IllegalArgumentException> { store.update("", "triage", "done") }
+    }
+
+    @Test
+    fun `Notiz und PR lassen sich überschreiben, Auftrag und Start bleiben`() {
+        store.update("r1", "triage", "done", note = "alt", pr = "https://github.com/x/y/pull/1", auftrag = "A")
+        val s = store.update("r1", "triage", "done", note = "neu", pr = "https://github.com/x/y/pull/2")
+        assertEquals("neu", s.steps.first { it.id == "triage" }.note)
+        assertEquals("https://github.com/x/y/pull/2", s.pr)
+        assertEquals("A", s.auftrag)
+        assertEquals("2026-12-07T05:00:00Z", s.startedAt)
+    }
+
+    @Test
+    fun `abweichender Auftrag bei bestehendem Lauf wird abgelehnt`() {
+        store.update("r1", "triage", "done", auftrag = "A")
+        assertThrows<IllegalArgumentException> { store.update("r1", "scope", "done", auftrag = "B") }
+    }
+
+    @Test
+    fun `latest json zeigt den zuletzt gemeldeten Lauf`() {
+        store.update("r1", "triage", "done")
+        store.update("r2", "triage", "failed")
+        assertEquals("r2", jacksonObjectMapper().readTree(root.resolve("runs/latest.json").toFile())["runId"].asText())
+    }
+
+    @Test
+    fun `abgelehnter Aufruf lässt bestehende Dateien unverändert`() {
+        store.update("r1", "triage", "done")
+        val before = root.resolve("runs/r1/state.json").readText() to root.resolve("runs/latest.json").readText()
+        assertThrows<IllegalArgumentException> { store.update("r1", "scope", "fertig") }
+        assertEquals(before, root.resolve("runs/r1/state.json").readText() to root.resolve("runs/latest.json").readText())
+    }
+
+    @Test
+    fun `fehlender Schritt im Bestand wird abgelehnt`() {
+        store.update("r1", "triage", "done")
+        val f = root.resolve("runs/r1/state.json")
+        f.writeText(f.readText().replace("\"scope\"", "\"anders\""))
+        assertThrows<IllegalArgumentException> { store.update("r1", "scope", "done") }
+    }
+
+    @Test
+    fun `Gesamtstatus in Grenzfällen`() {
+        fun overall(vararg status: String) = RunState.overall(status.mapIndexed { i, st -> StepState("s$i", st) })
+        assertEquals("done", overall("skipped", "skipped"))
+        assertEquals("running", overall("skipped", "pending"))
+        assertEquals("failed", overall("failed", "pending"))
+        assertEquals("waiting_for_human", overall("waiting_for_human", "pending", "done"))
+    }
+
+    @Test
+    fun `Lauf-ID Grenzen`() {
+        store.update("a".repeat(64), "triage", "done")
+        assertThrows<IllegalArgumentException> { store.update("a".repeat(65), "triage", "done") }
+        assertThrows<IllegalArgumentException> { store.update(".x", "triage", "done") }
+        assertThrows<IllegalArgumentException> { store.update("a b", "triage", "done") }
+        assertThrows<IllegalArgumentException> { store.update("latest.json", "triage", "done") }
     }
 }

@@ -1,0 +1,66 @@
+package de.tiregelwerk.sync
+
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
+import kotlin.io.path.writeText
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class MainTest {
+    @TempDir
+    lateinit var root: Path
+
+    private fun cli(vararg args: String): Triple<Int, String, String> {
+        val out = ByteArrayOutputStream()
+        val err = ByteArrayOutputStream()
+        val code = run(args.toList(), PrintStream(out), PrintStream(err))
+        return Triple(code, out.toString(), err.toString())
+    }
+
+    private fun base(vararg more: String) =
+        arrayOf("run-state", "--root", root.toString(), "--run", "r1", "--step", "triage", "--status", "done", *more)
+
+    @Test
+    fun `gültiger Aufruf endet mit 0 und schreibt latest json`() {
+        val (code, out, _) = cli(*base("--pr", "https://github.com/x/y/pull/3"))
+        assertEquals(0, code)
+        assertContains(out, "r1: running")
+        assertTrue(root.resolve("runs/latest.json").exists())
+    }
+
+    @Test
+    fun `falscher Aufruf endet mit 2`() {
+        assertEquals(2, cli("nix").first)
+        assertEquals(2, cli("run-state", "--run", "r1", "--step", "triage").first)
+        assertEquals(2, cli(*base("--stepp", "x")).first)
+        assertEquals(2, cli(*base("--note", "a", "--note", "b")).first)
+        assertEquals(2, cli(*base("--note")).first)
+        assertEquals(2, cli(*base("--note", "--pr")).first)
+    }
+
+    @Test
+    fun `ungültige Eingabe endet mit 1 und schreibt nichts`() {
+        assertEquals(1, cli("run-state", "--root", root.toString(), "--run", "r1", "--step", "x", "--status", "done").first)
+        assertEquals(1, cli(*base("--pr", "javascript:alert(1)")).first)
+        assertEquals(1, cli(*base("--note", "a\u0000b")).first)
+        assertEquals(1, cli(*base("--note", "x".repeat(501))).first)
+        assertEquals(1, cli("run-state", "--root", root.toString(), "--run", "latest", "--step", "triage", "--status", "done").first)
+        assertFalse(root.resolve("runs").exists())
+    }
+
+    @Test
+    fun `defekte state json endet mit 3`() {
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/state.json").writeText("{\"runId\":")
+        val (code, _, err) = cli(*base())
+        assertEquals(3, code)
+        assertContains(err, "state.json")
+    }
+}

@@ -7,6 +7,7 @@ import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import java.nio.file.Files
 import java.nio.file.Path
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import kotlin.io.path.exists
 
@@ -29,7 +30,7 @@ data class RunState(
     val pr: String? = null,
 ) {
     companion object {
-        /** Schritte in Reihenfolge, nach Abschnitt 4.1 von `docs/001-pflege.md`. */
+        /** Schritte in Reihenfolge, nach Abschnitt 4.1 von `docs/001-pflege.md`; gleich `schritte` im Playbook. */
         val STEPS =
             listOf(
                 "triage",
@@ -43,6 +44,8 @@ data class RunState(
                 "validate",
                 "pr",
             )
+
+        /** Gleich `status.werte` im Playbook. */
         val STATUSES = listOf("pending", "running", "done", "failed", "waiting_for_human", "skipped")
 
         fun new(
@@ -51,7 +54,11 @@ data class RunState(
             now: Instant,
         ) = RunState(runId, now.toString(), auftrag, STEPS.map { StepState(it, "pending") }, "pending")
 
-        /** Gesamtstatus aus den Schritten: `failed` vor `waiting_for_human` vor `running`; alles erledigt = `done`. */
+        /**
+         * Gesamtstatus aus den Schritten: `failed` vor `waiting_for_human` vor `running`.
+         * Nur `pending` = `pending`; `pending` neben Erledigtem (auch nur `skipped`) = `running`;
+         * sonst `done` (auch lauter `skipped`: Abbruch ohne Ergebnis, Abschnitt 4.3).
+         */
         fun overall(steps: List<StepState>): String {
             val s = steps.map { it.status }.toSet()
             return when {
@@ -73,7 +80,12 @@ class RunStateStore(
 ) {
     private val json: ObjectMapper = jacksonObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
 
-    /** Setzt [step] auf [status]; legt den Lauf beim ersten Aufruf an. Unbekannte Schritte oder Status: Fehler. */
+    /**
+     * Setzt [step] auf [status]; legt den Lauf beim ersten Aufruf an. Eine Notiz lässt sich überschreiben, nicht löschen.
+     * `runs/latest.json` zeigt immer den zuletzt gemeldeten Lauf. [auftrag] zählt nur beim Anlegen; ein abweichender
+     * nicht leerer Wert bei einem bestehenden Lauf ist ein Fehler. Ungültige Eingaben (`IllegalArgumentException`)
+     * schreiben nichts.
+     */
     fun update(
         runId: String,
         step: String,
@@ -82,13 +94,20 @@ class RunStateStore(
         pr: String? = null,
         auftrag: String = "",
     ): RunState {
-        require(RUN_ID.matches(runId)) { "Ungültige Lauf-ID: $runId" }
+        require(RUN_ID.matches(runId) && runId !in RESERVED) { "Ungültige Lauf-ID: $runId" }
         require(step in RunState.STEPS) { "Unbekannter Schritt: $step (erlaubt: ${RunState.STEPS.joinToString()})" }
         require(status in RunState.STATUSES) {
             "Unbekannter Status: $status (erlaubt: ${RunState.STATUSES.joinToString()})"
         }
+        require(note == null || TEXT.matches(note)) { "Ungültige Notiz (höchstens 500 Zeichen, keine Steuerzeichen)" }
+        require(auftrag.isEmpty() || TEXT.matches(auftrag)) {
+            "Ungültiger Auftrag (höchstens 500 Zeichen, keine Steuerzeichen)"
+        }
+        require(pr == null || PR_URL.matches(pr)) { "Ungültige PR-URL (erwartet: https://github.com/<owner>/<repo>/pull/<nr>)" }
         val file = root.resolve("runs/$runId/state.json")
         val old = if (file.exists()) json.readValue<RunState>(file.toFile()) else RunState.new(runId, auftrag, clock())
+        require(old.steps.any { it.id == step }) { "Schritt $step fehlt in ${root.relativize(file)}" }
+        require(auftrag.isEmpty() || auftrag == old.auftrag) { "Auftrag weicht von dem des bestehenden Laufs ab" }
         val steps = old.steps.map { if (it.id == step) StepState(step, status, note ?: it.note) else it }
         val state = old.copy(steps = steps, status = RunState.overall(steps), pr = pr ?: old.pr)
         write(file, state)
@@ -96,15 +115,25 @@ class RunStateStore(
         return state
     }
 
+    /** Schreibt über eine Temp-Datei im selben Ordner, damit Leser nie eine halbe Datei sehen. */
     private fun write(
         file: Path,
         state: RunState,
     ) {
         Files.createDirectories(file.parent)
-        json.writeValue(file.toFile(), state)
+        val tmp = Files.createTempFile(file.parent, file.fileName.toString(), ".tmp")
+        try {
+            json.writeValue(tmp.toFile(), state)
+            Files.move(tmp, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(tmp)
+        }
     }
 
     private companion object {
         val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+        val RESERVED = setOf("latest", "latest.json")
+        val TEXT = Regex("[^\\p{Cntrl}]{0,500}")
+        val PR_URL = Regex("https://github\\.com/[\\w.-]+/[\\w.-]+/pull/\\d+")
     }
 }
