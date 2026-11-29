@@ -13,7 +13,11 @@ import java.nio.file.StandardCopyOption
 internal object RunFiles {
     val yaml: ObjectMapper =
         ObjectMapper(
-            YAMLFactory().disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER).enable(YAMLGenerator.Feature.MINIMIZE_QUOTES),
+            YAMLFactory()
+                .disable(
+                    YAMLGenerator.Feature.WRITE_DOC_START_MARKER,
+                ).enable(YAMLGenerator.Feature.MINIMIZE_QUOTES)
+                .enable(YAMLGenerator.Feature.ALWAYS_QUOTE_NUMBERS_AS_STRINGS),
         ).registerKotlinModule().setSerializationInclusion(JsonInclude.Include.NON_NULL)
 
     private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
