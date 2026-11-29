@@ -1,6 +1,6 @@
 package de.tiregelwerk.sync
 
-import com.fasterxml.jackson.module.kotlin.readValue
+import com.fasterxml.jackson.module.kotlin.convertValue
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Path
@@ -123,8 +123,10 @@ object SourcesCheck {
         checker: SourcesChecker = SourcesChecker(),
     ): List<SourceResult> {
         val dir = RunFiles.runDir(root, runId)
-        val scope = RunFiles.yaml.readValue<Map<String, List<ScopeSource>>>(dir.resolve("scope.yaml").toFile())
-        val results = checker.check(scope["sources"] ?: throw IllegalArgumentException("scope.yaml: sources fehlt"))
+        val node =
+            RunFiles.yaml.readTree(dir.resolve("scope.yaml").toFile())["sources"]
+                ?: throw IllegalArgumentException("scope.yaml: sources fehlt")
+        val results = checker.check(RunFiles.yaml.convertValue<List<ScopeSource>>(node))
         RunFiles.writeYaml(dir.resolve("sources.yaml"), mapOf("sources" to results))
         return results
     }
