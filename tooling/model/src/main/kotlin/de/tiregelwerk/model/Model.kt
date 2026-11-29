@@ -1,5 +1,6 @@
 package de.tiregelwerk.model
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import java.time.LocalDate
 
@@ -90,6 +91,17 @@ data class Source(
     override val lastChange: LastChange,
 ) : Entry
 
+/** Genaue Fundstelle eines Fakts in der Quelle (Konzept 001, 6.4). Alle Felder optional; `section` gleicht dem des Fakts. */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class Locator(
+    val section: String? = null,
+    val page: Int? = null,
+    val anchor: String? = null,
+    val requirement: String? = null,
+    val keyword: String? = null,
+    val link: String? = null,
+)
+
 data class Fact(
     override val id: String,
     val source: String,
@@ -98,6 +110,7 @@ data class Fact(
     val status: Status? = null,
     override val revision: Int,
     override val lastChange: LastChange,
+    @JsonInclude(JsonInclude.Include.NON_NULL) val locator: Locator? = null,
 ) : Entry
 
 /** Früherer Stand eines Modell-Eintrags (5.4): nur geänderte Felder plus Gültigkeit, basedOn, status. */

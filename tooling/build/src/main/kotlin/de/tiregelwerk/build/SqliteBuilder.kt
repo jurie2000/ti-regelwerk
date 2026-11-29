@@ -20,7 +20,7 @@ object SqliteBuilder {
     private const val SCHEMA = """
         CREATE TABLE sources (id TEXT PRIMARY KEY, fact_prefix TEXT, title TEXT, url TEXT, version TEXT,
             retrieved TEXT, sha256 TEXT, deadlines TEXT, $META);
-        CREATE TABLE facts (id TEXT PRIMARY KEY, source TEXT, section TEXT, statement TEXT, status TEXT, $META);
+        CREATE TABLE facts (id TEXT PRIMARY KEY, source TEXT, section TEXT, statement TEXT, status TEXT, locator TEXT, $META);
         CREATE TABLE components (id TEXT PRIMARY KEY, name TEXT, kind TEXT, summary TEXT, description TEXT,
             aliases TEXT, $VALID, $META);
         CREATE TABLE connections (id TEXT PRIMARY KEY, a TEXT, b TEXT, protocol TEXT, summary TEXT, description TEXT,
@@ -118,7 +118,7 @@ object SqliteBuilder {
             db.insert("search", it.id, it.title, null, null, null)
         }
         c.facts.forEach {
-            db.insert("facts", it.id, it.source, it.section, it.statement, it.status?.label(), *it.meta())
+            db.insert("facts", it.id, it.source, it.section, it.statement, it.status?.label(), json(it.locator), *it.meta())
             if (indexRetired || it.status != Status.ENTFALLEN) db.insert("search", it.id, null, null, null, it.statement)
         }
         c.components.forEach {

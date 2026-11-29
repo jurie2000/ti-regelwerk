@@ -32,7 +32,9 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 3. Immer: `revision` +1, `lastChange` mit kurzer `note`, `summary` höchstens 120 Zeichen, `aliases` bei
    `device` und `service`. Fakten-IDs `F-<factPrefix>-nnn`, nie wiederverwenden.
 4. Fakt-Korrektur: alle Einträge mit diesem Fakt in `basedOn` suchen, prüfen und im PR nennen.
-5. `locator` (Fundstelle) steht bis P-010 nur in `proposal.md`, nicht in den Fakten: das Schema kennt das Feld noch nicht.
+5. `locator` aus `verified.yaml` (ohne `quote`) als optionales Feld am Fakt übernehmen: nur gesetzte Felder (`section`, `page`,
+   `anchor`, `requirement`, `keyword`, `link`), keine `null`-Werte. `section` muss der des Fakts gleichen, der `link`
+   zeigt auf dieselbe Quellversion wie `source.url` (der Validator prüft beides).
 6. `./gradlew check` und den Validator auf `data/` laufen lassen. Rot: einmal nachbessern, sonst melden.
 
 Beispiel `spec` (gekürzt): der alte Stand wandert nach `previous`, der neue steht oben, die ID bleibt.

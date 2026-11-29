@@ -207,4 +207,57 @@ class ValidatorTest {
                 .size,
         )
     }
+
+    private val facts = "data/facts/gemSpec_Beispiel.yaml"
+    private val base = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/gemSpec_Beispiel_V1.0.0/"
+
+    /** Hängt `locator` an Fakt F-BSP-001 und liefert alle Meldungen. */
+    private fun withLocator(locator: String): List<Finding> {
+        val root = copy()
+        val path = root.resolve(facts)
+        val old = "  statement: Ein Beispielterminal ist gleichzeitig nur mit einem Zugang gepairt.\n"
+        assertTrue(old in path.readText())
+        path.writeText(path.readText().replace(old, old + "  locator: $locator\n"))
+        return validate(root)
+    }
+
+    @Test
+    fun `locator am Fakt ist optional und gueltig`() {
+        assertEquals(
+            emptyList(),
+            withLocator("{ section: \"4.2.1\", page: 42, anchor: A_90001, requirement: A_90001, keyword: MUSS, link: \"$base#A_90001\" }"),
+        )
+        assertEquals(emptyList(), withLocator("{ link: \"$base\" }"))
+        assertEquals(emptyList(), withLocator("{ requirement: TIP1-A_2971, keyword: DARF NICHT, page: 1 }"))
+        assertEquals(emptyList(), withLocator("{ link: \"$base#page=7\" }"))
+    }
+
+    @Test
+    fun `locator Schema lehnt Unbekanntes, leeres und falsche Werte ab`() {
+        listOf(
+            "{ keyword: KÖNNTE }" to "keyword",
+            "{ page: 0 }" to "page",
+            "{ requirement: X_1 }" to "requirement",
+            "{ foo: bar }" to "foo",
+            "{}" to "locator",
+            "{ link: \"http://gemspec.gematik.de/x\" }" to "link",
+        ).forEach { (locator, field) ->
+            val findings = withLocator(locator)
+            assertTrue(findings.any { it.file == facts && field in it.toString() }, "$locator: keine Meldung zu '$field' in $findings")
+        }
+    }
+
+    @Test
+    fun `locator link nur auf erlaubten Domains und zur Quelle passend`() {
+        fun has(
+            locator: String,
+            text: String,
+        ) = assertTrue(withLocator(locator).any { it.file == facts && text in it.toString() }, "$locator: keine Meldung '$text'")
+        has("{ link: \"https://example.org/x\" }", "gematik.de")
+        has("{ link: \"https://gemspec.gematik.de.evil.example/x\" }", "gematik.de")
+        has("{ link: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/latest/#A_1\" }", "latest")
+        has("{ link: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/gemSpec_Beispiel_V2.0.0/#A_1\" }", "Version 1.0.0")
+        has("{ link: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Anderes/gemSpec_Anderes_V1.0.0/\" }", "gehört nicht zur Quelle")
+        has("{ section: \"9.9\" }", "weicht von section")
+    }
 }

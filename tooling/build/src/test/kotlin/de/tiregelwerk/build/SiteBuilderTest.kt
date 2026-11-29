@@ -64,6 +64,16 @@ class SiteBuilderTest {
     }
 
     @Test
+    fun `fact json has locator only when set`() {
+        val root = repoCopy()
+        val old = "  statement: Ein Beispielterminal ist gleichzeitig nur mit einem Zugang gepairt.\n"
+        root.edit("data/facts/gemSpec_Beispiel.yaml", old, old + "  locator: { page: 42, keyword: MUSS }\n")
+        val api = root.build().resolve("api")
+        assertEquals("""{"page":42,"keyword":"MUSS"}""", api.resolve("facts/F-BSP-001.json").json()["locator"].toString())
+        assertEquals(false, api.resolve("facts/F-BSP-002.json").json().has("locator"))
+    }
+
+    @Test
     fun `json has no nulls and no empty values`() {
         val dir = repoCopy().build()
         val files = dir.walk().filter { it.toString().endsWith(".json") }.toList()

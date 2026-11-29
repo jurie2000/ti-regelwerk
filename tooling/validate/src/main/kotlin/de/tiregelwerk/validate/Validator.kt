@@ -99,6 +99,26 @@ object Validator {
                 val s = f.v.statement
                 if (s.length > 300) err(f, "statement", "länger als 300 Zeichen")
                 if (vagueStart.containsMatchIn(s)) err(f, "statement", "nicht ohne Kontext verständlich (Anfang 'Dies…'/'Siehe')")
+                locatorChecks(f)
+            }
+        }
+
+        /** `locator.link`: https, erlaubte Domain, nicht `latest` und zur Quelle (Version) des Fakts passend. */
+        private fun locatorChecks(f: Item<Fact>) {
+            val loc = f.v.locator ?: return
+            loc.section?.takeIf { it != f.v.section }?.let { err(f, "locator.section", "weicht von section '${f.v.section}' ab") }
+            val link = loc.link ?: return
+            val uri = runCatching { URI(link) }.getOrNull()
+            if (uri?.scheme != "https" || uri.host !in hosts) {
+                err(f, "locator.link", "muss https auf gematik.de, fachportal.gematik.de oder gemspec.gematik.de zeigen")
+                return
+            }
+            if ("/latest/" in link) err(f, "locator.link", "darf nicht 'latest' enthalten, Version auflösen")
+            val source = sources.firstOrNull { it.v.id == f.v.source }?.v ?: return
+
+            fun base(u: String) = u.substringBefore('#').trimEnd('/')
+            if (!base(link).startsWith(base(source.url))) {
+                err(f, "locator.link", "gehört nicht zur Quelle '${source.id}' in Version ${source.version} (${source.url})")
             }
         }
 

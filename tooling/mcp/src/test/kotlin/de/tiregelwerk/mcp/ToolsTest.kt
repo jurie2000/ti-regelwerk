@@ -6,6 +6,7 @@ import java.nio.file.Path
 import java.sql.DriverManager
 import java.time.LocalDate
 import kotlin.io.path.copyTo
+import kotlin.io.path.readText
 import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
@@ -31,7 +32,7 @@ class ToolsTest {
     private val footer = "Daten v2026.12.0 · Stand 2026-12-01"
 
     /** Baut die Fixture-Datenbanken (`<site>/v/2026.12.0/`) samt `changes.json` zweier Versionen; Archiv mit einem früheren Stand. */
-    private fun site(): Path {
+    private fun site(prepare: (Path) -> Unit = {}): Path {
         val root = Files.createTempDirectory("repo")
         listOf(fixtures to root, schemaDir to root.resolve("schema")).forEach { (from, to) ->
             from.walk().filter { Files.isRegularFile(it) }.forEach {
@@ -40,6 +41,7 @@ class ToolsTest {
                 it.copyTo(target)
             }
         }
+        prepare(root)
         val dir = SqliteBuilder.build(root, root.resolve("site"))
         DriverManager.getConnection("jdbc:sqlite:${dir.resolve("ti-archive.sqlite")}").use {
             it.createStatement().execute(
@@ -121,6 +123,30 @@ class ToolsTest {
         assertContains(out, "Revision 2, spec 2026-12-03: Ab 2027")
         assertContains(out, "Früherer Stand 2017-01-01 bis 2026-12-31")
         assertContains(out, "Ausführliche Beschreibung")
+    }
+
+    @Test
+    fun `get include facts zeigt die Fundstelle mit Link, ohne locator keine Zeile`() {
+        val old = "  statement: Ein Beispielterminal ist gleichzeitig nur mit einem Zugang gepairt.\n"
+        val link = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/gemSpec_Beispiel_V1.0.0/#A_90001"
+        val with =
+            tools(
+                dir =
+                    site { root ->
+                        val f = root.resolve("data/facts/gemSpec_Beispiel.yaml")
+                        f.writeText(
+                            f.readText().replace(
+                                old,
+                                old + "  locator: { page: 42, requirement: A_90001, keyword: MUSS, link: \"$link\" }\n",
+                            ),
+                        )
+                    },
+            ).second
+        val out = with.get("bsp-terminal", include = listOf("facts"))
+        assertContains(out, "F-BSP-001: Ein Beispielterminal ist gleichzeitig nur mit einem Zugang gepairt. (gemSpec_Beispiel 4.2.1)")
+        assertContains(out, "  Fundstelle: A_90001 (MUSS), S. 42, $link")
+        val plain = tools().second.get("bsp-terminal", include = listOf("facts"))
+        assertTrue("Fundstelle" !in plain, plain)
     }
 
     @Test
