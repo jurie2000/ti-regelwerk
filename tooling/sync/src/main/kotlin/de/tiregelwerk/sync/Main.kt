@@ -10,7 +10,8 @@ private const val USAGE =
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--root <pfad>]
   sources-check --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
-  sections --run <id> [--root <pfad>]"""
+  sections --run <id> [--root <pfad>]
+  locate --run <id> [--root <pfad>]"""
 
 private class Command(
     val required: List<String>,
@@ -44,6 +45,10 @@ private val COMMANDS =
         "sections" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 SectionsRunner.run(root(o), o.getValue("run")).forEach { (id, n) -> out.println("$id: $n Abschnitte") }
+            },
+        "locate" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                Locate.run(root(o), o.getValue("run")).forEach { out.println("${it.candidate}: ${it.status}") }
             },
     )
 

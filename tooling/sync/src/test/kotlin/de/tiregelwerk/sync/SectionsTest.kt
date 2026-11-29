@@ -45,8 +45,8 @@ class SectionsTest {
         <h2 id="Anhang A">Anhang A Verzeichnisse</h2><p>Abkürzungen.</p>
         </main><footer><p>Fußzeile</p></footer></body></html>"""
 
-    private fun pdf(): ByteArray {
-        val pages =
+    private fun pdf() =
+        pdfOf(
             listOf(
                 listOf("Inhaltsverzeichnis", "1 Einordnung ........ 2", "2 Architektur ........ 3"),
                 listOf("1 Einordnung", "Text zur Einordnung.", "1.1 Zielsetzung", "Zieltext Zeile eins.", "Zieltext Zeile zwei."),
@@ -58,7 +58,10 @@ class SectionsTest {
                     "Unterpunkt-Text.",
                     "Bestellung 5 Stück bis morgen",
                 ),
-            )
+            ),
+        )
+
+    private fun pdfOf(pages: List<List<String>>): ByteArray {
         val doc = PDDocument()
         val font = PDType1Font(Standard14Fonts.FontName.HELVETICA)
         for (lines in pages) {
@@ -108,6 +111,13 @@ class SectionsTest {
         assertNull(s[0].anchor)
         assertTrue(s[3].text.contains("Bestellung 5 Stück bis morgen"), "Zeile mit Zahl vorn ohne Großbuchstaben bleibt Text")
         assertTrue(s.none { it.text.isBlank() })
+    }
+
+    @Test
+    fun `PDF-Abschnitt über zwei Seiten merkt sich, wo die zweite Seite beginnt`() {
+        val s = Sectioner.fromPdf(pdfOf(listOf(listOf("1 Erster", "Seite eins."), listOf("Seite zwei, Zeile a.", "Zeile b."))))
+        assertEquals("Seite eins.\nSeite zwei, Zeile a.\nZeile b.", s.single().text)
+        assertEquals(listOf(PageStart(1, 0), PageStart(2, "Seite eins.\n".length)), s.single().pageStarts)
     }
 
     @Test

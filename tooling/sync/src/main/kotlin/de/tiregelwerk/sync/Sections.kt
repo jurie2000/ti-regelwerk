@@ -14,13 +14,20 @@ import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
 
-/** Ein Abschnitt eines Dokuments: Nummer wie `4.2.1`, Titel, reiner Text; Anker (HTML) bzw. Startseite (PDF). */
+/** Ab Zeichen [offset] im Abschnittstext beginnt PDF-Seite [page]. */
+data class PageStart(
+    val page: Int,
+    val offset: Int,
+)
+
+/** Ein Abschnitt eines Dokuments: Nummer wie `4.2.1`, Titel, reiner Text; Anker (HTML) bzw. Startseite und Seitenanfänge (PDF). */
 data class Section(
     val number: String,
     val title: String,
     val text: String,
     val anchor: String? = null,
     val page: Int? = null,
+    val pageStarts: List<PageStart>? = null,
 )
 
 /** Eintrag im Inhaltsverzeichnis `toc.yaml`; `file` ist der Dateiname des Abschnitts unter `text/<quelle>/`. */
@@ -31,6 +38,7 @@ data class TocEntry(
     val file: String,
     val anchor: String? = null,
     val page: Int? = null,
+    val pageStarts: List<PageStart>? = null,
 )
 
 /** Zerlegt Dokumente in Abschnitte nach Überschriften-Nummern. Abschnitte ohne eigenen Text entfallen. */
@@ -109,11 +117,23 @@ object Sectioner {
         val sections = mutableListOf<Section>()
         val seen = mutableSetOf<String>()
         var head: Triple<String, String, Int>? = null
-        val text = StringBuilder()
+        val pages = sortedMapOf<Int, StringBuilder>()
 
         fun close() {
-            head?.let { (number, title, page) -> sections += Section(number, title, clean(text.toString()), page = page) }
-            text.setLength(0)
+            head?.let { (number, title, startPage) ->
+                val text = StringBuilder()
+                val starts = mutableListOf<PageStart>()
+                pages.forEach { (page, raw) ->
+                    val chunk = clean(raw.toString())
+                    if (chunk.isNotEmpty()) {
+                        if (text.isNotEmpty()) text.append('\n')
+                        starts += PageStart(page, text.length)
+                        text.append(chunk)
+                    }
+                }
+                sections += Section(number, title, text.toString(), page = startPage, pageStarts = starts)
+            }
+            pages.clear()
         }
         Loader.loadPDF(bytes).use { pdf ->
             val stripper = PDFTextStripper()
@@ -127,7 +147,7 @@ object Sectioner {
                         close()
                         head = Triple(m.groupValues[1], m.groupValues[2].trim(), page)
                     } else if (head != null) {
-                        text.append(line).append('\n')
+                        pages.getOrPut(page) { StringBuilder() }.append(line).append('\n')
                     }
                 }
             }
@@ -183,7 +203,7 @@ object SectionsRunner {
                 val base = s.number.replace(' ', '_')
                 val file = used.merge(base, 1, Int::plus).let { n -> if (n == 1) "$base.txt" else "$base-$n.txt" }
                 Files.writeString(out.resolve(file), s.text + "\n")
-                TocEntry(s.number, s.title, s.text.length, file, s.anchor, s.page)
+                TocEntry(s.number, s.title, s.text.length, file, s.anchor, s.page, s.pageStarts)
             }
         RunFiles.writeYaml(out.resolve("toc.yaml"), mapOf("source" to source.id, "version" to source.newVersion, "sections" to toc))
         return toc.size
