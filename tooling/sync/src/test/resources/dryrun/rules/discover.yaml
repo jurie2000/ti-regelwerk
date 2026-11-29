@@ -1,0 +1,3 @@
+entryPages:
+  - {url: "https://gemspec.gematik.de/docs/gemSpec/", art: spezifikation}
+  - {url: "https://gemspec.gematik.de/docs/gemProdT/", art: steckbrief}

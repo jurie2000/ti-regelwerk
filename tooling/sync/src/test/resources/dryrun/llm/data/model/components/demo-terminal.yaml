@@ -1,0 +1,10 @@
+id: demo-terminal
+name: Demo-Kartenterminal
+kind: device
+summary: Liest Karten und ist mit höchstens einem Demo-Konnektor gepairt.
+aliases: [Demo-KT]
+basedOn: [F-DEMO-001]
+status: bestätigt
+validFrom: 2026-12-07
+revision: 1
+lastChange: { type: neu, date: 2026-12-07 }

@@ -14,19 +14,23 @@ status:
   # Statusmodell je Schritt und Gesamtstatus
   werte: [pending, running, done, failed, waiting_for_human, skipped]
 
-# Schritte nach docs/001-pflege.md 4.1. Skills/Agents/Werkzeuge entstehen in P-002 bis P-008;
-# die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
+# Schritte nach docs/001-pflege.md, Abschnitt 4.1 und 8. Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
+# art: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). haltepunkt: wann der Lauf anhält.
+modi: [neu, spec, korrektur]
+aufruf: './gradlew -q :tooling:sync:run --args="<befehl> --run <id>"'
+optionen:
+  stop-after: "Nach diesem Schritt anhalten (für die ersten Läufe: verify)."
 schritte:
-  - {id: triage, art: skill, skill: spec-sync-triage, zweck: "Auftrag in Modus (neu, spec, korrektur), Bereich und Stichworte übersetzen", status: pending}
-  - {id: discover, art: tool, befehl: discover, zweck: "Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen, Auswahl daraus", status: pending}
-  - {id: scope, art: tool, befehl: scope, zweck: "Betroffene Quellen und Einträge über basedOn finden", status: pending}
-  - {id: sources-check, art: tool, befehl: sources-check, zweck: "Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen", status: pending}
-  - {id: sections, art: tool, befehl: sections, zweck: "Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen", status: pending}
-  - {id: extract, art: agent, agent: extractor, skill: spec-sync-extract, zweck: "Fakt-Kandidaten mit Prüfzitat schreiben", status: pending}
-  - {id: verify, art: agent, agent: gegenpruefer, skill: spec-sync-verify, befehl: locate, zweck: "Fundstelle finden, unabhängig gegenprüfen", status: pending}
-  - {id: propose, art: agent, agent: bearbeiter, skill: spec-sync-propose, zweck: "Belegte Kandidaten mit data/ abgleichen und als Entwurf einarbeiten", status: pending}
-  - {id: validate, art: tool, befehl: validate, zweck: "Validator und ./gradlew check auf dem Lauf-Branch", status: pending}
-  - {id: pr, art: tool, befehl: pr, zweck: "Branch, Pull Request mit Prüfbericht; Status waiting_for_human", status: pending}
+  - {id: triage, art: skill, skill: spec-sync-triage, zweck: "Auftrag in Modus (neu, spec, korrektur), Bereich und Stichworte übersetzen", haltepunkt: "question gesetzt (Modus oder Bereich unklar) -> waiting_for_human", status: pending}
+  - {id: discover, art: tool, befehl: discover, skill: spec-sync-triage, zweck: "Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen; im Modus neu Auswahl daraus (selection.yaml)", haltepunkt: "Modus neu ohne passendes Dokument im Katalog -> waiting_for_human", status: pending}
+  - {id: scope, art: tool, befehl: scope, zweck: "Betroffene Quellen und Einträge über basedOn finden; neue Quellen nur aus dem Katalog", haltepunkt: "keine betroffene Quelle -> done, kein PR", status: pending}
+  - {id: sources-check, art: tool, befehl: sources-check, zweck: "Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen", haltepunkt: "unklar -> Quelle überspringen (Offener Punkt); Modus spec und alle unverändert -> done, kein PR", status: pending}
+  - {id: sections, art: tool, befehl: sections, zweck: "Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen", haltepunkt: "keiner", status: pending}
+  - {id: extract, art: agent, agent: extractor, skill: spec-sync-extract, zweck: "Fakt-Kandidaten mit Prüfzitat schreiben", haltepunkt: "mehr als 15 passende Abschnitte je Quelle -> nachfragen; keine Kandidaten -> done, kein PR", status: pending}
+  - {id: verify, art: agent, agent: gegenpruefer, skill: spec-sync-verify, befehl: locate, zweck: "Fundstelle finden, unabhängig gegenprüfen", haltepunkt: "widersprüchlich oder blocking ja -> waiting_for_human; erste Läufe: --stop-after verify", status: pending}
+  - {id: propose, art: agent, agent: bearbeiter, skill: spec-sync-propose, zweck: "Belegte Kandidaten mit data/ abgleichen und als Entwurf einarbeiten", haltepunkt: "kein Kandidat weicht vom Bestand ab -> done, kein PR", status: pending}
+  - {id: validate, art: tool, befehl: "./gradlew check", zweck: "Validator und ./gradlew check auf dem Lauf-Stand", haltepunkt: "rot -> propose darf einmal nachbessern, sonst failed", status: pending}
+  - {id: pr, art: tool, befehl: pr, zweck: "Branch, Pull Request mit Prüfbericht; Status waiting_for_human", haltepunkt: "immer waiting_for_human bis zur Abnahme", status: pending}
 
 # Format von runs/latest.json (erscheint auf Pages unter runs/latest.json).
 # Vor dem ersten Lauf ist die Datei ein leeres Objekt {}.

@@ -38,9 +38,10 @@ class SourcesChecker(
     private val allowedSchemes: Set<String> = setOf("https"),
     private val timeout: Duration = Duration.ofSeconds(30),
     private val maxBytes: Int = 20 * 1024 * 1024,
+    fixtures: java.nio.file.Path? = null,
     private val today: () -> LocalDate = LocalDate::now,
 ) {
-    private val fetcher = Fetcher(allowedHosts, allowedSchemes, timeout, maxBytes)
+    private val fetcher = Fetcher(allowedHosts, allowedSchemes, timeout, maxBytes, fixtures)
 
     fun check(sources: List<ScopeSource>): List<SourceResult> {
         sources.forEach { fetcher.requireAllowed(URI.create(it.url), "Quelle ${it.id}") }

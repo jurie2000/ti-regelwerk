@@ -12,16 +12,17 @@ private const val USAGE =
   discover --run <id> [--root <pfad>]
   scope --run <id> [--root <pfad>]
   pr --run <id> [--root <pfad>]
+  dry-run --run <id> --fixtures <verzeichnis> --root <repo> [--stop-after <schritt>] [--auftrag <text>]
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]"""
 
-private class Command(
+internal class Command(
     val required: List<String>,
     val optional: List<String>,
     val exec: (Map<String, String>, PrintStream) -> Unit,
 )
 
-private val COMMANDS =
+internal val COMMANDS =
     mapOf(
         "run-state" to
             Command(listOf("run", "step", "status"), listOf("note", "pr", "auftrag", "root")) { o, out ->
@@ -37,12 +38,19 @@ private val COMMANDS =
                 out.println("${state.runId}: ${state.status}")
             },
         "sources-check" to
-            Command(listOf("run"), listOf("root")) { o, out ->
-                SourcesCheck.run(root(o), o.getValue("run")).forEach { out.println("${it.id}: ${it.status}") }
+            Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
+                SourcesCheck
+                    .run(
+                        root(o),
+                        o.getValue("run"),
+                        SourcesChecker(fixtures = fixtures(o)),
+                    ).forEach { out.println("${it.id}: ${it.status}") }
             },
         "discover" to
-            Command(listOf("run"), listOf("root")) { o, out ->
-                Discover.run(root(o), o.getValue("run")).forEach { out.println("${it.docType}: ${it.title} ${it.version ?: "-"}") }
+            Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
+                Discover.run(root(o), o.getValue("run"), Discoverer(Fetcher(fixtures = fixtures(o)))).forEach {
+                    out.println("${it.docType}: ${it.title} ${it.version ?: "-"}")
+                }
             },
         "scope" to
             Command(listOf("run"), listOf("root")) { o, out ->
@@ -55,9 +63,17 @@ private val COMMANDS =
                 out.println("Branch ${r.branch} (${r.commit.take(7)})")
                 out.println(r.url ?: r.note)
             },
+        "dry-run" to
+            Command(listOf("run", "fixtures", "root"), listOf("stop-after", "auftrag")) { o, out ->
+                val r = Pipeline(root(o), o.getValue("run"), Path.of(o.getValue("fixtures"))).run(o["stop-after"], o["auftrag"] ?: "")
+                r.steps.forEach { out.println("${it.id}: ${it.status}${it.note?.let { n -> " ($n)" }.orEmpty()}") }
+                out.println("Gesamtstatus: ${r.status}")
+            },
         "sections" to
-            Command(listOf("run"), listOf("root")) { o, out ->
-                SectionsRunner.run(root(o), o.getValue("run")).forEach { (id, n) -> out.println("$id: $n Abschnitte") }
+            Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
+                SectionsRunner.run(root(o), o.getValue("run"), Fetcher(fixtures = fixtures(o))).forEach { (id, n) ->
+                    out.println("$id: $n Abschnitte")
+                }
             },
         "locate" to
             Command(listOf("run"), listOf("root")) { o, out ->
@@ -66,6 +82,8 @@ private val COMMANDS =
     )
 
 private fun root(o: Map<String, String>) = Path.of(o["root"] ?: ".")
+
+private fun fixtures(o: Map<String, String>) = o["fixtures"]?.let { Path.of(it) }
 
 fun main(args: Array<String>) {
     exitProcess(run(args.toList(), System.out, System.err))

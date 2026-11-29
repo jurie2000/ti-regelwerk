@@ -1,0 +1,6 @@
+- id: F-DEMO-001
+  source: gemSpec_Demo
+  section: "4.2"
+  statement: Ein Demo-Kartenterminal ist gleichzeitig mit höchstens einem Demo-Konnektor gepairt.
+  revision: 1
+  lastChange: { type: neu, date: 2026-12-07 }

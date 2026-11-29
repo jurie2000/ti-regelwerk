@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":tooling:model"))
+    implementation(project(":tooling:validate"))
     implementation(rootProject.libs.pdfbox)
     implementation(rootProject.libs.jsoup)
 }
