@@ -14,49 +14,19 @@ status:
   # Statusmodell je Schritt und Gesamtstatus
   werte: [pending, running, done, failed, waiting_for_human, skipped]
 
+# Schritte nach docs/001-pflege.md 4.1. Skills/Agents/Werkzeuge entstehen in P-002 bis P-008;
+# die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 schritte:
-  - id: triage
-    zweck: Auftrag verstehen, Art der Arbeit festlegen (spec oder korrektur, nie beides).
-    eingabe: auftrag
-    ausgabe: Art (spec | korrektur) und Kurzbeschreibung des Auftrags
-    skill: spec-sync-triage
-    status: pending
-  - id: scope
-    zweck: Betroffene Quellen und Einträge eingrenzen.
-    eingabe: Ausgabe von triage
-    ausgabe: Liste der Quellen-IDs und Eintrags-IDs im Umfang
-    skill: spec-sync-scope
-    status: pending
-  - id: sources-check
-    zweck: Je Quelle prüfen, ob eine neue Version vorliegt (nur erlaubte Domains, aufgelöste Version).
-    eingabe: Quellen-IDs aus scope
-    ausgabe: je Quelle alte und neue Version, oder "unverändert"
-    skill: spec-sync-sources-check
-    status: pending
-  - id: extract
-    zweck: Aussagen aus geänderten Quellen in eigenen Worten als Fakt-Kandidaten festhalten.
-    eingabe: Quellen mit neuer Version
-    ausgabe: Fakt-Kandidaten mit Quellverweis (Version, Abschnitt, Abrufdatum)
-    skill: spec-sync-extract
-    status: pending
-  - id: compare
-    zweck: Fakt-Kandidaten mit data/ vergleichen, betroffene Einträge über basedOn finden.
-    eingabe: Fakt-Kandidaten
-    ausgabe: Liste der Unterschiede je Fakt und Eintrag, getrennt nach spec und korrektur
-    skill: spec-sync-compare
-    status: pending
-  - id: propose
-    zweck: Änderungen an data/ als Entwurf formulieren (previous bei spec, direkt bei korrektur).
-    eingabe: Unterschiede aus compare
-    ausgabe: Änderungsentwurf an data/, ein PR enthält genau eine Art
-    skill: spec-sync-propose
-    status: pending
-  - id: pr
-    zweck: Entwurf prüfen (Validator, gradlew check) und als Pull Request mit Label spec oder korrektur vorschlagen.
-    eingabe: Änderungsentwurf
-    ausgabe: PR-Verweis; Status waiting_for_human bis zur Abnahme
-    skill: spec-sync-pr
-    status: pending
+  - {id: triage, art: skill, skill: spec-sync-triage, zweck: "Auftrag in Modus (neu, spec, korrektur), Bereich und Stichworte übersetzen", status: pending}
+  - {id: discover, art: tool, befehl: discover, zweck: "Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen, Auswahl daraus", status: pending}
+  - {id: scope, art: tool, befehl: scope, zweck: "Betroffene Quellen und Einträge über basedOn finden", status: pending}
+  - {id: sources-check, art: tool, befehl: sources-check, zweck: "Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen", status: pending}
+  - {id: sections, art: tool, befehl: sections, zweck: "Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen", status: pending}
+  - {id: extract, art: agent, agent: extractor, skill: spec-sync-extract, zweck: "Fakt-Kandidaten mit Prüfzitat schreiben", status: pending}
+  - {id: verify, art: agent, agent: gegenpruefer, befehl: locate, zweck: "Fundstelle finden, unabhängig gegenprüfen", status: pending}
+  - {id: propose, art: agent, agent: bearbeiter, skill: spec-sync-propose, zweck: "Belegte Kandidaten mit data/ abgleichen und als Entwurf einarbeiten", status: pending}
+  - {id: validate, art: tool, befehl: validate, zweck: "Validator und ./gradlew check auf dem Lauf-Branch", status: pending}
+  - {id: pr, art: tool, befehl: pr, zweck: "Branch, Pull Request mit Prüfbericht; Status waiting_for_human", status: pending}
 
 # Format von runs/latest.json (erscheint auf Pages unter runs/latest.json).
 # Vor dem ersten Lauf ist die Datei ein leeres Objekt {}.
