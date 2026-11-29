@@ -1,0 +1,9 @@
+id: gemSpec_Kon
+factPrefix: KON
+title: Spezifikation Konnektor
+url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/
+version: "5.28.0"
+retrieved: 2026-11-29
+sha256: "22b6b25b0360d542d4853d9064babc3827a89dc6087b0d6a35b8e18f81a291b3"
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: Neu aufgenommen im Lauf 20261129-213123 (Kartenterminal und Konnektor). }

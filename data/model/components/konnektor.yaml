@@ -1,0 +1,11 @@
+id: konnektor
+name: Konnektor
+kind: device
+summary: Verwaltet über seinen Kartenterminaldienst alle adressierbaren Kartenterminals, einschließlich Pairing.
+aliases: [Kon]
+basedOn: [F-KON-001]
+status: plausibel
+validFrom: 2026-11-29
+validUntil: null
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: Neu aufgenommen aus gemSpec_Kon 5.28.0; kind device ist nicht belegt. }

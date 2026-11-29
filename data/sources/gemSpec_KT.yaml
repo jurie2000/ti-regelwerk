@@ -1,0 +1,9 @@
+id: gemSpec_KT
+factPrefix: KT
+title: Spezifikation eHealth-Kartenterminal
+url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/
+version: "3.17.1"
+retrieved: 2026-11-29
+sha256: "ee1d7d804018fb4729391a5120688a21b4802cbe28d854ee6cedd9a0bbcc6b7e"
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: Neu aufgenommen im Lauf 20261129-213123 (Kartenterminal und Konnektor). }

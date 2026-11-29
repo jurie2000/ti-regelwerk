@@ -1,0 +1,11 @@
+id: konnektor-ehealth-kt
+a: { component: konnektor }
+b: { component: ehealth-kt }
+protocol: SICCT
+summary: Der Konnektor steuert das eHealth-Kartenterminal per SICCT über eine TLS-Verbindung im LAN an.
+basedOn: [F-KT-002, F-KT-005, F-KON-002, F-KON-004, F-KON-007]
+status: plausibel
+validFrom: 2026-11-29
+validUntil: null
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: "Neu aufgenommen; SICCT, LAN und TLS stehen in verschiedenen Fakten." }

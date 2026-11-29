@@ -1,0 +1,33 @@
+id: ehealth-kt-initiales-pairing
+name: Initiales Pairing eHealth-Kartenterminal
+summary: Der Konnektor pairt sich mit einem eHealth-Kartenterminal über ein Shared Secret, das am Terminal bestätigt wird.
+description: >
+  Nicht als Schritt abbildbar, weil der Administrator keine Komponente ist: Der Konnektor zeigt dem
+  Administrator den Fingerprint des SMKT-Komponentenzertifikats an (F-KT-015), und erst nach dessen
+  Bestätigung erzeugt er das Shared Secret (F-KON-011). Die Reihenfolge der Schritte ist aus mehreren
+  Fakten zusammengesetzt.
+steps:
+  - n: 1
+    from: konnektor
+    to: ehealth-kt
+    via: konnektor-ehealth-kt
+    message: TLS-Verbindungsaufbau, angeboten werden die Ciphersuiten aus gemSpec_Krypt passend zu ID.SAK.AUT
+    basedOn: [F-KON-007]
+  - n: 2
+    from: konnektor
+    to: ehealth-kt
+    via: konnektor-ehealth-kt
+    message: Shared Secret ShS.KT.AUT (16 Byte Zufallszahl) mit Display-Meldung samt MAC-Adresse des Terminals
+    basedOn: [F-KT-013, F-KT-015, F-KON-011, F-KON-012]
+  - n: 3
+    from: ehealth-kt
+    to: konnektor
+    via: konnektor-ehealth-kt
+    message: Bestätigung per Taste am Terminal, sonst Abbruch nach höchstens 10 Minuten
+    basedOn: [F-KT-014]
+basedOn: [F-KT-013, F-KT-014, F-KT-015, F-KON-001, F-KON-007, F-KON-011, F-KON-012]
+status: plausibel
+validFrom: 2026-11-29
+validUntil: null
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: Neu aufgenommen; Ablauf aus gemSpec_KT 2.5.2.1 und gemSpec_Kon 4.1.4.3.3 zusammengesetzt. }

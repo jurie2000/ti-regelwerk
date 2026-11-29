@@ -1,0 +1,11 @@
+id: ehealth-kt
+name: eHealth-Kartenterminal
+kind: device
+summary: Kartenterminal, das gleichzeitig Verbindungen zu höchstens einem Konnektor unterhält.
+aliases: [eHealth-KT, KT]
+basedOn: [F-KT-001]
+status: bestätigt
+validFrom: 2026-11-29
+validUntil: null
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: Neu aufgenommen aus gemSpec_KT 3.17.1. }

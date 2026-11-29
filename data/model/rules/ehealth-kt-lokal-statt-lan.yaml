@@ -1,0 +1,10 @@
+id: ehealth-kt-lokal-statt-lan
+kind: exclusion
+summary: Besteht eine lokale Verbindung (z. B. USB), weist das eHealth-KT LAN-Verbindungen von Konnektoren ab oder bricht sie ab.
+subjects: [ehealth-kt, konnektor-ehealth-kt]
+basedOn: [F-KT-005, F-KT-006]
+status: bestätigt
+validFrom: 2026-11-29
+validUntil: null
+revision: 1
+lastChange: { type: neu, date: 2026-11-29, note: "Neu aufgenommen aus gemSpec_KT 3.17.1 (TIP1-A_3072, TIP1-A_3073)." }
