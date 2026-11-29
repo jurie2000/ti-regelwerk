@@ -8,7 +8,8 @@ import kotlin.system.exitProcess
 private const val USAGE =
     """Aufruf:
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--root <pfad>]
-  sources-check --run <id> [--root <pfad>]"""
+  sources-check --run <id> [--root <pfad>]
+  discover --run <id> [--root <pfad>]"""
 
 private class Command(
     val required: List<String>,
@@ -34,6 +35,10 @@ private val COMMANDS =
         "sources-check" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 SourcesCheck.run(root(o), o.getValue("run")).forEach { out.println("${it.id}: ${it.status}") }
+            },
+        "discover" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                Discover.run(root(o), o.getValue("run")).forEach { out.println("${it.docType}: ${it.title} ${it.version ?: "-"}") }
             },
     )
 
