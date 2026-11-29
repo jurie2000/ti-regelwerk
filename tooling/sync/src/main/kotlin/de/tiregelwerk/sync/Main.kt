@@ -11,6 +11,7 @@ private const val USAGE =
   sources-check --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
   scope --run <id> [--root <pfad>]
+  pr --run <id> [--root <pfad>]
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]"""
 
@@ -47,6 +48,12 @@ private val COMMANDS =
             Command(listOf("run"), listOf("root")) { o, out ->
                 val r = Scope.run(root(o), o.getValue("run"))
                 out.println("${r.sources.size} Quellen (${r.newSources.size} neu), ${r.entries.size} Einträge")
+            },
+        "pr" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                val r = Pr.run(root(o), o.getValue("run"))
+                out.println("Branch ${r.branch} (${r.commit.take(7)})")
+                out.println(r.url ?: r.note)
             },
         "sections" to
             Command(listOf("run"), listOf("root")) { o, out ->
