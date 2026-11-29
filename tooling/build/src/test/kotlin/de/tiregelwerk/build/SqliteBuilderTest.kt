@@ -189,4 +189,26 @@ class SqliteBuilderTest {
         assertEquals(listOf("2024-01-01"), arc.strings("SELECT valid_from FROM states WHERE entity_id = 'bsp-terminal'"))
         assertEquals(1, arc.strings("SELECT id FROM search WHERE id = 'bsp-terminal'").size)
     }
+
+    @Test
+    fun `locator am Fakt steht als JSON in der Spalte, ohne locator ist sie leer`() {
+        val root = repoCopy()
+        val facts = root.resolve("data/facts/gemSpec_Beispiel.yaml")
+        val old = "  statement: Ein Beispielterminal ist gleichzeitig nur mit einem Zugang gepairt.\n"
+        facts.writeText(
+            facts.readText().replace(
+                old,
+                old +
+                    "  locator: { page: 42, requirement: A_90001, keyword: MUSS, link: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/gemSpec_Beispiel_V1.0.0/#A_90001\" }\n",
+            ),
+        )
+        val db = SqliteBuilder.build(root, root.resolve("site")).resolve("ti.sqlite")
+        assertEquals(
+            listOf(
+                """{"page":42,"requirement":"A_90001","keyword":"MUSS","link":"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/gemSpec_Beispiel_V1.0.0/#A_90001"}""",
+            ),
+            db.strings("SELECT locator FROM facts WHERE id = 'F-BSP-001'"),
+        )
+        assertEquals(listOf("keiner"), db.strings("SELECT COALESCE(locator, 'keiner') FROM facts WHERE id = 'F-BSP-002'"))
+    }
 }

@@ -33,6 +33,41 @@
         "entfallen"
       ]
     },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "section": {
+          "type": "string"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "anchor": {
+          "type": "string"
+        },
+        "requirement": {
+          "type": "string",
+          "pattern": "^(?:[A-Z]+\\d?-)?A_\\d+(?:-\\d+)?$"
+        },
+        "keyword": {
+          "enum": [
+            "MUSS",
+            "SOLL",
+            "SOLL NICHT",
+            "KANN",
+            "DARF NICHT"
+          ]
+        },
+        "link": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
     "revision": {
       "type": "integer",
       "minimum": 1

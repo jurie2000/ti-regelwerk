@@ -69,7 +69,7 @@ Modell-Eintrag ──basedOn──► Fakt ──source──► Quelle
   Version, nie `latest`. Jede Quelle hat ein festes Fakten-Kürzel
   (`factPrefix`).
 - **Fakten** (`data/facts/`) sind einzelne, ohne Kontext verständliche
-  Aussagen mit Abschnitt und (geplant) genauer Fundstelle: Seite,
+  Aussagen mit Abschnitt und optional genauer Fundstelle (`locator`): Seite,
   Anforderungs-ID, Link.
 - **Modell** (`data/model/`) ist das, was Konsumenten nutzen: Komponenten,
   erlaubte Verbindungen, Abläufe mit Schritten und Regeln. Jeder Eintrag und

@@ -171,6 +171,20 @@ class Tools(
         return "$date ${f["what"]?.jsonPrimitive?.content}"
     }
 
+    /** Fundstelle eines Fakts: Anforderung (Schlüsselwort), Seite, Anker und Link, soweit vorhanden. */
+    private fun place(json: String): String? {
+        val l = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return null
+
+        fun v(k: String) = l[k]?.jsonPrimitive?.content?.takeIf { it != "null" }
+        val req = v("requirement")?.let { it + (v("keyword")?.let { k -> " ($k)" } ?: "") }
+        return listOfNotNull(
+            req,
+            v("page")?.let { "S. $it" },
+            v("anchor")?.let { "Anker $it" },
+            v("link"),
+        ).joinToString(", ").ifEmpty { null }
+    }
+
     private fun evidence(
         e: Entry,
         withSources: Boolean,
@@ -183,6 +197,7 @@ class Tools(
             val s = fact?.get("source")?.let(::raw)
             listOfNotNull(
                 "$f: ${fact?.get("statement") ?: "unbekannt"} (${fact?.get("source")} ${fact?.get("section").orEmpty()})".trim(),
+                fact?.get("locator")?.let(::place)?.let { "  Fundstelle: $it" },
                 s?.takeIf { withSources }?.let { "  Quelle ${it["id"]}: ${it["title"]} v${it["version"]}, ${it["url"]}" },
             )
         }

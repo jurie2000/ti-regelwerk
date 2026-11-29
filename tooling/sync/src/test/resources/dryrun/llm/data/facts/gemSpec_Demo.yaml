@@ -4,3 +4,8 @@
   statement: Ein Demo-Kartenterminal ist gleichzeitig mit höchstens einem Demo-Konnektor gepairt.
   revision: 1
   lastChange: { type: neu, date: 2026-12-07 }
+  locator:
+    section: "4.2"
+    requirement: A_90001
+    keyword: MUSS
+    link: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/#A_90001
