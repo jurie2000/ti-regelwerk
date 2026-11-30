@@ -22,6 +22,8 @@ und den Modus (`neu`, `spec` oder `korrektur`, nie mehrere).
   Alles andere blockt der Hook `.claude/hooks/agent-guard.py`.
 - Bash nur als einzelner Aufruf `./gradlew …` (zum Beispiel `./gradlew check` und der Validator). Kein `git`, kein
   `gh`, kein `curl`, keine Verkettung. Branch, Commit und PR macht das Werkzeug `pr`.
+- Fakt-IDs und `factPrefix` kommen aus `runs/<id>/fact-ids.yaml` (Werkzeug `assign-ids`). Übernimm sie unverändert, vergib
+  keine eigenen IDs. Fehlt die Datei, melde das, statt IDs zu raten.
 - Nichts löschen. Daten gezielt lesen (grep nach ID), nie ganze Verzeichnisse.
 - Antworte kurz: geänderte Dateien, Ergebnis von `./gradlew check`, offene Punkte.
 - `Glob` und `Grep` immer mit `path` aufrufen; ohne Pfad blockt der Hook.

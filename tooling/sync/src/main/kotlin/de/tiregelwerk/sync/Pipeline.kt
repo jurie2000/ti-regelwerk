@@ -162,9 +162,10 @@ class Pipeline(
                 }
             }
             "propose" -> {
+                val ids = AssignIds.run(root, runId)
                 copyTree(llm.resolve("data"), root.resolve("data"))
                 copy("proposal.md")
-                Outcome.Done("Entwurf aus Fixture übernommen")
+                Outcome.Done("Entwurf aus Fixture übernommen, ${ids.ids.size} Fakt-IDs vergeben")
             }
             "validate" -> {
                 val errors = Validator.validate(root, schemaDir, today).filter { it.severity == Severity.ERROR }

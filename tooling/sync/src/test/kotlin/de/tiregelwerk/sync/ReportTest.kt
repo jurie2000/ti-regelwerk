@@ -322,4 +322,51 @@ class ReportTest {
             check.contains("Entscheidung zu **K-2**: Gilt das auch beim TI-Gateway? (nicht blockierend; Quelle fehlt: gemSpec_TI-Gateway)"),
         )
     }
+
+    private fun factIds(vararg pairs: Pair<String, String>) =
+        repo.resolve("runs/r1/fact-ids.yaml").writeText(
+            "prefixes: {gemSpec_Demo: DEMO}\nproposedPrefixes: {}\nids:\n" +
+                pairs.joinToString("") { (c, f) -> "  - {candidate: $c, id: $f, source: gemSpec_Demo, change: neu}\n" },
+        )
+
+    @Test
+    fun `mit fact-ids yaml läuft die Zuordnung über die ID, auch bei gekürzter Aussage`() {
+        val f = repo.resolve("data/facts/gemSpec_Demo.yaml")
+        f.writeText(f.readText().replace("sofern der Betreiber es freigibt.", "mit Freigabe."))
+        assertTrue("**F-DEMO-002** hat keinen Beleg" in report(), "ohne fact-ids.yaml zählt die Aussage")
+        factIds("K-1" to "F-DEMO-001", "K-2" to "F-DEMO-002")
+        val r = report()
+        val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
+        assertTrue("**F-DEMO-002** hat keinen Beleg" !in check, check)
+        assertTrue(
+            check.contains(
+                "**F-DEMO-002** Aussage weicht vom Kandidaten K-2 ab: „Terminal und Konnektor sprechen SICCT über das LAN, mit Freigabe.“",
+            ),
+            check,
+        )
+        assertTrue(check.contains("**F-DEMO-003** hat keinen Beleg"), "Fakt ohne ID in fact-ids.yaml bleibt ohne Beleg")
+        val row = r.lines().first { it.startsWith("> | F-DEMO-002") }
+        assertTrue(row.contains("A_90002") && row.contains("| teilweise |"), row)
+    }
+
+    @Test
+    fun `gleiche Aussage wie der Kandidat erzeugt keine Zeile Aussage weicht ab`() {
+        factIds("K-1" to "F-DEMO-001", "K-2" to "F-DEMO-002")
+        assertTrue("weicht vom Kandidaten ab" !in report())
+    }
+
+    @Test
+    fun `fact-ids yaml hat Vorrang vor der Aussage, eine falsche Zuordnung wird sichtbar`() {
+        factIds("K-1" to "F-DEMO-003", "K-2" to "F-DEMO-002")
+        val check = report().let { it.substring(it.indexOf("### Was prüfen?"), it.indexOf("### Einträge")) }
+        assertTrue(check.contains("**F-DEMO-003** Aussage weicht vom Kandidaten K-1 ab"), check)
+        assertTrue("**F-DEMO-001** hat keinen Beleg" in check, check)
+    }
+
+    @Test
+    fun `ohne fact-ids yaml gilt der Rückfall über die Aussage`() {
+        val check = report().let { it.substring(it.indexOf("### Was prüfen?"), it.indexOf("### Einträge")) }
+        assertTrue("weicht vom Kandidaten ab" !in check)
+        assertTrue(report().lines().first { it.startsWith("> | F-DEMO-001") }.contains("| belegt |"))
+    }
 }

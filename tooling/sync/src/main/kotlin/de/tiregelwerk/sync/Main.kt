@@ -15,7 +15,8 @@ private const val USAGE =
   dry-run --run <id> --fixtures <verzeichnis> --root <repo> [--stop-after <schritt>] [--auftrag <text>]
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]
-  coverage --run <id> [--root <pfad>]"""
+  coverage --run <id> [--root <pfad>]
+  assign-ids --run <id> [--root <pfad>]"""
 
 internal class Command(
     val required: List<String>,
@@ -85,6 +86,10 @@ internal val COMMANDS =
                 val r = Coverage.run(root(o), o.getValue("run"))
                 r.sources.forEach { out.println(it.line()) }
                 require(r.violations.isEmpty()) { r.violations.joinToString("\n") }
+            },
+        "assign-ids" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
             },
     )
 
