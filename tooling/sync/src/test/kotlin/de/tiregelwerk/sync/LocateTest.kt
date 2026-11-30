@@ -131,6 +131,49 @@ class LocateTest {
     }
 
     @Test
+    fun `confidence ist hoch nur mit Anforderung und Schlüsselwort`() {
+        val loc = Locator("1", requirement = "A_1", keyword = "MUSS")
+        assertEquals("hoch", Locate.confidence(loc))
+        assertEquals("mittel", Locate.confidence(loc.copy(keyword = null)))
+        assertEquals("mittel", Locate.confidence(loc.copy(requirement = null)))
+        assertEquals("mittel", Locate.confidence(null))
+        val entry = TocEntry("4.2.1", "Pairing", text.length, "4.2.1.txt", anchor = "4.2.1")
+
+        fun at(quote: String) = Locate.confidence(Locate.locator(entry, text, quote, "https://x/")!!)
+        assertEquals("hoch", at("genau einem Konnektor gepairt"))
+        assertEquals("mittel", at("Über LAN-Netzwerk administrieren"), "Anforderung ohne Schlüsselwort")
+        val ohneId = Locate.locator(entry, "Das Gerät MUSS etwas tun.", "MUSS etwas tun", "https://x/")!!
+        assertEquals("MUSS", ohneId.keyword)
+        assertEquals("mittel", Locate.confidence(ohneId), "Schlüsselwort ohne Anforderung")
+    }
+
+    @Test
+    fun `Warnung bei Semikolon oder sowie, sonst keine`() {
+        assertEquals(listOf("mehrere Aussagen?"), Locate.warnings("A tut X; B tut Y."))
+        assertEquals(listOf("mehrere Aussagen?"), Locate.warnings("A tut X sowie Y."))
+        assertNull(Locate.warnings("A tut X und Y."))
+        assertNull(Locate.warnings(null))
+    }
+
+    @Test
+    fun `run schreibt confidence und warnings nach located yaml`() {
+        setup(
+            """
+            - {id: K-1, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: "A; B", confidence: mittel}
+            - {id: K-2, source: gemSpec_KT, section: "4.2.1", quote: "steht nirgends", statement: "Eine Aussage."}
+            """.trimIndent() + "\n",
+        )
+        val results = Locate.run(root, "r1")
+        assertEquals("hoch", results[0].confidence)
+        assertEquals(listOf("mehrere Aussagen?"), results[0].warnings)
+        assertEquals("mittel", results[1].confidence)
+        assertNull(results[1].warnings)
+        val out = root.resolve("runs/r1/located.yaml").readText()
+        assertTrue(out.contains("confidence: hoch") && out.contains("mehrere Aussagen?"))
+        assertEquals(1, Regex("warnings").findAll(out).count(), "leere Warnungen werden nicht ausgegeben")
+    }
+
+    @Test
     fun `candidates yaml darf auch eine Map mit candidates sein, Fehler schreiben nichts`() {
         setup("candidates:\n  - {id: K-1, source: gemSpec_KT, section: \"4.2.1\", quote: \"MUSS mit genau\"}\n")
         assertNotNull(Locate.run(root, "r1").single().locator)

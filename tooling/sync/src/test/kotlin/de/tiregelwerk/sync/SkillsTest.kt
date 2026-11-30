@@ -92,4 +92,20 @@ class SkillsTest {
         assertTrue("Klärungsrunde" in Files.readString(Path.of("../../.claude/commands/spec-sync.md")))
         assertTrue("Klärungsrunde" in Files.readString(Path.of("../../playbooks/spec-sync.yaml")))
     }
+
+    @Test
+    fun `extract verlangt Schlüsselwort erhalten und eine Aussage je Kandidat, confidence leitet locate ab`() {
+        val extract = skill("spec-sync-extract")
+        listOf(
+            "bleibt „muss“",
+            "bleibt „darf nicht“",
+            "nie abschwächen oder verstärken",
+            "kein Semikolon, kein „sowie“",
+            "zwei Kandidaten",
+            "leitet `locate`",
+        ).forEach { assertTrue(it in extract, "extract: $it fehlt") }
+        assertTrue("  confidence:" !in extract, "extract: confidence steht nicht mehr im Format")
+        val agent = Files.readString(Path.of("../../.claude/agents/extractor.md"))
+        assertTrue("Kein `confidence`" in agent && "kein „sowie“" in agent, "extractor.md: neue Regeln fehlen")
+    }
 }
