@@ -72,6 +72,7 @@ class PipelineTest {
             "sources.yaml",
             "text/gemSpec_Demo/toc.yaml",
             "text/gemSpec_Demo/4.2.txt",
+            "text/gemSpec_Demo/meta.yaml",
             "candidates.yaml",
             "located.yaml",
             "verified.yaml",
@@ -83,6 +84,8 @@ class PipelineTest {
         assertTrue(repo.resolve("runs/latest.json").exists())
 
         assertTrue(run.resolve("sources.yaml").readText().contains("status: neu"))
+        val meta = run.resolve("text/gemSpec_Demo/meta.yaml").readText()
+        assertTrue(meta.contains("title: Spezifikation Demo-Kartenterminal") && meta.contains("releaseDate: 2026-06-15"), meta)
         assertTrue(run.resolve("text/gemSpec_Demo/4.2.txt").readText().contains("MUSS mit höchstens einem Demo-Konnektor"))
         val located = run.resolve("located.yaml").readText()
         assertTrue(located.contains("status: gefunden") && located.contains("requirement: A_90001") && located.contains("keyword: MUSS"))
