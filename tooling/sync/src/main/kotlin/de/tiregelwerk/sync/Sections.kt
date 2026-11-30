@@ -206,6 +206,13 @@ object SectionsRunner {
                 TocEntry(s.number, s.title, s.text.length, file, s.anchor, s.page, s.pageStarts)
             }
         RunFiles.writeYaml(out.resolve("toc.yaml"), mapOf("source" to source.id, "version" to source.newVersion, "sections" to toc))
+        val meta =
+            if (page.isHtml) {
+                DocMeta.fromHtml(page.text(), source.id, source.newVersion, source.resolvedUrl)
+            } else {
+                DocMeta(source.id, source.newVersion, source.resolvedUrl, null, null, emptyList())
+            }
+        RunFiles.writeYaml(out.resolve("meta.yaml"), meta)
         return toc.size
     }
 }

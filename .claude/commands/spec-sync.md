@@ -38,6 +38,13 @@ Status: `done`, `failed`, `waiting_for_human` oder `skipped`. Tool-Schritte: `./
 | `validate` | `./gradlew check` und der Validator auf `data/`. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
 | `pr` | Tool `pr`. Status danach `waiting_for_human`, PR-Link mit `--pr <url>` an `run-state` |
 
+## Klärungsrunde
+
+Offene Fragen gehen nicht ungeprüft an den Menschen. Nach `verify` (Fragen in `verified.yaml`) und nach `propose` (Offene
+Punkte in `proposal.md`) prüfst du, ob eine Frage ohne `class: beantwortet` oder `entscheidung` doch aus `runs/$RUN/text/`
+beantwortbar ist. Wenn ja, gib sie dem Agenten einmal zurück (`SendMessage`), er soll sie mit Fundstelle beantworten.
+Höchstens eine Runde. Was danach offen bleibt, ist `entscheidung` oder `quelle_fehlt` und geht an den Menschen.
+
 ## Haltepunkte und Abbruch
 
 - Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Dann `waiting_for_human`, die Frage knapp nennen, anhalten.

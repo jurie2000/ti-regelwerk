@@ -119,7 +119,7 @@ class ReportTest {
         assertTrue(r.contains("**Modus:** neu · **Bereich:** Demo-Kartenterminal · **Lauf:** r1"))
         assertTrue(r.contains("gemSpec_Demo 1.0.0 (abgerufen 2026-12-07)"))
         assertTrue(
-            r.contains("Kandidaten 5 · belegt 2 · teilweise 1 · verworfen 2 · Gegenfragen 2"),
+            r.contains("Kandidaten 5 · belegt 2 · teilweise 1 · verworfen 2 · Gegenfragen 2 (beantwortet 0, Entscheidung 2)"),
             r.lines().first { it.contains("Zahlen") },
         )
     }
@@ -143,9 +143,9 @@ class ReportTest {
         assertTrue(
             check.contains("**K-2** nur teilweise belegt, übernommen als: „Terminal und Konnektor sprechen SICCT über das LAN, sofern"),
         )
-        assertTrue(check.contains("Gegenfrage zu **K-2**: Gilt das auch beim TI-Gateway? (nicht blockierend)"))
-        assertTrue(check.contains("Gegenfrage zu **K-5**: Gilt das immer? (blockierend)"))
-        assertTrue(check.contains("**K-5** hat Vertrauen „mittel“"))
+        assertTrue(check.contains("Entscheidung zu **K-2**: Gilt das auch beim TI-Gateway? (nicht blockierend)"))
+        assertTrue(check.contains("Entscheidung zu **K-5**: Gilt das immer? (blockierend)"))
+        assertTrue(check.contains("Vertrauen „mittel“ (1): K-5"))
         assertTrue(check.indexOf("F-DEMO-003") < check.indexOf("K-2"), "Fakt ohne Beleg zuerst")
     }
 
@@ -236,6 +236,46 @@ class ReportTest {
         assertEquals(
             repo.resolve("runs/r1/pruefbericht.md").readText().trimEnd(),
             body.substringAfter("\n\n---\n\n").trimEnd(),
+        )
+    }
+
+    @Test
+    fun `beantwortete Fragen stehen getrennt, Entscheidungen bleiben in Was prüfen`() {
+        val f = repo.resolve("runs/r1/verified.yaml")
+        val old = "questions: [{q: \"Gilt das auch beim TI-Gateway?\", blocking: nein}]"
+        assertTrue(old in f.readText())
+        f.writeText(
+            f.readText().replace(
+                old,
+                "questions: [{q: \"Gilt das auch beim TI-Gateway?\", class: beantwortet, answer: \"Nein, 4.3.1 nennt nur den Konnektor.\", blocking: nein}]",
+            ),
+        )
+        val r = report()
+        assertTrue(r.contains("Gegenfragen 2 (beantwortet 1, Entscheidung 1)"), r.lines().first { it.contains("Zahlen") })
+        val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
+        assertTrue("TI-Gateway" !in check, "beantwortete Frage gehört nicht in Was prüfen")
+        assertTrue(check.contains("Entscheidung zu **K-5**"))
+        val answered = r.substring(r.indexOf("### Vom Agent beantwortet"), r.indexOf("### Verworfen"))
+        assertTrue(answered.contains("- **K-2**: Gilt das auch beim TI-Gateway? → Nein, 4.3.1 nennt nur den Konnektor."))
+        assertTrue(r.contains("> Beantwortet: Gilt das auch beim TI-Gateway? → Nein, 4.3.1 nennt nur den Konnektor."))
+    }
+
+    @Test
+    fun `Frage ohne class oder ohne Antwort zählt als Entscheidung`() {
+        val f = repo.resolve("runs/r1/verified.yaml")
+        f.writeText(f.readText().replace("blocking: nein}]", "class: beantwortet, blocking: nein}]"))
+        val r = report()
+        assertTrue(r.contains("(beantwortet 0, Entscheidung 2)"))
+        assertTrue(!r.contains("### Vom Agent beantwortet"))
+    }
+
+    @Test
+    fun `Quelle fehlt wird in der Entscheidungszeile genannt`() {
+        val f = repo.resolve("runs/r1/verified.yaml")
+        f.writeText(f.readText().replace("blocking: nein}]", "class: quelle_fehlt, answer: gemSpec_TI-Gateway, blocking: nein}]"))
+        val check = report().let { it.substring(it.indexOf("### Was prüfen?"), it.indexOf("### Einträge")) }
+        assertTrue(
+            check.contains("Entscheidung zu **K-2**: Gilt das auch beim TI-Gateway? (nicht blockierend; Quelle fehlt: gemSpec_TI-Gateway)"),
         )
     }
 }

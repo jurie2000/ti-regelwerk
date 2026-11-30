@@ -59,4 +59,28 @@ class SkillsTest {
             assertTrue(!Regex("spec-sync-$it\\b").containsMatchIn(text), "Playbook verweist auf gelöschten Skill $it")
         }
     }
+
+    private fun skill(name: String) = Files.readString(skills.resolve("$name/SKILL.md"))
+
+    @Test
+    fun `Agents beantworten zuerst selbst, was die Quellen hergeben`() {
+        val verify = skill("spec-sync-verify")
+        listOf(
+            "Beantworte jede Frage zuerst selbst",
+            "class",
+            "beantwortet",
+            "quelle_fehlt",
+            "entscheidung",
+            "followUp",
+            "höchstens 300 Zeichen",
+        ).forEach {
+            assertTrue(it in verify, "verify: $it fehlt")
+        }
+        val propose = skill("spec-sync-propose")
+        listOf("candidates.yaml", "meta.yaml", "releaseDate", "Geklärt", "Offene Fragen: erst beantworten").forEach {
+            assertTrue(it in propose, "propose: $it fehlt")
+        }
+        assertTrue("Klärungsrunde" in Files.readString(Path.of("../../.claude/commands/spec-sync.md")))
+        assertTrue("Klärungsrunde" in Files.readString(Path.of("../../playbooks/spec-sync.yaml")))
+    }
 }

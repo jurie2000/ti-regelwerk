@@ -118,37 +118,30 @@ object Report {
                     .ifEmpty { "–" },
             ).append("\n")
         val verdicts = links.groupingBy { it.verdict }.eachCount()
-        val questions = links.sumOf { it.verified.list("questions").size }
+        val allQuestions = links.flatMap { l -> l.verified.list("questions").map { l to it } }
+        val answeredCount = allQuestions.count { isAnswered(it.second) }
         md.append(
             "- **Zahlen:** Kandidaten ${candidates.size} · belegt ${verdicts["belegt"] ?: 0} · teilweise ${verdicts["teilweise"] ?: 0} · " +
-                "verworfen ${links.count { it.verdict in REJECTED }} · Gegenfragen $questions\n\n",
+                "verworfen ${links.count { it.verdict in REJECTED }} · Gegenfragen ${allQuestions.size} " +
+                "(beantwortet $answeredCount, Entscheidung ${allQuestions.size - answeredCount})\n\n",
         )
 
-        // Was prüfen?
+        // Was prüfen? Reihenfolge nach Gewicht: ohne Beleg, widersprüchlich, teilweise, offene Entscheidungen, Lücken, Vertrauen.
         val check = mutableListOf<String>()
         facts.filter { byFact[it.str("id")] == null }.forEach {
+            val id = it.str("id")
             check +=
-                "**${it.str(
-                    "id",
-                )}** hat keinen Beleg in `verified.yaml` (Aussage passt zu keinem belegten Kandidaten): „${norm(it.str("statement"))}“"
+                "**$id** hat keinen Beleg in `verified.yaml` (Aussage passt zu keinem belegten Kandidaten): „${norm(it.str("statement"))}“"
         }
         links.filter { it.verdict == "widersprüchlich" }.forEach {
-            check +=
-                "**${it.candidate.str("id")}** ist widersprüchlich: ${norm(it.verified.str("reason"))}"
+            check += "**${it.candidate.str("id")}** ist widersprüchlich: ${norm(it.verified.str("reason"))}"
         }
         links.filter { it.verdict == "teilweise" }.forEach {
             check += "**${it.candidate.str("id")}** nur teilweise belegt, übernommen als: „${statementOf(it)}“"
         }
-        links.forEach { l ->
-            l.verified.list("questions").forEach {
-                check +=
-                    "Gegenfrage zu **${l.candidate.str(
-                        "id",
-                    )}**: ${norm(it.str("q"))} (${if (it.str("blocking") in setOf("ja", "true")) "blockierend" else "nicht blockierend"})"
-            }
-        }
-        accepted.filter { it.candidate.str("confidence") == "mittel" }.forEach {
-            check += "**${it.candidate.str("id")}** hat Vertrauen „mittel“: „${norm(it.candidate.str("statement"))}“"
+        allQuestions.filter { !isAnswered(it.second) }.forEach { (l, q) ->
+            val missing = if (q.str("class") == "quelle_fehlt") "; Quelle fehlt: ${norm(q.str("answer"))}" else ""
+            check += "Entscheidung zu **${l.candidate.str("id")}**: ${norm(q.str("q"))} (${blocking(q)}$missing)"
         }
         accepted.filter { locator(it)?.str("link") == null }.forEach {
             check +=
@@ -160,6 +153,8 @@ object Report {
                 check += "`${e.id}` ist `bestätigt`, aber kein Beleg nennt eine Anforderungs-ID"
             }
         }
+        val medium = accepted.filter { it.candidate.str("confidence") == "mittel" }.map { it.candidate.str("id") }
+        if (medium.isNotEmpty()) check += "Vertrauen „mittel“ (${medium.size}): ${medium.joinToString(", ")}"
         md.append("### Was prüfen?\n\n")
         if (check.isEmpty()) md.append("Nichts Auffälliges.\n\n") else md.append(check.joinToString("\n") { "- $it" }).append("\n\n")
 
@@ -188,9 +183,11 @@ object Report {
                     }
                     l.verified.list("questions").forEach {
                         notes +=
-                            "Gegenfrage: ${norm(
-                                it.str("q"),
-                            )} (${if (it.str("blocking") in setOf("ja", "true")) "blockierend" else "nicht blockierend"})"
+                            if (isAnswered(it)) {
+                                "Beantwortet: ${norm(it.str("q"))} → ${norm(it.str("answer"))}"
+                            } else {
+                                "Entscheidung: ${norm(it.str("q"))} (${blocking(it)})"
+                            }
                     }
                 }
             }
@@ -217,6 +214,14 @@ object Report {
             md.append("\n")
         }
 
+        // Vom Agent beantwortet
+        val answered = allQuestions.filter { isAnswered(it.second) }
+        if (answered.isNotEmpty()) {
+            md.append("### Vom Agent beantwortet\n\n")
+            answered.forEach { (l, q) -> md.append("- **${l.candidate.str("id")}**: ${norm(q.str("q"))} → ${norm(q.str("answer"))}\n") }
+            md.append("\n")
+        }
+
         // Verworfen
         md.append("### Verworfen\n\n")
         val rejected = links.filter { it.verdict in REJECTED || it.verdict == "ohne Urteil" }
@@ -240,6 +245,11 @@ object Report {
             ).append("\n")
         return md.toString()
     }
+
+    /** Eine Frage gilt als beantwortet, wenn der Agent sie eingeordnet (`class: beantwortet`) und eine Antwort mit Fundstelle gegeben hat. */
+    private fun isAnswered(q: JsonNode) = q.str("class") == "beantwortet" && !q.str("answer").isNullOrBlank()
+
+    private fun blocking(q: JsonNode) = if (q.str("blocking") in setOf("ja", "true")) "blockierend" else "nicht blockierend"
 
     private fun allFacts(root: Path): Map<String, JsonNode> {
         val dir = root.resolve("data/facts")
