@@ -73,7 +73,10 @@ class PipelineTest {
             "text/gemSpec_Demo/toc.yaml",
             "text/gemSpec_Demo/4.2.txt",
             "text/gemSpec_Demo/meta.yaml",
+            "text/gemSpec_Demo/requirements.yaml",
             "candidates.yaml",
+            "coverage.yaml",
+            "coverage-result.yaml",
             "located.yaml",
             "verified.yaml",
             "proposal.md",
@@ -87,6 +90,16 @@ class PipelineTest {
         val meta = run.resolve("text/gemSpec_Demo/meta.yaml").readText()
         assertTrue(meta.contains("title: Spezifikation Demo-Kartenterminal") && meta.contains("releaseDate: 2026-06-15"), meta)
         assertTrue(run.resolve("text/gemSpec_Demo/4.2.txt").readText().contains("MUSS mit höchstens einem Demo-Konnektor"))
+        val requirements = run.resolve("text/gemSpec_Demo/requirements.yaml").readText()
+        assertTrue(requirements.contains("id: A_90001") && requirements.contains("title: Anhang-Anforderung"), requirements)
+        assertTrue(run.resolve("text/gemSpec_Demo/toc.yaml").readText().contains("requirements: 2"))
+        assertTrue(run.resolve("pr-body.md").readText().contains("### Abdeckung"))
+        assertTrue(
+            state.steps
+                .first { it.id == "extract" }
+                .note!!
+                .contains("Abdeckung vollständig"),
+        )
         val located = run.resolve("located.yaml").readText()
         assertTrue(located.contains("status: gefunden") && located.contains("requirement: A_90001") && located.contains("keyword: MUSS"))
         assertTrue(located.contains("link: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/#A_90001"))
@@ -167,6 +180,22 @@ class PipelineTest {
                 .contains("candidates.yaml"),
         )
         assertEquals("pending", status(state, "verify"))
+    }
+
+    @Test
+    fun `offene Anforderung in extract ist ein Haltepunkt`() {
+        fx.resolve("llm/coverage.yaml").writeText("read:\n  - {source: gemSpec_Demo, section: \"4.2\"}\nrejected: []\n")
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", state.status)
+        assertEquals("waiting_for_human", status(state, "extract"))
+        assertTrue(
+            state.steps
+                .first { it.id == "extract" }
+                .note!!
+                .contains("A_90002"),
+        )
+        assertEquals("pending", status(state, "verify"))
+        assertTrue(repo.resolve("runs/r1/coverage-result.yaml").exists())
     }
 
     @Test

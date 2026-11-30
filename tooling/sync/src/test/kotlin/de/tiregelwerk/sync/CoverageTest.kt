@@ -1,0 +1,266 @@
+package de.tiregelwerk.sync
+
+import org.apache.pdfbox.pdmodel.PDDocument
+import org.apache.pdfbox.pdmodel.PDPage
+import org.apache.pdfbox.pdmodel.PDPageContentStream
+import org.apache.pdfbox.pdmodel.font.PDType1Font
+import org.apache.pdfbox.pdmodel.font.Standard14Fonts
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.io.TempDir
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** P-012: requirements.yaml aus HTML und PDF, Werkzeug `coverage` mit allen Fehlerfällen. */
+class CoverageTest {
+    @TempDir
+    lateinit var root: Path
+
+    private val html =
+        """<html><body><main>
+        <h2 id="2">2 Architektur</h2>
+        <h3 id="2.1">2.1 Pairing</h3>
+        <p>TIP1-A_3067 - Pairing begrenzen</p><p>Ein Gerät MUSS höchstens einmal gepairt sein.</p>
+        <p>Siehe A_17225-01 - ein Verweis im Fließtext zählt nicht.</p>
+        <p>[=>] A_17225-01 - Sicherer Kanal</p><p>Der Kanal SOLL verschlüsselt sein.</p>
+        <p>GS-A_4357 – Algorithmen</p><p>Text mit Gedankenstrich in der Kopfzeile.</p>
+        <h3 id="2.2">2.2 Ohne Anforderung</h3><p>Nur Text mit A_1 im Satz.</p>
+        <h2 id="3">3 Betrieb</h2><p>A_55 - Betrieb melden</p><p>Zeile.</p>
+        </main></body></html>"""
+
+    @Test
+    fun `HTML liefert Anforderungen in Dokumentreihenfolge mit Abschnitt und Titel, Verweise zählen nicht`() {
+        val sections = Sectioner.fromHtml(html)
+        val found = sections.flatMap { Requirements.of(it) }
+        assertEquals(
+            listOf(
+                Requirement("TIP1-A_3067", "2.1", "Pairing begrenzen"),
+                Requirement("A_17225-01", "2.1", "Sicherer Kanal"),
+                Requirement("GS-A_4357", "2.1", "Algorithmen"),
+                Requirement("A_55", "3", "Betrieb melden"),
+            ),
+            found,
+        )
+        assertEquals(0, Requirements.of(sections.first { it.number == "2.2" }).size)
+    }
+
+    private fun pdfOf(pages: List<List<String>>): ByteArray {
+        val doc = PDDocument()
+        val font = PDType1Font(Standard14Fonts.FontName.HELVETICA)
+        for (lines in pages) {
+            val page = PDPage().also { doc.addPage(it) }
+            PDPageContentStream(doc, page).use { cs ->
+                cs.beginText()
+                cs.setFont(font, 11f)
+                cs.setLeading(14f)
+                cs.newLineAtOffset(50f, 750f)
+                lines.forEach {
+                    cs.showText(it)
+                    cs.newLine()
+                }
+                cs.endText()
+            }
+        }
+        return ByteArrayOutputStream().also { doc.save(it) }.also { doc.close() }.toByteArray()
+    }
+
+    @Test
+    fun `PDF liefert Anforderungen mit Abschnittsnummer über Seiten hinweg, Verweise zählen nicht`() {
+        val bytes =
+            pdfOf(
+                listOf(
+                    listOf("1 Einordnung", "A_100 - Erste Anforderung", "Der Dienst MUSS laufen.", "Siehe A_101 und A_102 im Text."),
+                    listOf("TIP1-A_3067 - Zweite auf Seite zwei", "Text.", "2 Betrieb", "[=>] GS-A_4357 - Dritte", "Text."),
+                ),
+            )
+        val found = Sectioner.fromPdf(bytes).flatMap { Requirements.of(it) }
+        assertEquals(
+            listOf(
+                Requirement("A_100", "1", "Erste Anforderung"),
+                Requirement("TIP1-A_3067", "1", "Zweite auf Seite zwei"),
+                Requirement("GS-A_4357", "2", "Dritte"),
+            ),
+            found,
+        )
+    }
+
+    // --- coverage ---
+
+    private val runDir get() = root.resolve("runs/r1")
+
+    private fun write(
+        rel: String,
+        text: String,
+    ) = runDir.resolve(rel).also { it.parent.createDirectories() }.writeText(text.trimIndent() + "\n")
+
+    /** Quelle gemSpec_KT: 2.1 (A_1, A_2, A_3), 2.2 (A_4), 3 (A_5, A_6). Kandidaten K-1 zu A_1 und K-2 zu A_2. */
+    private fun fixture(coverage: String) {
+        write(
+            "sources.yaml",
+            """
+            sources:
+              - {id: gemSpec_KT, url: "https://gemspec.gematik.de/x/", resolvedUrl: "https://gemspec.gematik.de/x/", newVersion: "1.0", retrieved: "2026-12-07", status: neu}
+            """,
+        )
+        write(
+            "text/gemSpec_KT/toc.yaml",
+            """
+            source: gemSpec_KT
+            sections:
+              - {number: "2.1", title: Pairing, chars: 10, file: "2.1.txt", requirements: 3}
+              - {number: "2.2", title: Kanal, chars: 10, file: "2.2.txt", requirements: 1}
+              - {number: "3", title: Betrieb, chars: 10, file: "3.txt", requirements: 2}
+            """,
+        )
+        write(
+            "text/gemSpec_KT/requirements.yaml",
+            """
+            source: gemSpec_KT
+            requirements:
+              - {id: A_1, section: "2.1", title: Eins}
+              - {id: A_2, section: "2.1", title: Zwei}
+              - {id: A_3, section: "2.1", title: Drei}
+              - {id: A_4, section: "2.2", title: Vier}
+              - {id: A_5, section: "3", title: Fünf}
+              - {id: A_6, section: "3", title: Sechs}
+            """,
+        )
+        write("text/gemSpec_KT/2.1.txt", "A_1 - Eins\nEin Gerät MUSS A tun.\nA_2 - Zwei\nEin Gerät SOLL B tun.\nA_3 - Drei\nTabelle.")
+        write("text/gemSpec_KT/2.2.txt", "A_4 - Vier\nText vier.")
+        write("text/gemSpec_KT/3.txt", "A_5 - Fünf\nText fünf.\nA_6 - Sechs\nText sechs.")
+        write(
+            "candidates.yaml",
+            """
+            - {id: K-1, source: gemSpec_KT, section: "2.1", quote: "MUSS A tun", statement: x, confidence: hoch, note: null}
+            - {id: K-2, source: gemSpec_KT, section: "2.1", quote: "SOLL B tun", statement: y, confidence: hoch, note: null}
+            """,
+        )
+        write("coverage.yaml", coverage)
+    }
+
+    private val read21 =
+        """
+        read:
+          - {source: gemSpec_KT, section: "2.1"}
+        rejected:
+          - {id: A_3, reason: "Tabelle, keine einzelne Aussage"}
+        """
+
+    @Test
+    fun `alles aufgenommen oder verworfen, nicht gelesene Abschnitte werden gezählt und das Ergebnis geschrieben`() {
+        fixture(read21)
+        val r = Coverage.run(root, "r1")
+        assertEquals(emptyList(), r.violations)
+        val s = r.sources.single()
+        assertEquals(
+            SourceCoverage(
+                "gemSpec_KT",
+                1,
+                3,
+                2,
+                listOf(RejectedRequirement("A_3", "Tabelle, keine einzelne Aussage")),
+                emptyList(),
+                listOf(UnreadSection("2.2", 1), UnreadSection("3", 2)),
+            ),
+            s,
+        )
+        assertEquals("gemSpec_KT: 3 Anforderungen, 2 aufgenommen, 1 verworfen, 0 offen, 2 Abschnitte nicht gelesen", s.line())
+        val text = runDir.resolve("coverage-result.yaml").readText()
+        assertTrue(text.contains("A_3") && text.contains("section: \"2.2\"") && text.contains("violations: []"), text)
+    }
+
+    @Test
+    fun `offene Anforderung ist ein Verstoß`() {
+        fixture(
+            """
+            read:
+              - {source: gemSpec_KT, section: "2.1"}
+              - {source: gemSpec_KT, section: "2.2"}
+            rejected:
+              - {id: A_3, reason: Tabelle}
+            """,
+        )
+        val r = Coverage.run(root, "r1")
+        assertEquals(listOf("A_4"), r.sources.single().open)
+        assertTrue(r.violations.single().contains("1 Anforderungen offen (A_4)"), r.violations.toString())
+    }
+
+    @Test
+    fun `Verwurf ohne Grund ist ein Verstoß, leerer Grund auch`() {
+        fixture("read:\n  - {source: gemSpec_KT, section: \"2.1\"}\nrejected:\n  - {id: A_3}")
+        assertTrue(
+            Coverage
+                .run(root, "r1")
+                .violations
+                .single()
+                .contains("A_3 ohne Grund"),
+        )
+        write("coverage.yaml", "read:\n  - {source: gemSpec_KT, section: \"2.1\"}\nrejected:\n  - {id: A_3, reason: \"  \"}")
+        assertTrue(
+            Coverage
+                .run(root, "r1")
+                .violations
+                .single()
+                .contains("A_3 ohne Grund"),
+        )
+    }
+
+    @Test
+    fun `unbekannte ID in rejected und ID aus nicht gelesenem Abschnitt sind Verstöße`() {
+        fixture(read21.trimIndent() + "\n  - {id: A_999, reason: x}\n  - {id: A_5, reason: x}")
+        val v = Coverage.run(root, "r1").violations
+        assertEquals(2, v.size, v.toString())
+        assertTrue(v.any { it.contains("A_999") && it.contains("keine Anforderung eines gelesenen Abschnitts") })
+        assertTrue(v.any { it.contains("A_5") })
+    }
+
+    @Test
+    fun `unbekannter Abschnitt und unbekannte Quelle in read sind Verstöße`() {
+        fixture(
+            "read:\n  - {source: gemSpec_KT, section: \"2.1\"}\n  - {source: gemSpec_KT, section: \"9.9\"}\n" +
+                "  - {source: gemSpec_X, section: \"1\"}\nrejected:\n  - {id: A_3, reason: x}",
+        )
+        val v = Coverage.run(root, "r1").violations
+        assertEquals(2, v.size, v.toString())
+        assertTrue(v.any { it.contains("Abschnitt 9.9 nicht im Inhaltsverzeichnis von gemSpec_KT") })
+        assertTrue(v.any { it.contains("unbekannte Quelle gemSpec_X") })
+    }
+
+    @Test
+    fun `Quelle ohne requirements yaml ist ein Verstoß`() {
+        fixture(read21)
+        runDir.resolve("text/gemSpec_KT/requirements.yaml").deleteExisting()
+        val r = Coverage.run(root, "r1")
+        assertTrue(r.violations.any { it.contains("gemSpec_KT: requirements.yaml fehlt") }, r.violations.toString())
+        assertTrue(r.sources.isEmpty())
+    }
+
+    @Test
+    fun `fehlende coverage yaml wird abgelehnt`() {
+        fixture(read21)
+        runDir.resolve("coverage.yaml").deleteExisting()
+        assertThrows<IllegalArgumentException> { Coverage.run(root, "r1") }
+    }
+
+    @Test
+    fun `Befehl coverage druckt eine Zeile je Quelle, Exit 0 bei vollständiger Abdeckung und 1 bei Verstößen`() {
+        fixture(read21)
+        val out = ByteArrayOutputStream()
+        val err = ByteArrayOutputStream()
+        val args = listOf("coverage", "--run", "r1", "--root", root.toString())
+        assertEquals(0, run(args, PrintStream(out), PrintStream(err)))
+        assertEquals("gemSpec_KT: 3 Anforderungen, 2 aufgenommen, 1 verworfen, 0 offen, 2 Abschnitte nicht gelesen\n", out.toString())
+        write("coverage.yaml", "read:\n  - {source: gemSpec_KT, section: \"2.1\"}\nrejected: []")
+        assertEquals(1, run(args, PrintStream(ByteArrayOutputStream()), PrintStream(err)))
+        assertTrue(err.toString().contains("A_3"), err.toString())
+        assertTrue(runDir.resolve("coverage-result.yaml").exists())
+    }
+}

@@ -32,7 +32,7 @@ Status: `done`, `failed`, `waiting_for_human` oder `skipped`. Tool-Schritte: `./
 | `triage` | Skill `spec-sync-triage`, Teil 1: `runs/$RUN/triage.yaml` schreiben |
 | `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml` |
 | `scope`, `sources-check`, `sections` | Tools gleichen Namens |
-| `extract` | Subagent `extractor` (Lauf-ID nennen) |
+| `extract` | Subagent `extractor` (Lauf-ID nennen), danach Tool `coverage`. Exit 1 (Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen aufnehmen oder verwerfen |
 | `verify` | Tool `locate`, dann Subagent `gegenpruefer`. Übergib ihm je Kandidat nur `id`, `source`, `section`, `quote`, `statement` und den Eintrag aus `located.yaml`, nie `note` oder `confidence` |
 | `propose` | Subagent `bearbeiter` (Lauf-ID und Modus nennen) |
 | `validate` | `./gradlew check` und der Validator auf `data/`. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |

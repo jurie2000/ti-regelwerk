@@ -1,0 +1,4 @@
+read:
+  - {source: gemSpec_Demo, section: "4.2"}
+rejected:
+  - {id: A_90002, reason: "Hinweis ohne eigene Aussage"}

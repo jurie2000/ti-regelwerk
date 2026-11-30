@@ -112,9 +112,19 @@ class AgentsTest {
     }
 
     @Test
-    fun `extractor schreibt nur candidates yaml und liest nicht in git oder archive`() {
+    fun `extractor schreibt nur candidates yaml und coverage yaml und liest nicht in git oder archive`() {
         allowed("extractor", "Write", file("runs/r1/candidates.yaml"))
         allowed("extractor", "Write", file("$root/runs/r1/candidates.yaml"))
+        allowed("extractor", "Write", file("runs/r1/coverage.yaml"))
+        allowed("extractor", "Edit", file("$root/runs/r1/coverage.yaml"))
+        listOf(
+            "runs/r1/coverage-result.yaml",
+            "runs/r1/coverage.yaml.bak",
+            "runs/r1/text/gemSpec_KT/requirements.yaml",
+            "runs/../coverage.yaml",
+            "coverage.yaml",
+        ).forEach { blocked("extractor", "Write", file(it)) }
+        allowed("extractor", "Read", file("runs/r1/text/gemSpec_KT/1.1.txt"))
         listOf(
             "runs/r1/verified.yaml",
             "data/facts/x.yaml",
@@ -138,6 +148,8 @@ class AgentsTest {
         allowed("gegenpruefer", "Read", file("runs/r1/text/gemSpec_KT/1.1.txt"))
         allowed("gegenpruefer", "Grep", mapOf("path" to "runs/r1/text", "pattern" to "x"))
         allowed("gegenpruefer", "Write", file("runs/r1/verified.yaml"))
+        blocked("gegenpruefer", "Write", file("runs/r1/coverage.yaml"))
+        blocked("bearbeiter", "Write", file("runs/r1/coverage.yaml"))
         listOf(
             "runs/r1/candidates.yaml",
             "runs/r1/located.yaml",

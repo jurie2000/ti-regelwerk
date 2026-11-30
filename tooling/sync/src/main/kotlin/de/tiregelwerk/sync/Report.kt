@@ -153,6 +153,8 @@ object Report {
                 check += "`${e.id}` ist `bestätigt`, aber kein Beleg nennt eine Anforderungs-ID"
             }
         }
+        val coverage = CoverageReport.part(dir)
+        check += coverage?.checks.orEmpty()
         val medium = accepted.filter { it.candidate.str("confidence") == "mittel" }.map { it.candidate.str("id") }
         if (medium.isNotEmpty()) check += "Vertrauen „mittel“ (${medium.size}): ${medium.joinToString(", ")}"
         md.append("### Was prüfen?\n\n")
@@ -235,6 +237,8 @@ object Report {
             }
             md.append("\n")
         }
+
+        coverage?.let { md.append(it.markdown) }
 
         // Offene Punkte
         md.append("### Offene Punkte\n\n")

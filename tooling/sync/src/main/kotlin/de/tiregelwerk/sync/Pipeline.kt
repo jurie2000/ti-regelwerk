@@ -129,7 +129,17 @@ class Pipeline(
                 copy("candidates.yaml")
                 val tree = RunFiles.yaml.readTree(dir.resolve("candidates.yaml").toFile())
                 val list = if (tree.isArray) tree else tree["candidates"]
-                if (list == null || list.isEmpty) Outcome.SkipRest("Keine Kandidaten") else Outcome.Done("${list.size()} Kandidaten")
+                if (list == null || list.isEmpty) {
+                    Outcome.SkipRest("Keine Kandidaten")
+                } else {
+                    copy("coverage.yaml")
+                    val c = Coverage.run(root, runId)
+                    if (c.violations.isEmpty()) {
+                        Outcome.Done("${list.size()} Kandidaten, Abdeckung vollständig")
+                    } else {
+                        Outcome.Stop("Abdeckung: ${c.violations.joinToString("; ")}")
+                    }
+                }
             }
             "verify" -> {
                 val located = Locate.run(root, runId)
