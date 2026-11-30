@@ -279,7 +279,35 @@ object Validator {
                             t.validUntil!! < item.v.validFrom ->
                             err(item, r.field, "'${r.id}' ist zum validFrom (${item.v.validFrom}) schon entfallen")
                     }
+                    if (target != null) startsBefore(item, target, r)
                 }
+            }
+        }
+
+        /**
+         * Ein aktueller Modell-Eintrag darf nicht früher beginnen als der Eintrag, auf den er zeigt (Komponente, Verbindung,
+         * Regel-Subjekt). Maßgeblich ist der erste Beginn des Ziels, auch vor einem `spec`-Stand (`previous`, auch im Archiv); frühere Stände
+         * des prüfenden Eintrags und archivierte Einträge bleiben außen vor.
+         */
+        private fun startsBefore(
+            item: Item<*>,
+            target: Item<*>,
+            r: Ref,
+        ) {
+            val m = item.v as? ModelEntry ?: return
+            val t = target.v as? ModelEntry ?: return
+            if (r.kind == Kind.FACT || r.kind == Kind.SOURCE || item.archived || target.archived) return
+            // Frühere Stände können nach archive/ gewandert sein: alle Einträge gleicher ID und Art zählen.
+            val start =
+                models
+                    .map { it.v }
+                    .filter { it.id == t.id && it::class == t::class }
+                    .flatMap { e ->
+                        e.previous.map { it.validFrom } +
+                            e.validFrom
+                    }.min()
+            if (m.validFrom < start) {
+                err(item, r.field, "validFrom (${m.validFrom}) liegt vor dem Beginn von '${r.id}' ($start)")
             }
         }
 

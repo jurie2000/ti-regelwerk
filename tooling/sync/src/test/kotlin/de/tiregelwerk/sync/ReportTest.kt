@@ -372,4 +372,74 @@ class ReportTest {
         assertTrue("weicht vom Kandidaten ab" !in check)
         assertTrue(report().lines().first { it.startsWith("> | F-DEMO-001") }.contains("| belegt |"))
     }
+
+    private fun checkPart() = report().let { it.substring(it.indexOf("### Was prüfen?"), it.indexOf("### Einträge")) }
+
+    private fun editVerified(
+        old: String,
+        new: String,
+    ) {
+        val f = repo.resolve("runs/r1/verified.yaml")
+        assertTrue(old in f.readText())
+        f.writeText(f.readText().replace(old, new))
+    }
+
+    @Test
+    fun `followUp aus verified yaml steht unter Folgelauf mit Kandidat, Quelle, Abschnitt und Aussage`() {
+        editVerified(
+            "  questions: []\n- candidate: K-2",
+            "  questions: []\n  followUp: [{source: gemSpec_Demo, section: \"4.4\", quote: \"x\", statement: Das Terminal meldet den Zustand.}]\n- candidate: K-2",
+        )
+        val r = report()
+        assertTrue(
+            r.contains("### Folgelauf\n\n- **K-1**: gemSpec_Demo, Abschnitt 4.4: Das Terminal meldet den Zustand.\n"),
+            r,
+        )
+        assertTrue(r.indexOf("### Folgelauf") < r.indexOf("### Offene Punkte"))
+    }
+
+    @Test
+    fun `ohne followUp gibt es keinen Abschnitt Folgelauf`() {
+        assertTrue("### Folgelauf" !in report())
+    }
+
+    @Test
+    fun `proposal md ohne die festen Überschriften erzeugt einen Eintrag, der die fehlenden nennt`() {
+        repo.resolve("runs/r1/proposal.md").writeText("# Titel\n\n## Quellen\n\n## Compare\n\n## Geklärt\n")
+        val check = checkPart()
+        assertTrue(
+            check.contains(
+                "`proposal.md` fehlt: `## Fakten`, `## Modell-Einträge`, `## Geprüft, unverändert:`, `## Folgelauf`, `## Offene Punkte`",
+            ),
+            check,
+        )
+        assertTrue("`## Quellen`" !in check && "`## Geklärt`" !in check, check)
+    }
+
+    @Test
+    fun `proposal md mit allen festen Überschriften bleibt ohne Eintrag`() {
+        repo.resolve("runs/r1/proposal.md").writeText(Report.PROPOSAL_HEADINGS.joinToString("\n\n") + "\n")
+        assertTrue("proposal.md" !in checkPart())
+    }
+
+    @Test
+    fun `ohne proposal md gibt es keinen Eintrag zu den Überschriften`() {
+        assertTrue("proposal.md" !in checkPart())
+    }
+
+    @Test
+    fun `effect außerhalb des festen Vokabulars ergibt eine Sammelzeile mit Kandidaten`() {
+        editVerified("effect: präzisiert", "effect: ergänzt")
+        val check = checkPart()
+        assertTrue(check.contains("Gegenstellen mit `effect` außerhalb des festen Vokabulars (1: K-1): „ergänzt“"), check)
+    }
+
+    @Test
+    fun `alle erlaubten effect-Werte erzeugen keine Sammelzeile`() {
+        Report.EFFECTS.forEach {
+            editVerified("effect: präzisiert", "effect: $it")
+            assertTrue("Vokabular" !in checkPart(), it)
+            editVerified("effect: $it", "effect: präzisiert")
+        }
+    }
 }

@@ -141,6 +141,60 @@ class ValidatorTest {
     }
 
     @Test
+    fun `validFrom darf nicht vor dem Beginn der referenzierten Einträge liegen`() {
+        val conn = "data/model/connections/bsp-terminal-zugang.yaml"
+        // Zugang beginnt 2020-01-01: Verbindung ab 2019 ist zu früh, Meldung nennt Feld und beide Daten.
+        val f =
+            broken(
+                conn,
+                "validFrom: 2020-01-01",
+                "validFrom: 2019-01-01",
+                "b.component: validFrom (2019-01-01) liegt vor dem Beginn von 'bsp-zugang' (2020-01-01)",
+            )
+        assertEquals(1, f.size, "$f")
+        // Das Terminal gilt im aktuellen Stand erst ab 2027, begann aber 2017: maßgeblich ist der erste Beginn.
+        broken(
+            conn,
+            "validFrom: 2020-01-01",
+            "validFrom: 2016-12-31",
+            "a.component: validFrom (2016-12-31) liegt vor dem Beginn von 'bsp-terminal' (2017-01-01)",
+        )
+        broken(
+            "data/model/rules/bsp-ein-zugang-je-terminal.yaml",
+            "validFrom: 2020-01-01",
+            "validFrom: 2019-06-01",
+            "subjects[1]: validFrom (2019-06-01) liegt vor dem Beginn von 'bsp-zugang' (2020-01-01)",
+        )
+        broken(
+            flow,
+            "validFrom: 2020-01-01",
+            "validFrom: 2019-06-01",
+            "steps[0].from: validFrom (2019-06-01) liegt vor dem Beginn von 'bsp-zugang'",
+        )
+        broken(
+            flow,
+            "validFrom: 2020-01-01",
+            "validFrom: 2019-06-01",
+            "steps[0].via: validFrom (2019-06-01) liegt vor dem Beginn von 'bsp-terminal-zugang'",
+        )
+    }
+
+    @Test
+    fun `validFrom gleich dem Beginn des Ziels und frühere Stände des Eintrags bleiben ohne Meldung`() {
+        // Gleiches Datum ist erlaubt (Fixtures: Verbindung, Regel und Ablauf beginnen am Tag der Komponente).
+        assertEquals(emptyList(), validate(fixtures))
+        // Ein früherer Stand (previous) des verweisenden Eintrags darf vor dem Ziel liegen.
+        val root = copy()
+        root.resolve("data/model/connections/bsp-terminal-zugang.yaml").let {
+            it.writeText(
+                it.readText().replace("validFrom: 2020-01-01", "validFrom: 2026-07-01") +
+                    "previous:\n  - {validFrom: 2010-01-01, validUntil: 2026-06-30, basedOn: [F-BSP-002], status: bestätigt}\n",
+            )
+        }
+        assertEquals(emptyList(), validate(root))
+    }
+
+    @Test
     fun `check 7 sources`() {
         val file = "data/sources/gemSpec_Beispiel.yaml"
         broken(file, "gemSpec_Beispiel_V1.0.0/", "latest/x/", "latest")

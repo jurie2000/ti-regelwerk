@@ -36,10 +36,11 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
      `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`: alter Fakt `id` auf
      `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
    - `korrektur`: direkt berichtigen (bei `abweichend` bleibt die `id`, `newId` bleibt ungenutzt), Gültigkeit nicht anfassen, `lastChange.type: korrektur`.
-3. Aus `meta.yaml`: `title` der Quelle ist `title`, `validFrom` der Modell-Einträge das späteste `releaseDate` der Quellen ihrer
-   Fakten. Fehlt es, Abrufdatum nehmen und als Offenen Punkt nennen. Ist ein `statement` länger als 300 Zeichen, nicht
+3. Aus `meta.yaml`: `title` der Quelle ist `title`. `validFrom` der Modell-Einträge ist das späteste `releaseDate` der Quellen ihrer
+   Fakten **und mindestens das `validFrom` der referenzierten Komponenten** (Verbindung `a`/`b`, Regel `subjects`, Ablauf
+   `steps[].from/to/via`); der Validator meldet sonst einen Fehler. Fehlt `releaseDate`, Abrufdatum nehmen und als Offenen Punkt nennen. Ist ein `statement` länger als 300 Zeichen, nicht
    kürzen, sondern melden und den Fakt weglassen (`verify` muss ihn dann teilen).
-4. Immer: `revision` +1, `lastChange` mit kurzer `note`, `summary` höchstens 120 Zeichen, `aliases` bei
+4. Immer: `revision` +1, `lastChange`; `note` (kurz) nur bei `spec` und `korrektur`, bei `neu` weglassen (wie das Schema), `summary` höchstens 120 Zeichen, `aliases` bei
    `device` und `service`. Fakt-IDs und `factPrefix` stammen aus `fact-ids.yaml`, unverändert; nie eigene IDs vergeben.
    Dateiname des Fakts: `data/facts/<source>.yaml` mit der `source` aus `fact-ids.yaml`.
 5. Fakt-Korrektur: alle Einträge mit diesem Fakt in `basedOn` suchen, prüfen und im PR nennen.
@@ -62,6 +63,16 @@ previous:
   - {validFrom: 2017-01-01, validUntil: 2026-12-31, summary: "Gepairt mit mehreren Konnektoren.", basedOn: [F-KT-003], status: bestätigt}
 ```
 
+## IDs der Einträge
+
+Die `id` ist dauerhaft und kommt aus dem `name`, nie aus einem Alias:
+- Komponente, Ablauf: Kebab-Case des `name`: Kleinbuchstaben, ä/ö/ü zu ae/oe/ue, ß zu ss, alles außer a-z0-9 wird `-`
+  (mehrfache zusammengezogen), keine `-` am Anfang und Ende. „Elektronisches Gesundheitskarten-Terminal“ wird
+  `elektronisches-gesundheitskarten-terminal`.
+- Verbindung: `<id-a>-<id-b>` in der Reihenfolge `a`, `b`.
+- Regel: `<id des ersten subject>-<Kurzname aus 2 bis 4 Wörtern>`.
+- Gibt es die ID schon im Bestand (grep), bleibt sie, auch wenn sie dieser Regel nicht folgt.
+
 ## Offene Fragen: erst beantworten
 
 Bevor etwas unter „Offene Punkte“ landet, beantworte es aus den Quellen (`text/<quelle>/`, `grep` mit `path`). Beantwortetes
@@ -69,9 +80,13 @@ steht unter „Geklärt“ mit Fundstelle. Offen bleiben nur Auslegung (`Entsche
 
 ## proposal.md
 
-Art, Bereich, Quellen mit Version, Tabelle „Eintrag · Änderung · Beleg“ (Beleg = Fakt-ID, Fundstelle mit Link),
-„Geprüft, unverändert:“, „Geklärt“ und „Offene Punkte“ (nur Entscheidung oder Quelle fehlt). Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen,
-nicht selbst entscheiden.
+Feste Überschriften (Ebene 2), in dieser Reihenfolge, keine anderen, keine fehlenden (leer: „Keine.“):
+`## Quellen` (Version, Art, Bereich) · `## Fakten` · `## Modell-Einträge` (Tabelle „Eintrag · Änderung · Beleg“, Beleg = Fakt-ID, Fundstelle
+mit Link) · `## Geprüft, unverändert:` · `## Geklärt` (mit Fundstelle) · `## Folgelauf` · `## Offene Punkte`.
+- `followUp` aus `verified.yaml` nimmst du **nicht** auf und bewertest es nicht; es steht unter `## Folgelauf` (Quelle, Abschnitt, Aussage).
+- `## Offene Punkte` hat genau drei Unterüberschriften (Ebene 3): `### Entscheidung` (Auslegung), `### Quelle fehlt` (Dokument fehlt im Lauf),
+  `### Datenmodell` (Lücken wie fehlendes `kind`, „Teil von“, Rollen; neue Werte gehören in einen eigenen PR mit Beleg).
+Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst entscheiden.
 
 ## Beispiele
 
@@ -80,6 +95,8 @@ Schlecht: IDs selbst durchzählen oder nach Kandidatenreihenfolge vergeben.
 Gut: `spec`: Fakt F-KT-003 `entfallen`, neuer F-KT-014; Komponente `kt` mit `previous:` für den alten Stand.
 Gut: Neuer `kind`-Wert nötig → nicht erfinden, als Offener Punkt melden (Schema, Validator und Test gehören dann
 in einen eigenen PR mit Beleg).
+Gut: Komponente „Konnektor“ → `id: konnektor`; Verbindung `konnektor-ehealth-kartenterminal`. Schlecht: `id` aus dem Alias `Kon`.
+Gut: Regel ab dem späteren Datum von Regel-Quelle und Konnektor. Schlecht: `validFrom` vor dem der Komponente.
 Schlecht: `spec` und `korrektur` in einem Lauf; Dateien löschen; `validUntil` bei einer Korrektur ändern.
 Schlecht: Status `bestätigt` ohne Fakt, der die Aussage direkt trägt.
 Schlecht: Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.

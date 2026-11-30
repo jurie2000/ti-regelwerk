@@ -59,6 +59,8 @@ Urteile: `belegt` · `teilweise` · `nicht_belegt` · `widersprüchlich` · `nic
   zwei Aussagen, steht die wichtigere im `suggestedStatement`, die zweite in `followUp`.
 - `nicht_belegt` und `nicht_auffindbar` fallen raus und stehen im Prüfbericht unter „Verworfen“.
 - `widersprüchlich` oder `blocking: ja`: Haltepunkt, Lauf `waiting_for_human`.
+- `counterChecks.effect` nur aus: `bestätigt`, `präzisiert`, `schränkt ein`, `widerspricht`, `abweichende Fassung`, `keiner`.
+  Andere Werte sind nicht erlaubt (der Prüfbericht meldet sie).
 - `locator` unverändert aus `located.yaml` übernehmen, nichts erfinden.
 
 ## Beispiele

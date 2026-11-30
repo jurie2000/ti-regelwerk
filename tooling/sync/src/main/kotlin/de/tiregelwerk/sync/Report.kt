@@ -172,6 +172,8 @@ object Report {
         }
         val coverage = CoverageReport.part(dir)
         check += coverage?.checks.orEmpty()
+        check += proposalChecks(dir)
+        check += effectChecks(links)
         val medium = accepted.filter { confidenceOf(it.candidate, located) == "mittel" }.map { it.candidate.str("id") }
         if (medium.isNotEmpty()) check += "Vertrauen „mittel“ (${medium.size}): ${medium.joinToString(", ")}"
         val multi = accepted.filter { located[it.candidate.str("id")].list("warnings").any { w -> w.asText() == MULTI_WARNING } }
@@ -258,6 +260,7 @@ object Report {
         }
 
         coverage?.let { md.append(it.markdown) }
+        md.append(followUpSection(links))
 
         // Offene Punkte
         md.append("### Offene Punkte\n\n")
@@ -267,6 +270,55 @@ object Report {
                 (open + "Fachliche Fragen und neue Dokumente stehen im Text oben (`proposal.md`).").joinToString("\n") { "- $it" },
             ).append("\n")
         return md.toString()
+    }
+
+    /** Feste Überschriften von `proposal.md` (Skill `propose`), in dieser Reihenfolge. */
+    val PROPOSAL_HEADINGS =
+        listOf(
+            "## Quellen",
+            "## Fakten",
+            "## Modell-Einträge",
+            "## Geprüft, unverändert:",
+            "## Geklärt",
+            "## Folgelauf",
+            "## Offene Punkte",
+        )
+
+    /** Erlaubte Werte für `effect` bei Gegenstellen (Skill `verify`). */
+    val EFFECTS = listOf("bestätigt", "präzisiert", "schränkt ein", "widerspricht", "abweichende Fassung", "keiner")
+
+    /** Fehlende feste Überschriften in `proposal.md`; ohne die Datei nichts. */
+    private fun proposalChecks(dir: Path): List<String> {
+        val file = dir.resolve("proposal.md")
+        if (!Files.exists(file)) return emptyList()
+        val lines = Files.readAllLines(file).map { it.trimEnd() }.toSet()
+        val missing = PROPOSAL_HEADINGS.filter { it !in lines }
+        return if (missing.isEmpty()) emptyList() else listOf("`proposal.md` fehlt: ${missing.joinToString(", ") { "`$it`" }}")
+    }
+
+    /** Sammelzeile für Gegenstellen mit `effect` außerhalb des festen Vokabulars. */
+    private fun effectChecks(links: List<Link>): List<String> {
+        val bad = links.filter { l -> l.verified.list("counterChecks").any { it.str("effect") !in EFFECTS } }
+        if (bad.isEmpty()) return emptyList()
+        val values =
+            bad.flatMap { l -> l.verified.list("counterChecks").map { it.str("effect") } }.filter { it !in EFFECTS }.distinct()
+        val ids = bad.joinToString(", ") { it.candidate.str("id").orEmpty() }
+        return listOf(
+            "Gegenstellen mit `effect` außerhalb des festen Vokabulars (${bad.size}: $ids): " +
+                values.joinToString(", ") { "„${it ?: "leer"}“" },
+        )
+    }
+
+    /** `followUp` aus `verified.yaml`: Kandidat, Quelle, Abschnitt, Aussage; ohne Eintrag kein Abschnitt. */
+    private fun followUpSection(links: List<Link>): String {
+        val rows = links.flatMap { l -> l.verified.list("followUp").map { l to it } }
+        if (rows.isEmpty()) return ""
+        return "### Folgelauf\n\n" +
+            rows.joinToString("\n", postfix = "\n\n") { (l, f) ->
+                "- **${l.candidate.str(
+                    "id",
+                )}**: ${f.str("source") ?: "?"}, Abschnitt ${f.str("section") ?: "?"}: ${norm(f.str("statement"))}"
+            }
     }
 
     /** Fakt-ID → Kandidat aus `fact-ids.yaml` (P-013); `null`, wenn die Datei fehlt (dann gilt der Vergleich über die Aussage). */

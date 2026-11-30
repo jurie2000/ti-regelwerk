@@ -112,7 +112,7 @@ class PipelineTest {
         val branch = "sync/neu-2026-12-07-demo-kartenterminal"
         assertEquals(branch, sh("git", "rev-parse", "--abbrev-ref", "HEAD"))
         assertEquals(
-            setOf("data/facts/gemSpec_Demo.yaml", "data/model/components/demo-terminal.yaml", "data/sources/gemSpec_Demo.yaml"),
+            setOf("data/facts/gemSpec_Demo.yaml", "data/model/components/demo-kartenterminal.yaml", "data/sources/gemSpec_Demo.yaml"),
             sh("git", "show", "--name-only", "--format=", "HEAD").lines().toSet(),
         )
         assertEquals("", sh("git", "remote"), "kein Remote, nichts gepusht")
@@ -124,6 +124,7 @@ class PipelineTest {
         )
         assertTrue(run.resolve("pr-body.md").readText().startsWith("# Demo-Kartenterminal aufnehmen"))
         assertTrue(run.resolve("pr-body.md").readText().contains("## Prüfbericht"))
+        assertTrue("`proposal.md` fehlt" !in run.resolve("pruefbericht.md").readText(), "feste Überschriften der Fixture vollständig")
     }
 
     @Test
@@ -205,7 +206,7 @@ class PipelineTest {
 
     @Test
     fun `ungültiger Entwurf lässt validate scheitern und es entsteht kein Branch`() {
-        fx.resolve("llm/data/model/components/demo-terminal.yaml").writeText("id: demo-terminal\nname: x\n")
+        fx.resolve("llm/data/model/components/demo-kartenterminal.yaml").writeText("id: demo-kartenterminal\nname: x\n")
         val state = pipeline().run()
         assertEquals("failed", status(state, "validate"))
         assertEquals("pending", status(state, "pr"))
