@@ -79,6 +79,7 @@ class PipelineTest {
             "coverage-result.yaml",
             "located.yaml",
             "verified.yaml",
+            "fact-ids.yaml",
             "proposal.md",
             "pruefbericht.md",
             "pr-body.md",
@@ -86,6 +87,9 @@ class PipelineTest {
         ).forEach { assertTrue(run.resolve(it).exists(), "$it fehlt") }
         assertTrue(repo.resolve("runs/latest.json").exists())
 
+        val ids = run.resolve("fact-ids.yaml").readText()
+        assertTrue(ids.contains("candidate: K-001") && ids.contains("id: F-DEMO-001") && ids.contains("DEMO"), ids)
+        assertTrue(repo.resolve("data/facts/gemSpec_Demo.yaml").readText().contains("id: F-DEMO-001"), "Fixture passt zum Werkzeug")
         assertTrue(run.resolve("sources.yaml").readText().contains("status: neu"))
         val meta = run.resolve("text/gemSpec_Demo/meta.yaml").readText()
         assertTrue(meta.contains("title: Spezifikation Demo-Kartenterminal") && meta.contains("releaseDate: 2026-06-15"), meta)

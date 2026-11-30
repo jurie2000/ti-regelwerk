@@ -7,8 +7,8 @@ import java.nio.file.Path
 
 /**
  * Prüfbericht für die menschliche Abnahme (docs/001-pflege.md, Abschnitt 6.5), erzeugt aus `verified.yaml`, `candidates.yaml`,
- * `located.yaml`, `sources.yaml` und dem Diff von `data/` gegen `HEAD`. Kein LLM-Text. Fakten werden den Kandidaten über die
- * Aussage zugeordnet (bei `teilweise` über `suggestedStatement`); Neues ohne Beleg steht unter „Was prüfen?“.
+ * `located.yaml`, `sources.yaml` und dem Diff von `data/` gegen `HEAD`. Kein LLM-Text. Fakten werden den Kandidaten über `fact-ids.yaml`
+ * zugeordnet, ohne diese Datei über die Aussage (bei `teilweise` über `suggestedStatement`); Neues ohne Beleg steht unter „Was prüfen?“.
  */
 object Report {
     private val WS = Regex("\\s+")
@@ -83,10 +83,19 @@ object Report {
         fun version(source: String?) = sources.firstOrNull { it.str("id") == source }.str("newVersion") ?: "?"
 
         fun statementOf(l: Link) =
-            norm(if (l.verdict == "teilweise") l.verified.str("suggestedStatement") else l.candidate.str("statement"))
+            norm((if (l.verdict == "teilweise") l.verified.str("suggestedStatement") else null) ?: l.candidate.str("statement"))
         val links = candidates.map { Link(it, verified[it.str("id")], located[it.str("id")]) }
         val accepted = links.filter { it.verdict == "belegt" || it.verdict == "teilweise" }
-        val byFact = facts.associate { f -> f.str("id")!! to accepted.firstOrNull { statementOf(it) == norm(f.str("statement")) } }
+        val idToCandidate = factIdMap(dir)
+        val byFact =
+            facts.associate { f ->
+                f.str("id")!! to
+                    if (idToCandidate != null) {
+                        accepted.firstOrNull { it.candidate.str("id") == idToCandidate[f.str("id")] }
+                    } else {
+                        accepted.firstOrNull { statementOf(it) == norm(f.str("statement")) }
+                    }
+            }
 
         fun locator(l: Link): JsonNode? =
             l.verified?.get("locator")?.takeIf { it.isObject } ?: located[l.candidate.str("id")]?.get("locator")?.takeIf { it.isObject }
@@ -132,6 +141,14 @@ object Report {
             val id = it.str("id")
             check +=
                 "**$id** hat keinen Beleg in `verified.yaml` (Aussage passt zu keinem belegten Kandidaten): „${norm(it.str("statement"))}“"
+        }
+        facts.forEach { f ->
+            val l = byFact[f.str("id")] ?: return@forEach
+            if (statementOf(l) != norm(f.str("statement"))) {
+                check +=
+                    "**${f.str("id")}** Aussage weicht vom Kandidaten ${l.candidate.str("id")} ab: " +
+                    "„${norm(f.str("statement"))}“ statt „${statementOf(l)}“"
+            }
         }
         links.filter { it.verdict == "widersprüchlich" }.forEach {
             check += "**${it.candidate.str("id")}** ist widersprüchlich: ${norm(it.verified.str("reason"))}"
@@ -248,6 +265,13 @@ object Report {
                 (open + "Fachliche Fragen und neue Dokumente stehen im Text oben (`proposal.md`).").joinToString("\n") { "- $it" },
             ).append("\n")
         return md.toString()
+    }
+
+    /** Fakt-ID → Kandidat aus `fact-ids.yaml` (P-013); `null`, wenn die Datei fehlt (dann gilt der Vergleich über die Aussage). */
+    private fun factIdMap(dir: Path): Map<String, String?>? {
+        val file = dir.resolve("fact-ids.yaml")
+        if (!Files.exists(file)) return null
+        return listFile(file, "ids").associate { it.str("id")!! to it.str("candidate") }
     }
 
     /** Eine Frage gilt als beantwortet, wenn der Agent sie eingeordnet (`class: beantwortet`) und eine Antwort mit Fundstelle gegeben hat. */

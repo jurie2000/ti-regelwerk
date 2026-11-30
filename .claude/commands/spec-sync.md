@@ -34,7 +34,7 @@ Status: `done`, `failed`, `waiting_for_human` oder `skipped`. Tool-Schritte: `./
 | `scope`, `sources-check`, `sections` | Tools gleichen Namens |
 | `extract` | Subagent `extractor` (Lauf-ID nennen), danach Tool `coverage`. Exit 1 (Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen aufnehmen oder verwerfen |
 | `verify` | Tool `locate`, dann Subagent `gegenpruefer`. Übergib ihm je Kandidat nur `id`, `source`, `section`, `quote`, `statement` und den Eintrag aus `located.yaml`, nie `note` oder `confidence` |
-| `propose` | Subagent `bearbeiter` (Lauf-ID und Modus nennen) |
+| `propose` | Tool `assign-ids` (schreibt `fact-ids.yaml`: Fakt-IDs und `factPrefix`), dann Subagent `bearbeiter` (Lauf-ID und Modus nennen). Der Agent übernimmt die IDs unverändert |
 | `validate` | `./gradlew check` und der Validator auf `data/`. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
 | `pr` | Tool `pr`. Status danach `waiting_for_human`, PR-Link mit `--pr <url>` an `run-state` |
 

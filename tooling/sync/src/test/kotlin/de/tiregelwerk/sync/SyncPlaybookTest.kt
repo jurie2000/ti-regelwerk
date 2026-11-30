@@ -65,4 +65,13 @@ class SyncPlaybookTest {
         }
         playbook["schritte"].mapNotNull { it["agent"]?.asText() }.forEach { assertTrue(text.contains(it), "Agent $it fehlt im Command") }
     }
+
+    @Test
+    fun `propose ruft vor dem Agenten assign-ids auf, Skill und Command nennen fact-ids yaml`() {
+        val propose = playbook["schritte"].first { it["id"].asText() == "propose" }
+        assertEquals("assign-ids", propose["befehl"].asText())
+        assertTrue("assign-ids" in Files.readString(Path.of("../../.claude/commands/spec-sync.md")))
+        assertTrue("fact-ids.yaml" in Files.readString(Path.of("../../.claude/skills/spec-sync-propose/SKILL.md")))
+        assertTrue("fact-ids.yaml" in Files.readString(Path.of("../../.claude/agents/bearbeiter.md")))
+    }
 }

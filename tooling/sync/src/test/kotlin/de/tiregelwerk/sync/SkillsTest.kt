@@ -77,7 +77,16 @@ class SkillsTest {
             assertTrue(it in verify, "verify: $it fehlt")
         }
         val propose = skill("spec-sync-propose")
-        listOf("candidates.yaml", "meta.yaml", "releaseDate", "Geklärt", "Offene Fragen: erst beantworten").forEach {
+        listOf(
+            "candidates.yaml",
+            "meta.yaml",
+            "releaseDate",
+            "Geklärt",
+            "Offene Fragen: erst beantworten",
+            "fact-ids.yaml",
+            "newId",
+            "unverändert",
+        ).forEach {
             assertTrue(it in propose, "propose: $it fehlt")
         }
         assertTrue("Klärungsrunde" in Files.readString(Path.of("../../.claude/commands/spec-sync.md")))

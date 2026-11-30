@@ -36,7 +36,7 @@ data class LocateResult(
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-private data class Toc(
+internal data class Toc(
     val sections: List<TocEntry>,
 )
 
