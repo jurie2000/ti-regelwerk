@@ -60,6 +60,9 @@ class SyncPlaybookTest {
             "\$ARGUMENTS",
             "Haltepunkt",
         ).forEach { assertTrue(text.contains(it), "$it fehlt") }
+        playbook["schritte"].mapNotNull { it["befehl"]?.asText() }.filter { it in COMMANDS }.forEach {
+            assertTrue(text.contains("`$it`"), "Befehl $it fehlt im Command")
+        }
         playbook["schritte"].mapNotNull { it["agent"]?.asText() }.forEach { assertTrue(text.contains(it), "Agent $it fehlt im Command") }
     }
 }

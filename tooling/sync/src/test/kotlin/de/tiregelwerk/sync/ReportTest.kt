@@ -207,6 +207,50 @@ class ReportTest {
     }
 
     @Test
+    fun `Abdeckung steht im Bericht und offene oder nicht gelesene Anforderungen unter Was prüfen`() {
+        repo.resolve("runs/r1/coverage-result.yaml").writeText(
+            """
+            sources:
+              - source: gemSpec_Demo
+                readSections: 2
+                requirements: 5
+                accepted: 2
+                rejected: [{id: A_3, reason: "Tabelle | ohne Aussage"}]
+                open: [A_4, A_5]
+                unread: [{section: "7", requirements: 3}, {section: "8.1", requirements: 1}]
+            violations: []
+            """.trimIndent() + "\n",
+        )
+        val r = report()
+        val cov = r.substring(r.indexOf("### Abdeckung"), r.indexOf("### Offene Punkte"))
+        assertTrue(
+            cov.contains("**gemSpec_Demo**: 5 Anforderungen in gelesenen Abschnitten (2 Abschnitte), 2 aufgenommen, 1 verworfen, 2 offen"),
+            cov,
+        )
+        assertTrue(cov.contains("verworfen: A_3: Tabelle \\| ohne Aussage") && cov.contains("offen: A_4, A_5"), cov)
+        assertTrue(cov.contains("nicht gelesen: 7 (3), 8.1 (1)"), cov)
+        val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
+        assertTrue(check.contains("2 Anforderungen weder aufgenommen noch verworfen (A_4, A_5)"), check)
+        assertTrue(check.contains("2 Abschnitte mit 4 Anforderungen nicht gelesen (7, 8.1)"), check)
+    }
+
+    @Test
+    fun `vollständige Abdeckung erzeugt keinen Eintrag unter Was prüfen`() {
+        repo.resolve("runs/r1/coverage-result.yaml").writeText(
+            "sources:\n  - {source: gemSpec_Demo, readSections: 1, requirements: 1, accepted: 1, rejected: [], open: [], unread: []}\n" +
+                "violations: []\n",
+        )
+        val r = report()
+        assertTrue(r.contains("### Abdeckung"))
+        assertTrue(!r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge")).contains("Abdeckung"))
+    }
+
+    @Test
+    fun `ohne coverage result yaml bleibt der Bericht ohne Abdeckung`() {
+        assertTrue(!report().contains("Abdeckung"))
+    }
+
+    @Test
     fun `ohne verified yaml gibt es keinen Bericht`() {
         Files.delete(repo.resolve("runs/r1/verified.yaml"))
         assertNull(Report.build(repo, "r1"))

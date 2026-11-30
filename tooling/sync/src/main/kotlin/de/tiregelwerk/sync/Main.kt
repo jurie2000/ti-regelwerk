@@ -14,7 +14,8 @@ private const val USAGE =
   pr --run <id> [--root <pfad>]
   dry-run --run <id> --fixtures <verzeichnis> --root <repo> [--stop-after <schritt>] [--auftrag <text>]
   sections --run <id> [--root <pfad>]
-  locate --run <id> [--root <pfad>]"""
+  locate --run <id> [--root <pfad>]
+  coverage --run <id> [--root <pfad>]"""
 
 internal class Command(
     val required: List<String>,
@@ -78,6 +79,12 @@ internal val COMMANDS =
         "locate" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 Locate.run(root(o), o.getValue("run")).forEach { out.println("${it.candidate}: ${it.status}") }
+            },
+        "coverage" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                val r = Coverage.run(root(o), o.getValue("run"))
+                r.sources.forEach { out.println(it.line()) }
+                require(r.violations.isEmpty()) { r.violations.joinToString("\n") }
             },
     )
 

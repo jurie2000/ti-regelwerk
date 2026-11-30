@@ -46,7 +46,9 @@ object Locate {
     private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private const val REQ = """(?:[A-Z]+\d?-)?A_\d+(?:-\d+)?"""
     private val REQ_ANY = Regex("""\b$REQ\b""")
-    private val REQ_HEADING = Regex("""(?m)^\s*(?:\[=>]\s*)?($REQ)\s+[-–]\s+\S""")
+
+    /** Kopfzeile einer Anforderung `<ID> - <Titel>` (Gruppe 1 = ID, Gruppe 2 = Titel); einzige Definition, auch für `requirements.yaml`. */
+    internal val REQ_HEADING = Regex("""(?m)^\s*(?:\[=>]\s*)?($REQ)\s+[-–]\s+(\S.*)$""")
     private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
     private val CANONICAL =
         mapOf(

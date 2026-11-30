@@ -39,6 +39,8 @@ data class TocEntry(
     val anchor: String? = null,
     val page: Int? = null,
     val pageStarts: List<PageStart>? = null,
+    /** Zahl der Anforderungs-Kopfzeilen im Abschnitt; nur gesetzt, wenn > 0. */
+    val requirements: Int? = null,
 )
 
 /** Zerlegt Dokumente in Abschnitte nach Überschriften-Nummern. Abschnitte ohne eigenen Text entfallen. */
@@ -198,14 +200,20 @@ object SectionsRunner {
         out.toFile().deleteRecursively()
         Files.createDirectories(out)
         val used = mutableMapOf<String, Int>()
+        val requirements = mutableListOf<Requirement>()
         val toc =
             sections.map { s ->
+                val found = Requirements.of(s).also { requirements += it }
                 val base = s.number.replace(' ', '_')
                 val file = used.merge(base, 1, Int::plus).let { n -> if (n == 1) "$base.txt" else "$base-$n.txt" }
                 Files.writeString(out.resolve(file), s.text + "\n")
-                TocEntry(s.number, s.title, s.text.length, file, s.anchor, s.page, s.pageStarts)
+                TocEntry(s.number, s.title, s.text.length, file, s.anchor, s.page, s.pageStarts, found.size.takeIf { it > 0 })
             }
         RunFiles.writeYaml(out.resolve("toc.yaml"), mapOf("source" to source.id, "version" to source.newVersion, "sections" to toc))
+        RunFiles.writeYaml(
+            out.resolve("requirements.yaml"),
+            mapOf("source" to source.id, "version" to source.newVersion, "requirements" to requirements),
+        )
         val meta =
             if (page.isHtml) {
                 DocMeta.fromHtml(page.text(), source.id, source.newVersion, source.resolvedUrl)
