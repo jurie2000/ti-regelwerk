@@ -1,4 +1,4 @@
-id: demo-terminal
+id: demo-kartenterminal
 name: Demo-Kartenterminal
 kind: device
 summary: Liest Karten und ist mit höchstens einem Demo-Konnektor gepairt.

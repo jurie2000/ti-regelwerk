@@ -108,4 +108,26 @@ class SkillsTest {
         val agent = Files.readString(Path.of("../../.claude/agents/extractor.md"))
         assertTrue("Kein `confidence`" in agent && "kein „sowie“" in agent, "extractor.md: neue Regeln fehlen")
     }
+
+    @Test
+    fun `P-015 Regeln für Benennung, validFrom, proposal md und effect stehen in den Skills`() {
+        val propose = skill("spec-sync-propose")
+        listOf(
+            "Kebab-Case des `name`",
+            "ae/oe/ue",
+            "`<id-a>-<id-b>`",
+            "<id des ersten subject>-<Kurzname aus 2 bis 4 Wörtern>",
+            "mindestens das `validFrom` der referenzierten Komponenten",
+            "nur bei `spec` und `korrektur`",
+            "## Folgelauf",
+            "### Entscheidung",
+            "### Quelle fehlt",
+            "### Datenmodell",
+        ).forEach { assertTrue(it in propose, "propose: $it fehlt") }
+        Report.PROPOSAL_HEADINGS.forEach { assertTrue("`$it`" in propose || it in propose, "propose: $it fehlt") }
+        val order = Report.PROPOSAL_HEADINGS.map { propose.indexOf(it) }
+        assertEquals(order.sorted(), order, "propose: Überschriften nicht in fester Reihenfolge")
+        val verify = skill("spec-sync-verify")
+        Report.EFFECTS.forEach { assertTrue("`$it`" in verify, "verify: effect $it fehlt") }
+    }
 }
