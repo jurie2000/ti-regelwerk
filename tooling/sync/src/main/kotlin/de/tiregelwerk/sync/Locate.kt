@@ -15,6 +15,7 @@ data class Candidate(
     val source: String,
     val section: String,
     val quote: String,
+    val statement: String? = null,
 )
 
 /** Genaue Fundstelle eines Prüfzitats (wird später am Fakt gespeichert, Abschnitt 6.4). */
@@ -27,12 +28,18 @@ data class Locator(
     val link: String? = null,
 )
 
-/** Ergebnis je Kandidat in `located.yaml`: `gefunden` mit [locator] oder `nicht_auffindbar` mit [reason]. */
+/**
+ * Ergebnis je Kandidat in `located.yaml`: `gefunden` mit [locator] oder `nicht_auffindbar` mit [reason].
+ * [confidence] leitet `locate` ab (`hoch` nur bei `gefunden` mit Anforderung und Schlüsselwort, sonst `mittel`);
+ * [warnings] ist `null`, wenn es keine gibt.
+ */
 data class LocateResult(
     val candidate: String,
     val status: String,
     val reason: String? = null,
     val locator: Locator? = null,
+    val confidence: String? = null,
+    val warnings: List<String>? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -50,6 +57,7 @@ object Locate {
     /** Kopfzeile einer Anforderung `<ID> - <Titel>` (Gruppe 1 = ID, Gruppe 2 = Titel); einzige Definition, auch für `requirements.yaml`. */
     internal val REQ_HEADING = Regex("""(?m)^\s*(?:\[=>]\s*)?($REQ)\s+[-–]\s+(\S.*)$""")
     private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
+    private val MULTI_STATEMENT = Regex(""";|\bsowie\b""", RegexOption.IGNORE_CASE)
     private val CANONICAL =
         mapOf(
             "DÜRFEN NICHT" to "DARF NICHT",
@@ -185,6 +193,13 @@ object Locate {
         return minOf(i + 1, text.length)
     }
 
+    /** `hoch` genau dann, wenn die Stelle gefunden ist und Anforderung und Schlüsselwort feststehen, sonst `mittel`. */
+    internal fun confidence(locator: Locator?) = if (locator?.requirement != null && locator.keyword != null) "hoch" else "mittel"
+
+    /** Warnungen zur Aussage; `null`, wenn keine. */
+    internal fun warnings(statement: String?): List<String>? =
+        if (statement != null && MULTI_STATEMENT.containsMatchIn(statement)) listOf("mehrere Aussagen?") else null
+
     /** Fundstelle für ein Zitat in einem Abschnitt; `null`, wenn das Zitat nicht vorkommt. */
     fun locator(
         entry: TocEntry,
@@ -230,7 +245,10 @@ object Locate {
         c: Candidate,
         sources: List<SourceResult>,
     ): LocateResult {
-        fun missing(reason: String) = LocateResult(c.id, "nicht_auffindbar", reason)
+        val warnings = warnings(c.statement)
+
+        // Entscheidung: nicht auffindbar heißt `mittel` (nichts bestätigt), damit das Feld immer gesetzt ist.
+        fun missing(reason: String) = LocateResult(c.id, "nicht_auffindbar", reason, confidence = "mittel", warnings = warnings)
         if (!SOURCE_ID.matches(c.source)) return missing("Ungültige Quellen-ID: ${c.source}")
         val source = sources.firstOrNull { it.id == c.source } ?: return missing("Quelle ${c.source} nicht in sources.yaml")
         val tocFile = dir.resolve("text/${c.source}/toc.yaml")
@@ -244,6 +262,6 @@ object Locate {
         if (!FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
         val text = Files.readString(dir.resolve("text/${c.source}/${entry.file}"))
         val locator = locator(entry, text, c.quote, source.resolvedUrl) ?: return missing("Zitat nicht im Abschnitt ${c.section} gefunden")
-        return LocateResult(c.id, "gefunden", locator = locator)
+        return LocateResult(c.id, "gefunden", locator = locator, confidence = confidence(locator), warnings = warnings)
     }
 }

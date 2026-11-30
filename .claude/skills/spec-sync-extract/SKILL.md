@@ -24,9 +24,11 @@ der gelesenen Abschnitte vertreten ist.
 
 1. Aus `toc.yaml` die Abschnitte wählen, die zum Bereich passen, auch nach der Zahl `requirements` und den Titeln in
    `requirements.yaml`: höchstens 15 je Quelle, sonst nachfragen.
-2. Je gelesener Aussage ein Kandidat. Eine Aussage je Kandidat.
+2. Je gelesener Aussage ein Kandidat. Eine Aussage je Kandidat: kein Semikolon, kein „sowie“ in `statement`.
+   Sagt die Stelle zwei Dinge, werden es zwei Kandidaten (je eigenes `quote`).
 3. `statement`: eigene Worte, höchstens 300 Zeichen, Subjekt ausgeschrieben, ohne „dieser“ oder „siehe“,
-   ohne Kontext verständlich.
+   ohne Kontext verständlich. Das Schlüsselwort der Stelle bleibt erhalten, nie abschwächen oder verstärken:
+   MUSS bleibt „muss“, SOLL bleibt „soll“, KANN bleibt „kann“, DARF NICHT bleibt „darf nicht“.
 4. `quote`: höchstens 15 Wörter, **wörtlich aus dem Abschnittstext**. `locate` sucht es dort (tolerant bei
    Leerzeichen und Silbentrennung). Kein Umschreiben, keine Auslassungspunkte.
 5. `section` ist die Nummer aus `toc.yaml` (z. B. `2.3.12`), `source` die Quellen-ID.
@@ -34,8 +36,8 @@ der gelesenen Abschnitte vertreten ist.
 7. Abdeckung: Jede Anforderung (ID aus `requirements.yaml`) der gelesenen Abschnitte ist durch mindestens einen
    Kandidaten vertreten (das `quote` steht unter ihrer Kopfzeile) oder steht unter `rejected` mit kurzem Grund
    (z. B. Tabelle ohne einzelne Aussage, reiner Verweis, nicht im Bereich). Nicht still weglassen.
-8. `confidence`: `hoch`, wenn eine Anforderung mit MUSS, SOLL, KANN oder DARF NICHT die Aussage trägt;
-   sonst `mittel`.
+8. Kein `confidence`: das Vertrauen (`hoch` oder `mittel`) und die Warnung „mehrere Aussagen?“ leitet `locate`
+   aus der Fundstelle und der `statement` ab (steht danach in `located.yaml`).
 
 Format (Liste, IDs `K-001` aufsteigend im Lauf):
 
@@ -45,7 +47,6 @@ Format (Liste, IDs `K-001` aufsteigend im Lauf):
   section: "4.2.1"
   quote: "nur mit genau einem Konnektor gepairt"
   statement: Ein eHealth-Kartenterminal ist gleichzeitig mit höchstens einem Konnektor gepairt.
-  confidence: hoch
   note: null
 ```
 
@@ -70,7 +71,8 @@ Schlecht: ein wörtlich kopierter Absatz als `statement` (Urheberrecht, zu lang)
 Schlecht: `quote` frei zusammengefasst, es steht nicht im Text und wird `nicht_auffindbar`.
 Schlecht: eine Anforderung weder als Kandidat noch unter `rejected` (sie bleibt `offen`, der Lauf hält an).
 Schlecht: `rejected` ohne Grund oder mit einer ID, die nicht in `requirements.yaml` der gelesenen Abschnitte steht.
-Schlecht: aus „KANN“ ein „muss“ machen. Das Schlüsselwort der Stelle bleibt im Sinn erhalten.
+Schlecht: aus „MUSS“ ein „kann“ oder aus „KANN“ ein „muss“ machen. Das Schlüsselwort bleibt, wie es ist.
+Schlecht: „A tut X; B tut Y.“ oder „A tut X sowie Y.“ in einem Kandidaten. Zwei Kandidaten daraus machen.
 
 ## Abbruchregeln
 

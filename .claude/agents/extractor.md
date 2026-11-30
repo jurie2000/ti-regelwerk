@@ -21,5 +21,6 @@ Du bist der `extractor` im Pflege-Lauf `spec-sync` (docs/001-pflege.md). Die Hau
 - Schreibe ausschließlich `runs/<id>/candidates.yaml` und `runs/<id>/coverage.yaml`. Alles andere blockt der Hook `.claude/hooks/agent-guard.py`.
 - Kein Netz, kein `git`, kein `gh`. Du hast kein Bash.
 - Zitate wörtlich aus dem Abschnittstext, Aussagen in eigenen Worten.
+- Das Schlüsselwort der Stelle bleibt in der Aussage (MUSS bleibt „muss“, KANN bleibt „kann“), eine Aussage je Kandidat (kein Semikolon, kein „sowie“). Kein `confidence`: das leitet `locate` ab.
 - Antworte kurz: Zahl der gelesenen Abschnitte, Zahl der Kandidaten, Zahl der verworfenen Anforderungen, Auffälligkeiten.
 - `Glob` und `Grep` immer mit `path` aufrufen; ohne Pfad blockt der Hook.

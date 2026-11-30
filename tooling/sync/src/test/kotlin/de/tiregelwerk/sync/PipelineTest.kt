@@ -106,6 +106,7 @@ class PipelineTest {
         )
         val located = run.resolve("located.yaml").readText()
         assertTrue(located.contains("status: gefunden") && located.contains("requirement: A_90001") && located.contains("keyword: MUSS"))
+        assertTrue(located.contains("confidence: hoch") && !located.contains("warnings"))
         assertTrue(located.contains("link: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/#A_90001"))
 
         val branch = "sync/neu-2026-12-07-demo-kartenterminal"

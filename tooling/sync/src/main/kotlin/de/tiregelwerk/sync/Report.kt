@@ -172,8 +172,10 @@ object Report {
         }
         val coverage = CoverageReport.part(dir)
         check += coverage?.checks.orEmpty()
-        val medium = accepted.filter { it.candidate.str("confidence") == "mittel" }.map { it.candidate.str("id") }
+        val medium = accepted.filter { confidenceOf(it.candidate, located) == "mittel" }.map { it.candidate.str("id") }
         if (medium.isNotEmpty()) check += "Vertrauen „mittel“ (${medium.size}): ${medium.joinToString(", ")}"
+        val multi = accepted.filter { located[it.candidate.str("id")].list("warnings").any { w -> w.asText() == MULTI_WARNING } }
+        if (multi.isNotEmpty()) check += "Mögliche Mehrfachaussage bei ${multi.joinToString(", ") { it.candidate.str("id").orEmpty() }}"
         md.append("### Was prüfen?\n\n")
         if (check.isEmpty()) md.append("Nichts Auffälliges.\n\n") else md.append(check.joinToString("\n") { "- $it" }).append("\n\n")
 
@@ -275,6 +277,14 @@ object Report {
     }
 
     /** Eine Frage gilt als beantwortet, wenn der Agent sie eingeordnet (`class: beantwortet`) und eine Antwort mit Fundstelle gegeben hat. */
+    private const val MULTI_WARNING = "mehrere Aussagen?"
+
+    /** Vertrauen aus `located.yaml`; Rückfall auf das Feld im Kandidaten (ältere Läufe). */
+    private fun confidenceOf(
+        candidate: JsonNode,
+        located: Map<String?, JsonNode>,
+    ) = located[candidate.str("id")].str("confidence") ?: candidate.str("confidence")
+
     private fun isAnswered(q: JsonNode) = q.str("class") == "beantwortet" && !q.str("answer").isNullOrBlank()
 
     private fun blocking(q: JsonNode) = if (q.str("blocking") in setOf("ja", "true")) "blockierend" else "nicht blockierend"
