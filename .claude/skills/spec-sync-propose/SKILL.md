@@ -21,7 +21,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 - `runs/<id>/candidates.yaml`: dort steht die Aussage (`statement`) der Kandidaten; sie wird wortgleich zum `statement` des Fakts.
 - `runs/<id>/text/<quelle>/meta.yaml`: `title` und `releaseDate` (Freigabe der Version) der Quelle.
 - `runs/<id>/triage.yaml` (Modus), `sources.yaml` (Version, Hash, Abrufdatum), `scope.yaml` (betroffene Einträge).
-- Betroffene Dateien in `data/` gezielt lesen (grep nach ID), nie ganze Verzeichnisse. `archive/` nicht lesen.
+- Betroffene Dateien in `data/` gezielt lesen (`grep -rn "<ID>" data/facts`), nie ganze Verzeichnisse. `archive/` nicht lesen.
 - Exakte Formen: `schema/*.json` und die Beispiele unter `tooling/model/src/test/resources/fixtures/data/`.
 
 ## Arbeitsschritte
@@ -41,7 +41,9 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    `steps[].from/to/via`); der Validator meldet sonst einen Fehler. Fehlt `releaseDate`, Abrufdatum nehmen und als Offenen Punkt nennen. Ist ein `statement` länger als 300 Zeichen, nicht
    kürzen, sondern melden und den Fakt weglassen (`verify` muss ihn dann teilen).
 4. Immer: `revision` +1, `lastChange`; `note` (kurz) nur bei `spec` und `korrektur`, bei `neu` weglassen (wie das Schema), `summary` höchstens 120 Zeichen, `aliases` bei
-   `device` und `service`. Fakt-IDs und `factPrefix` stammen aus `fact-ids.yaml`, unverändert; nie eigene IDs vergeben.
+   `device` und `service`: nur belegte Schreibweisen (Kürzel der Quellen-ID genau so geschrieben, z. B. `gemSpec_Kon` → `Kon`, und
+   Schreibweisen aus dem Text wie `eHealth-KT`), nie eigene Varianten; fehlt jeder Beleg, Eintrag `plausibel` und unter „Datenmodell“
+   nennen. Fakt-IDs und `factPrefix` stammen aus `fact-ids.yaml`, unverändert; nie eigene IDs vergeben.
    Dateiname des Fakts: `data/facts/<source>.yaml` mit der `source` aus `fact-ids.yaml`.
 5. Fakt-Korrektur: alle Einträge mit diesem Fakt in `basedOn` suchen, prüfen und im PR nennen.
 6. `locator` aus `verified.yaml` (ohne `quote`) als optionales Feld am Fakt übernehmen: nur gesetzte Felder (`section`, `page`,
@@ -75,7 +77,7 @@ Die `id` ist dauerhaft und kommt aus dem `name`, nie aus einem Alias:
 
 ## Offene Fragen: erst beantworten
 
-Bevor etwas unter „Offene Punkte“ landet, beantworte es aus den Quellen (`text/<quelle>/`, `grep` mit `path`). Beantwortetes
+Bevor etwas unter „Offene Punkte“ landet, beantworte es aus den Quellen (`text/<quelle>/`, einzelner Aufruf `grep -rn "<Muster>" <Pfad>`). Beantwortetes
 steht unter „Geklärt“ mit Fundstelle. Offen bleiben nur Auslegung (`Entscheidung`) und Fehlendes (`Quelle fehlt`).
 
 ## proposal.md

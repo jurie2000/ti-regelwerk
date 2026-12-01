@@ -30,7 +30,7 @@ class AgentsTest {
     fun setup() {
         assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")
         root = tmp.resolve("projekt").createDirectories()
-        listOf("runs/r1/text/gemSpec_KT", "data/facts", "archive/2020", ".git").forEach { root.resolve(it).createDirectories() }
+        listOf("runs/r1/text/gemSpec_KT", "data/facts", "archive/2020", ".git", "schema").forEach { root.resolve(it).createDirectories() }
         root.resolve("runs/r1/text/gemSpec_KT/1.1.txt").writeText("Text\n")
         Files.createSymbolicLink(root.resolve("data/aussen"), tmp.resolve("aussen").createDirectories())
     }
@@ -186,6 +186,68 @@ class AgentsTest {
         allowed("bearbeiter", "Read", file("data/meta.yaml"))
         allowed("bearbeiter", "Grep", mapOf("path" to "data", "pattern" to "F-KT"))
         listOf("archive/2020/x.yaml", ".git/config", "data/aussen/x").forEach { blocked("bearbeiter", "Read", file(it)) }
+    }
+
+    @Test
+    fun `bearbeiter darf lesend suchen, aber nur im Lesebereich und ohne Umwege`() {
+        listOf(
+            "grep -rn \"TIP1-A_3006\" runs/r1/text",
+            "grep -rniF \"Werksreset\" runs/r1/text/gemSpec_KT",
+            "grep -rn -C3 \"x\" data",
+            "grep -n x data/facts/gemSpec_KT.yaml",
+            "grep -rn --include=*.txt x runs/r1/text",
+            "ls schema",
+            "ls -la data",
+            "find schema",
+            "find schema -name \"*.json\"",
+            "find runs/r1/text -type f -name \"*.txt\" -maxdepth 2",
+        ).forEach { allowed("bearbeiter", "Bash", bash(it)) }
+        listOf(
+            "grep -rn x .",
+            "grep -rn x $root",
+            "grep -rn x ..",
+            "grep -rn x /etc",
+            "grep -rn x archive",
+            "grep -rn x archive/2020",
+            "grep -rn x .git",
+            "grep -R x data",
+            "grep -rn x",
+            "grep x",
+            "grep -f muster data",
+            "grep -rn x data/*",
+            "grep -rn x data/aussen",
+            "grep -rn --exec x data",
+            "grep -rn -e x data",
+            "ls",
+            "ls ..",
+            "ls -R .",
+            "ls /",
+            "ls archive",
+            "ls data/*",
+            "find . -name x",
+            "find schema -delete",
+            "find schema -name x -exec rm x",
+            "find schema -name",
+            "find .git -name x",
+            "find schema -type l",
+            "find schema -maxdepth 12",
+            "cat data/meta.yaml",
+            "head data/meta.yaml",
+            "sed -n 1p data/meta.yaml",
+            "rm -rf data",
+            "mkdir data/x",
+            "cp data/a data/b",
+            "python3 -c 1",
+            "grep -rn x data | head",
+            "grep -rn x data > out",
+            "grep -rn x data; ls",
+            "grep -rn \$(x) data",
+            "grep -rn x data && ls schema",
+        ).forEach { blocked("bearbeiter", "Bash", bash(it)) }
+        listOf("extractor", "gegenpruefer").forEach {
+            blocked(it, "Bash", bash("grep -rn x runs/r1/text"))
+            blocked(it, "Bash", bash("ls schema"))
+        }
     }
 
     @Test
