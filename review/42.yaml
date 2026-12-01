@@ -71,7 +71,7 @@ befunde:
     befund: CHUNK erkennt nur ASCII-Ziffern, isDigit() auch Unicode-Ziffern; dadurch ist NATURAL bei Nicht-ASCII-Ziffern nicht transitiv.
     fix: "Ziffernprüfung auf '0'..'9' beschränken; Test mit ٣, 10 und A in allen Reihenfolgen gleich sortiert."
     status: behoben
-    nachweis: "1c85c53: NaturalOrder nur ASCII-Ziffern ([0-9], '0'..'9'); NaturalOrderTest › Reihenfolge hängt nicht von der Eingabe ab …"
+    nachweis: "1c85c53, d625ae1: NaturalOrder nur ASCII-Ziffern ([0-9], '0'..'9'); NaturalOrderTest › Reihenfolge hängt nicht von der Eingabe ab … prüft alle sechs Reihenfolgen"
   - id: B-07
     sicht: tests
     schwere: niedrig
