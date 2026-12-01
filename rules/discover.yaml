@@ -1,4 +1,4 @@
-# Einstiegsseiten für `discover` (docs/001-pflege.md, Abschnitt 5). Nur gematik-Domains (Allowlist im Werkzeug).
+# Einstiegsseiten für `discover`. Nur gematik-Domains (Allowlist im Werkzeug).
 # Jede Seite listet Dokumentseiten unter /docs/<Typ>/<Typ>_<Name>/; die Versionen stehen auf der Dokumentseite.
 entryPages:
   # Spezifikationsübersicht (gemSpecPages)
