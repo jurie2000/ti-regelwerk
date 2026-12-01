@@ -23,6 +23,26 @@ flowchart LR
 Der Server läuft lokal (stdio) und liest eine veröffentlichte Version des
 Regelwerks. Voraussetzung ist Java 21.
 
+**Schnell per Prompt.** Diesen Text in Claude Code einfügen, er führt die
+Schritte 1 bis 3 aus:
+
+```text
+Richte den MCP-Server ti-regelwerk für mich ein (Repo: github.com/jurie2000/ti-regelwerk):
+1. Prüfe mit `java -version`, dass Java 21 oder neuer installiert ist. Sonst brich ab und sag mir das.
+2. Klone das Repo nach ~/.ti-regelwerk/repo (existiert es schon: `git pull --ff-only`).
+3. Lade `ti-regelwerk-mcp.jar` aus dem neuesten Release nach ~/.ti-regelwerk/
+   (`gh release download --repo jurie2000/ti-regelwerk --pattern ti-regelwerk-mcp.jar --dir ~/.ti-regelwerk --clobber`).
+   Gibt es kein Release, baue es im Klon mit `./gradlew :tooling:mcp:shadowJar` und kopiere
+   tooling/mcp/build/libs/ti-regelwerk-mcp.jar nach ~/.ti-regelwerk/.
+4. Binde den Server für alle Projekte ein:
+   `claude mcp add --scope user ti-regelwerk -- java -jar ~/.ti-regelwerk/ti-regelwerk-mcp.jar`
+   (den Pfad ausgeschrieben, ohne ~).
+5. Kopiere den Ordner consumer/skills/ti-verstehen aus dem Klon nach ~/.claude/skills/.
+6. Prüfe mit `claude mcp list`, dass ti-regelwerk verbunden ist, und nenne mir das Ergebnis.
+```
+
+Danach Claude Code neu starten. Von Hand geht es so:
+
 **1. JAR holen.** `ti-regelwerk-mcp.jar` hängt an jedem GitHub Release
 (Tag `v*`). Alternativ selbst bauen:
 
