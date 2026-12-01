@@ -1,3 +1,6 @@
+- name: neu
+  color: "d93f0b"
+  description: Neuer Eintrag oder neue Lücke - bisher nicht in data/
 - name: spec
   color: "0e8a16"
   description: Spec-Änderung - die TI hat sich geändert (neuer Stand, previous)
