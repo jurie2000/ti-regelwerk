@@ -159,6 +159,55 @@ class SqliteBuilderTest {
     }
 
     @Test
+    fun `run with version and date replaces meta from data`() {
+        val root = repoCopy()
+        val args = arrayOf(root.toString(), "--version", "2026.49.0", "--date", "2026-12-07")
+        assertEquals(0, run(args, PrintStream(ByteArrayOutputStream())))
+        assertFalse(root.resolve("site/v/2026.12.0").exists())
+        val db = root.resolve("site/v/2026.49.0/ti.sqlite")
+        assertEquals(listOf("2026.49.0"), db.strings("SELECT value FROM meta WHERE key = 'version'"))
+        assertEquals(listOf("2026-12-07"), db.strings("SELECT value FROM meta WHERE key = 'date'"))
+        val versions = JsonBuilder.mapper.readTree(root.resolve("site/versions.json").toFile())
+        assertEquals("2026.49.0", versions["latest"].asText())
+    }
+
+    @Test
+    fun `run rejects invalid version, invalid date and missing option value`() {
+        listOf(
+            arrayOf("--version", "../x"),
+            arrayOf("--date", "07.12.2026"),
+            arrayOf("--version"),
+        ).forEach { extra ->
+            val root = repoCopy()
+            val out = ByteArrayOutputStream()
+            assertEquals(1, run(arrayOf(root.toString()) + extra, PrintStream(out)), extra.joinToString(" "))
+            assertTrue(out.toString().contains("Build abgebrochen"), out.toString())
+            assertFalse(root.resolve("site/versions.json").exists())
+        }
+    }
+
+    @Test
+    fun `run site-only writes site files from existing versions without building`() {
+        val root = repoCopy()
+        assertEquals(0, run(arrayOf(root.toString()), PrintStream(ByteArrayOutputStream())))
+        val site = root.resolve("site").toFile()
+        listOf("versions.json", "latest", "index.html", "llms.txt").forEach { site.resolve(it).deleteRecursively() }
+        root.resolve("data/model/components/bsp-zugang.yaml").writeText("id: kaputt\n")
+        assertEquals(0, run(arrayOf(root.toString(), "--site-only"), PrintStream(ByteArrayOutputStream())))
+        assertTrue(root.resolve("site/latest/ti.sqlite").exists())
+        assertTrue(root.resolve("site/index.html").exists())
+        assertTrue(Files.readString(root.resolve("site/versions.json")).contains("2026.12.0"))
+    }
+
+    @Test
+    fun `run site-only fails without any version`() {
+        val root = repoCopy()
+        val out = ByteArrayOutputStream()
+        assertEquals(1, run(arrayOf(root.toString(), "--site-only"), PrintStream(out)))
+        assertFalse(root.resolve("site/versions.json").exists())
+    }
+
+    @Test
     fun `run aborts on validation errors without writing`() {
         val root = repoCopy()
         root.resolve("data/model/components/bsp-zugang.yaml").writeText("id: kaputt\n")
