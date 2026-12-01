@@ -70,7 +70,7 @@ befunde:
     befund: Die Meldung „nicht lesbar“ verliert Zeile, Spalte und bei fehlender Meldung den Fehlertyp.
     fix: "Gemeinsame Hilfsfunktion unreadable(file, e) in Validator.kt mit Position aus JsonProcessingException, genutzt von Review.kt und Validator.read; Test erwartet Zeile 1"
     status: behoben
-    nachweis: 19c7e10
+    nachweis: "19c7e10, da91e57"
   - id: B-07
     sicht: tests
     schwere: niedrig
@@ -106,7 +106,7 @@ befunde:
     befund: relations() hat 52 Zeilen und prüft drei Themen.
     fix: "Aufteilen in Prüfungen für Kopf, Sichten und Befunde, je unter 15 Zeilen"
     status: behoben
-    nachweis: 19c7e10
+    nachweis: "19c7e10, da91e57"
   - id: B-11
     sicht: clean-code
     schwere: niedrig
