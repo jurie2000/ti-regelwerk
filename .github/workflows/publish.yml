@@ -1,10 +1,27 @@
 name: publish
 
+# Eine neue Version entsteht nur über einen Tag v<JJJJ.KW.N> (ISO-Kalenderwoche, N ab 0):
+# - wöchentlich (Montag 04:00 UTC) oder per Hand-Start: neue Version, wenn sich data/ oder archive/ seit dem Tag der
+#   neuesten veröffentlichten Version geändert hat; der Tag entsteht im Job release. Per GITHUB_TOKEN gepushte Tags
+#   starten keinen Workflow, daher laufen Tag, Pages und Release hier in einem Lauf.
+# - Tag von Hand (z. B. v2026.49.1 für eine dringende Korrektur): veröffentlicht genau diesen Stand.
+# - nach spec-sync (workflow_run): nur runs/latest.json übernehmen, keine Version bauen.
+# Veröffentlicht wird nur Stand aus main. Eine veröffentlichte Version wird nie überschrieben.
+# Versionslogik: .github/scripts/release-version.sh (Test: ReleaseVersionScriptTest).
+#
+# Wenn publish rot endet:
+# - in jar oder release: Pages ist schon live. Im selben Lauf „Re-run failed jobs“, keinen Tag von Hand setzen.
+# - in prepare oder build: nichts ist veröffentlicht. Ursache beheben, neu starten (Hand-Start oder Tag neu pushen).
+# - Lauf eines Tags abgebrochen: der nächste Lauf warnt „Tag … ist nicht veröffentlicht“; den Lauf des Tags neu starten.
+# Ergänzend in den Repo-Einstellungen: Tag-Ruleset für v* (Anlegen nur Maintainer und GitHub Actions, Ändern und
+# Löschen gesperrt) und für das Environment github-pages nur main und Tags v* zulassen.
+
 on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
   push:
-    branches: [main]
     tags: ['v*']
-  # Laufstatus von spec-sync übernehmen (runs/latest.json), Pages baut nur dieser Workflow.
   workflow_run:
     workflows: [spec-sync]
     types: [completed]
@@ -13,20 +30,109 @@ on:
 permissions:
   contents: read
 
+# GitHub hält je Gruppe nur einen wartenden Lauf; einen so verworfenen Tag meldet prepare im nächsten Lauf als Warnung.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      version: ${{ steps.plan.outputs.version }}
+      date: ${{ steps.plan.outputs.date }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Art des Laufs und Version bestimmen
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          published="$RUNNER_TEMP/published"
+          tags="$RUNNER_TEMP/tags"
+
+          code=$(curl -sSL --connect-timeout 10 --max-time 60 --retry 3 --retry-delay 5 \
+            -o "$RUNNER_TEMP/versions.json" -w '%{http_code}' "$BASE_URL/versions.json")
+          case "$code" in
+            200) jq -r '.versions[]' "$RUNNER_TEMP/versions.json" > "$published" ;;
+            404) : > "$published" ;;
+            *) fail "versions.json: HTTP $code" ;;
+          esac
+          git tag --list 'v*' | sed 's/^v//' > "$tags"
+          latest=$(sort -V "$published" | tail -n 1)
+
+          # Teilzustände sichtbar machen: Tag ohne Veröffentlichung, veröffentlichte Version ohne Tag.
+          while read -r t; do
+            [ "$REF_TYPE" = "tag" ] && [ "v$t" = "$REF_NAME" ] && continue
+            grep -qxF "$t" "$published" \
+              || echo "::warning::Tag v$t ist nicht veröffentlicht (Lauf rot oder abgebrochen). Siehe Kopf von publish.yml."
+          done < "$tags"
+          base=""
+          if [ -n "$latest" ]; then
+            if git rev-parse -q --verify "refs/tags/v$latest" > /dev/null; then
+              base="v$latest"
+            else
+              echo "::warning::Die veröffentlichte Version $latest hat keinen Tag v$latest, Bezug ist main."
+            fi
+          fi
+
+          if [ "$EVENT" = "workflow_run" ]; then
+            echo "mode=runs" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          git merge-base --is-ancestor HEAD origin/main \
+            || fail "Commit $(git rev-parse --short HEAD) liegt nicht auf main. Veröffentlicht wird nur gemergter Stand."
+
+          given=""
+          if [ "$REF_TYPE" = "tag" ]; then
+            given=${REF_NAME#v}
+          elif [ -n "$base" ] && git diff --quiet "$base" HEAD -- data archive; then
+            echo "::notice::Seit $base keine Änderung unter data/ oder archive/, keine neue Version."
+            echo "Keine neue Version: seit \`$base\` keine Änderung unter \`data/\` oder \`archive/\`." >> "$GITHUB_STEP_SUMMARY"
+            echo "mode=skip" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! version=$(bash .github/scripts/release-version.sh "$(date -u +%G.%V)" "$published" "$tags" ${given:+"$given"} 2> "$RUNNER_TEMP/err"); then
+            fail "$(cat "$RUNNER_TEMP/err")"
+          fi
+
+          sha=$(git rev-parse HEAD)
+          printf 'mode=release\nversion=%s\ndate=%s\n' "$version" "$(date -u +%F)" >> "$GITHUB_OUTPUT"
+          echo "::notice::Neue Version $version aus ${sha:0:7}"
+          echo "Neue Version **$version** aus \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
+
   build:
-    if: github.ref_type == 'branch' && github.event.workflow_run.conclusion != 'cancelled'
+    needs: prepare
+    if: needs.prepare.outputs.mode == 'release' || needs.prepare.outputs.mode == 'runs'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
       actions: read
+    env:
+      MODE: ${{ needs.prepare.outputs.mode }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      DATE: ${{ needs.prepare.outputs.date }}
+      CURL: curl -sSL --connect-timeout 10 --max-time 120 --retry 3 --retry-delay 5
+    # Ohne ref: github.sha ist der Commit, den prepare geprüft hat (bei workflow_run der Stand von main).
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,6 +140,51 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/configure-pages@v5
         id: pages
+      - name: Bisherigen Laufstatus von Pages holen
+        if: github.event_name != 'workflow_run'
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p site/runs
+          code=$($CURL -o site/runs/latest.json -w '%{http_code}' "$BASE_URL/runs/latest.json")
+          if [ "$code" != "200" ]; then
+            [ "$code" = "404" ] || { echo "::error::runs/latest.json: HTTP $code"; exit 1; }
+            rm -f site/runs/latest.json
+          fi
+      - name: Bisherige Versionen von Pages holen
+        env:
+          BASE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p site/v site/bundles
+          code=$($CURL -o /tmp/versions.json -w '%{http_code}' "$BASE_URL/versions.json")
+          if [ "$code" = "404" ]; then
+            echo "Noch kein veröffentlichter Stand (erster Lauf)."
+            exit 0
+          fi
+          [ "$code" = "200" ] || { echo "::error::versions.json: HTTP $code"; exit 1; }
+          for v in $(jq -r '.versions[]' /tmp/versions.json); do
+            # Versionen werden zu Pfaden: nur JJJJ.MM.N bzw. JJJJ.KW.N zulassen.
+            [[ "$v" =~ ^[0-9]{4}\.[0-9]{2}\.(0|[1-9][0-9]?)$ ]] || { echo "::error::Ungültige Version in versions.json: $v"; exit 1; }
+            $CURL -f -o "site/bundles/$v.tar.gz" "$BASE_URL/bundles/$v.tar.gz"
+            mkdir -p "site/v/$v"
+            tar -xzf "site/bundles/$v.tar.gz" -C "site/v/$v"
+          done
+      - name: Neue Version bauen
+        if: env.MODE == 'release'
+        run: |
+          set -euo pipefail
+          [ ! -e "site/v/$VERSION" ] || { echo "::error::Version $VERSION ist schon veröffentlicht."; exit 1; }
+          ./gradlew :tooling:build:run --args="--version $VERSION --date $DATE"
+          tar -czf "site/bundles/$VERSION.tar.gz" -C "site/v/$VERSION" .
+      - name: Nur Site-Dateien schreiben
+        if: env.MODE == 'runs'
+        run: ./gradlew :tooling:build:run --args="--site-only"
+      # Das Artefakt aus spec-sync erst nach den Gradle-Schritten laden, damit es keinen Build beeinflusst.
+      - name: Laufstatus-Platzhalter entfernen
+        if: github.event_name == 'workflow_run'
+        run: rm -f site/runs/latest.json
       - name: Laufstatus aus spec-sync übernehmen
         if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@v4
@@ -45,42 +196,6 @@ jobs:
       - name: Laufstatus prüfen
         if: github.event_name == 'workflow_run'
         run: jq -e 'type == "object"' site/runs/latest.json > /dev/null
-      - name: Bisherigen Laufstatus von Pages holen
-        if: github.event_name != 'workflow_run'
-        env:
-          BASE_URL: ${{ steps.pages.outputs.base_url }}
-        run: |
-          set -euo pipefail
-          mkdir -p site/runs
-          code=$(curl -sSL -o site/runs/latest.json -w '%{http_code}' "$BASE_URL/runs/latest.json")
-          if [ "$code" != "200" ]; then
-            [ "$code" = "404" ] || { echo "runs/latest.json: HTTP $code" >&2; exit 1; }
-            rm -f site/runs/latest.json
-          fi
-      - name: Bisherige Versionen von Pages holen
-        env:
-          BASE_URL: ${{ steps.pages.outputs.base_url }}
-        run: |
-          set -euo pipefail
-          mkdir -p site/v site/bundles
-          code=$(curl -sSL -o /tmp/versions.json -w '%{http_code}' "$BASE_URL/versions.json")
-          if [ "$code" = "404" ]; then
-            echo "Noch kein veröffentlichter Stand (erster Lauf)."
-            exit 0
-          fi
-          [ "$code" = "200" ] || { echo "versions.json: HTTP $code" >&2; exit 1; }
-          for v in $(jq -r '.versions[]' /tmp/versions.json); do
-            curl -fsSL -o "site/bundles/$v.tar.gz" "$BASE_URL/bundles/$v.tar.gz"
-            mkdir -p "site/v/$v"
-            tar -xzf "site/bundles/$v.tar.gz" -C "site/v/$v"
-          done
-      - name: Build
-        run: ./gradlew :tooling:build:run
-      - name: Bundle der neuen Version für spätere Läufe
-        run: |
-          set -euo pipefail
-          v=$(jq -r '.latest' site/versions.json)
-          tar -czf "site/bundles/$v.tar.gz" -C "site/v/$v" .
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -88,6 +203,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       pages: write
       id-token: write
@@ -98,14 +214,16 @@ jobs:
       - uses: actions/deploy-pages@v4
         id: deployment
 
-  release:
-    if: github.ref_type == 'tag'
+  # Das JAR entsteht ohne Schreibrecht; nur der Job release darf Tag und Release anlegen.
+  jar:
+    needs: [prepare, deploy]
+    if: needs.prepare.outputs.mode == 'release'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -113,7 +231,41 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: MCP-JAR bauen
         run: ./gradlew :tooling:mcp:shadowJar
-      - name: JAR an das Release hängen
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@v4
         with:
-          files: tooling/mcp/build/libs/ti-regelwerk-mcp.jar
+          name: mcp-jar
+          path: tooling/mcp/build/libs/ti-regelwerk-mcp.jar
+          if-no-files-found: error
+
+  # Erst nach erfolgreichem Deploy: Tag (falls noch nicht vorhanden) und Release mit MCP-JAR.
+  release:
+    needs: [prepare, jar]
+    if: needs.prepare.outputs.mode == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vorhandenen Tag prüfen
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if t=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}"); then
+            [ "$t" = "$SHA" ] || { echo "::error::Tag v$VERSION zeigt auf $t, gebaut wurde $SHA."; exit 1; }
+          fi
+      - uses: actions/download-artifact@v4
+        with:
+          name: mcp-jar
+      - name: Tag und Release mit JAR
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        with:
+          tag_name: v${{ needs.prepare.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ needs.prepare.outputs.version }}
+          files: ti-regelwerk-mcp.jar

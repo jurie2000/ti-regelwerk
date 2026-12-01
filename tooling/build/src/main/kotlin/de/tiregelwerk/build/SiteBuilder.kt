@@ -51,7 +51,15 @@ object SiteBuilder {
             dir.resolve("changes.json"),
             listOfNotNull("version" to version, prev?.let { "previous" to it.name }, "changes" to changes).toMap(),
         )
+        writeSiteFiles(root, site)
+    }
 
+    /** Dateien auf Site-Ebene aus den vorhandenen `site/v/<version>/`, ohne eine Version zu bauen (`--site-only`). */
+    @OptIn(ExperimentalPathApi::class)
+    fun writeSiteFiles(
+        root: Path,
+        site: Path,
+    ) {
         val versions =
             site
                 .resolve(
@@ -60,6 +68,7 @@ object SiteBuilder {
                 .filter { it.isDirectory() }
                 .map { it.name }
                 .sortedWith(versionOrder.reversed())
+        require(versions.isNotEmpty()) { "Keine Version unter ${site.resolve("v")}" }
         JsonBuilder.write(site.resolve("versions.json"), mapOf("latest" to versions.first(), "versions" to versions))
         site.resolve("latest").deleteRecursively()
         site.resolve("v").resolve(versions.first()).copyToRecursively(site.resolve("latest"), followLinks = false)

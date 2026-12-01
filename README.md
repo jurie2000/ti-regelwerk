@@ -20,9 +20,12 @@ flowchart LR
 
 ## Versionen und wo sie liegen
 
-Jede Version hat eine Nummer im Format `JJJJ.MM.N` (z. B. `2026.12.0`).
-Sie wird automatisch gebaut und veröffentlicht, sobald eine Änderung in
-`main` gemergt ist. Ältere Versionen bleiben abrufbar.
+Jede Version hat eine Nummer im Format `JJJJ.KW.N` (Jahr, Kalenderwoche,
+laufende Nummer, z. B. `2026.49.0`). Eine neue Version entsteht jeden
+Montag, wenn sich seit der letzten Version etwas an den Daten geändert hat,
+oder sofort durch einen Tag `v<version>`. Ein Merge auf `main` allein
+veröffentlicht nichts. Ältere Versionen bleiben abrufbar und werden nie
+überschrieben.
 
 Alles liegt unter <https://jurie2000.github.io/ti-regelwerk/>:
 
@@ -37,7 +40,9 @@ Alles liegt unter <https://jurie2000.github.io/ti-regelwerk/>:
 | `…/ti.sqlite` | alles als SQLite-Datenbank |
 | `llms.txt` | Einstieg für Sprachmodelle |
 
-Der MCP-Server nimmt beim Start die neueste Version.
+Der MCP-Server nimmt beim Start die neueste Version und lädt sie einmal in
+den Cache. Eine neue Version kommt beim nächsten Start an. Mit
+`--version <v>` bleibt er auf einer festen Version.
 
 ## Als MCP-Server nutzen
 

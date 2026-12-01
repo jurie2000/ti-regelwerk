@@ -69,6 +69,7 @@ class Remote(
     private val cache: Path,
 ) {
     private val base = base.trimEnd('/') + "/"
+    private val versionFormat = Regex("""^[0-9]{4}\.[0-9]{2}\.(0|[1-9][0-9]?)$""")
     private val http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NORMAL).build()
 
     private fun fetch(path: String): ByteArray? {
@@ -94,6 +95,8 @@ class Remote(
         version: String,
         name: String,
     ): Path? {
+        // Die Version wird zum Pfad im Cache: nur JJJJ.MM.N bzw. JJJJ.KW.N zulassen.
+        require(versionFormat.matches(version)) { "Ungültige Version: $version" }
         val target = cache.resolve(version).resolve(name)
         if (!target.exists()) {
             val bytes = fetch("v/$version/$name") ?: return null
