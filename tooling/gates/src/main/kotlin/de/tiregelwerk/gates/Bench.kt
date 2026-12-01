@@ -15,7 +15,7 @@ import kotlin.io.path.walk
 
 /**
  * Benchmark (docs/002-review.md, 6.3): SQLite-Build über die Fixtures und die fünf MCP-Tools. Ergebnis je Messung:
- * Median der Zeit je Aufruf in Millisekunden. Jede Runde läuft so oft, dass sie mindestens [MIN_BATCH_MS] dauert,
+ * kürzeste Zeit je Aufruf in Millisekunden (Störungen auf geteilten Runnern machen Messungen nur langsamer). Jede Runde läuft so oft, dass sie mindestens [MIN_BATCH_MS] dauert,
  * damit kurze Aufrufe nicht im Rauschen der Uhr untergehen.
  */
 object Bench {
@@ -56,7 +56,7 @@ object Bench {
         )
     }
 
-    /** Median der Zeit je Aufruf in ms über [ROUNDS] Runden; die erste Kalibrierrunde wärmt die JIT an. */
+    /** Kürzeste Zeit je Aufruf in ms über [ROUNDS] Runden; die erste Kalibrierrunde wärmt die JIT an. */
     fun measure(
         minBatchMs: Long = MIN_BATCH_MS,
         rounds: Int = ROUNDS,
@@ -64,8 +64,7 @@ object Bench {
     ): Double {
         var calls = 1
         while (batch(calls, op) < minBatchMs * 1_000_000) calls *= 2
-        val perCall = List(rounds) { batch(calls, op).toDouble() / calls / 1_000_000 }.sorted()
-        return perCall[rounds / 2]
+        return List(rounds) { batch(calls, op).toDouble() / calls / 1_000_000 }.min()
     }
 
     private fun batch(

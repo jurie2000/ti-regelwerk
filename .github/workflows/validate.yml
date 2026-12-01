@@ -29,17 +29,20 @@ jobs:
       # Gates für Code (docs/002-review.md, 3.1). Rot = zurück an den Umsetzer.
       - name: Abdeckung geänderter Code (mindestens 80 %)
         run: ./gradlew :tooling:gates:coverage -Pbase=origin/main
-      - name: Benchmark main
+      # main und PR dreimal abwechselnd messen: Schwankungen des Runners treffen beide Seiten gleich, verglichen wird das Minimum.
+      - name: Benchmark main und PR
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" origin/main
-          if [ -f "$RUNNER_TEMP/base/tooling/gates/build.gradle.kts" ]; then
-            (cd "$RUNNER_TEMP/base" && ./gradlew :tooling:gates:bench -Pout="$RUNNER_TEMP/bench-main.json")
-          else
-            echo "main hat noch keinen Benchmark, Vergleich entfällt."
-          fi
-      - name: Benchmark PR
-        run: ./gradlew :tooling:gates:bench -Pout="$RUNNER_TEMP/bench-pr.json"
+          for i in 1 2 3; do
+            if [ -f "$RUNNER_TEMP/base/tooling/gates/build.gradle.kts" ]; then
+              (cd "$RUNNER_TEMP/base" && ./gradlew -q :tooling:gates:bench -Pout="$RUNNER_TEMP/bench-main-$i.json")
+            fi
+            ./gradlew -q :tooling:gates:bench -Pout="$RUNNER_TEMP/bench-pr-$i.json"
+          done
       - name: Laufzeit (höchstens 20 % langsamer als main)
-        run: ./gradlew :tooling:gates:benchCompare -Pbaseline="$RUNNER_TEMP/bench-main.json" -Pcurrent="$RUNNER_TEMP/bench-pr.json"
+        run: |
+          T="$RUNNER_TEMP"
+          ./gradlew :tooling:gates:benchCompare -Pbaseline="$T/bench-main-1.json,$T/bench-main-2.json,$T/bench-main-3.json" \
+            -Pcurrent="$T/bench-pr-1.json,$T/bench-pr-2.json,$T/bench-pr-3.json"
       - name: Validator im PR-Modus
         run: ./gradlew :tooling:validate:run --args=". --base origin/main"

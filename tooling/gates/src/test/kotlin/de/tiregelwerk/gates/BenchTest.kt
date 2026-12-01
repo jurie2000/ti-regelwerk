@@ -46,6 +46,19 @@ class BenchTest {
     }
 
     @Test
+    fun `several runs per side count with their fastest value`() {
+        val main = listOf(json(mapOf("build" to 10.0)), json(mapOf("build" to 14.0)))
+        val pr = listOf(json(mapOf("build" to 13.0)), json(mapOf("build" to 11.5)))
+        assertEquals(mapOf("build" to 10.0), BenchCompare.fastest(main))
+        // 11.5 gegen 10.0 = +15 %: grün, obwohl einzelne Läufe (13.0 gegen 10.0) über 20 % lägen
+        val (code, text) = compare(main.joinToString(","), pr.joinToString(","))
+        assertEquals(0, code, text)
+        // eine fehlende Basisdatei unter mehreren wird übersprungen
+        assertEquals(0, compare("gibt-es-nicht.json," + main[0], pr.joinToString(",")).first)
+        assertEquals(1, compare(main[0].toString(), json(mapOf("build" to 12.5)).toString()).first)
+    }
+
+    @Test
     fun `equal results and missing baseline are green`() {
         val same = json(mapOf("build" to 5.0, "search" to 0.2))
         assertEquals(0, compare(same.toString(), same.toString()).first)
