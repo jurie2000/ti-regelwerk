@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import org.junit.jupiter.api.Assumptions.assumeTrue
@@ -14,6 +15,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** P-007 und R-004: Hook `agent-guard.py` (blockt git push, curl, gh, Pfade außerhalb der Rolle) und die Agent-Dateien. */
@@ -60,6 +62,16 @@ class AgentsTest {
         tool: String,
         input: Map<String, Any?>,
     ) = assertEquals(2, run(profile, tool, input).first, "$profile $tool $input sollte blockiert sein")
+
+    private fun blockedWith(
+        profile: String,
+        input: Map<String, Any?>,
+        message: String,
+    ) {
+        val (code, err) = run(profile, "Bash", input)
+        assertEquals(2, code, "$profile $input sollte blockiert sein")
+        assertTrue(err.startsWith("agent-guard: $message"), "$input: $err")
+    }
 
     private fun bash(cmd: String) = mapOf("command" to cmd)
 
@@ -315,16 +327,171 @@ class AgentsTest {
             assertEquals(e.first, fm["model"].asText(), "$name: Modell")
             assertEquals(e.second, fm["effort"].asText(), "$name: effort")
             assertEquals("Read, Glob, Grep", fm["tools"].asText(), "$name: Werkzeuge")
-            val hook = fm["hooks"]["PreToolUse"][0]
-            assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText())
-            assertEquals(
-                "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" $name",
-                hook["hooks"][0]["command"].asText(),
-            )
+            assertGuardHook(fm, name, name)
         }
     }
 
-    private fun frontmatter(name: String): com.fasterxml.jackson.databind.JsonNode {
+    @Test
+    fun `reviewer darf Tests offline, Suche und lesendes git ausführen`() {
+        listOf(
+            "./gradlew test koverXmlReport --offline",
+            "./gradlew :tooling:sync:test --tests de.tiregelwerk.sync.AgentsTest --offline",
+            "grep -rn KT data",
+            "git diff --no-ext-diff --no-textconv main...HEAD",
+            "git diff --no-ext-diff --no-textconv --stat main...HEAD",
+            "git diff --no-ext-diff --no-textconv --name-status main...HEAD -- tooling",
+            "git log --no-ext-diff --no-textconv -p -S 'muster'",
+            "git log --no-ext-diff --no-textconv --oneline HEAD~3..HEAD",
+            "git show --no-ext-diff --no-textconv HEAD:CLAUDE.md",
+            "git blame --no-ext-diff --no-textconv CLAUDE.md",
+            "git merge-base main HEAD",
+            "git rev-parse HEAD",
+            "git ls-files tooling",
+        ).forEach { allowed("reviewer", "Bash", bash(it)) }
+    }
+
+    @Test
+    fun `reviewer darf kein schreibendes git, kein Netz und keine Verkettung ausführen`() {
+        listOf(
+            "git push",
+            "git commit -m x",
+            "git checkout main",
+            "git status",
+            "git",
+        ).forEach { blockedWith("reviewer", bash(it), "git nur lesend:") }
+        blockedWith("reviewer", bash("git -C /tmp diff"), "git nur lesend:")
+        blockedWith("reviewer", bash("git -c core.pager=x diff"), "git nur lesend:")
+        listOf(
+            "git diff --no-ext-diff --no-textconv --output=x.txt",
+            "git diff --no-ext-diff --no-textconv --output x.txt",
+            "git diff --no-ext-diff --no-textconv -o x.txt",
+            "git diff --no-ext-diff --no-textconv --ext-diff",
+            "git log --no-ext-diff --no-textconv --textconv",
+            "git log --no-ext-diff --no-textconv --exec=x",
+            "git log --no-ext-diff --no-textconv --upload-pack=x",
+            "git diff --no-ext-diff --no-textconv --outp=x.txt",
+        ).forEach { blockedWith("reviewer", bash(it), "git-Option nicht erlaubt:") }
+        listOf("git diff main...HEAD", "git log -p", "git show --no-ext-diff HEAD:CLAUDE.md", "git blame CLAUDE.md")
+            .forEach { blockedWith("reviewer", bash(it), "git ") }
+        blockedWith("reviewer", bash("git diff 'offen"), "Aufruf nicht lesbar")
+        blockedWith("reviewer", bash("git diff | tee x"), "Bash nur als einzelner Aufruf")
+        listOf("curl https://x", "npm audit", "osv-scanner -r data").forEach { blockedWith("reviewer", bash(it), "Erlaubt:") }
+    }
+
+    @Test
+    fun `reviewer kommt per Shell-Expansion nicht an gesperrte git-Optionen`() {
+        listOf(
+            "git diff --no-ext-diff --no-textconv {--output=x.txt,HEAD}",
+            "git log --no-ext-diff --no-textconv {--ext-diff,-p}",
+            "git log --no-ext-diff --no-textconv -- data/*",
+            "git log --no-ext-diff --no-textconv -- 'data/?'",
+            "git log --no-ext-diff --no-textconv !x",
+        ).forEach { blockedWith("reviewer", bash(it), "git: nur einfache Argumente") }
+        listOf(
+            "git diff --no-ext-diff --no-textconv ~/x HEAD",
+            "git log --no-ext-diff --no-textconv =ls",
+            "git log --no-ext-diff --no-textconv ^x",
+            "git log --no-ext-diff --no-textconv --format=x HEAD:~/y",
+        ).forEach { blockedWith("reviewer", bash(it), "git-Argument nicht erlaubt") }
+    }
+
+    @Test
+    fun `reviewer liest per git nichts außerhalb des Lesebereichs`() {
+        listOf(
+            "git diff --no-ext-diff --no-textconv --no-index /etc/hosts /dev/null",
+            "git diff --no-ext-diff --no-textconv -O/etc/hosts",
+            "git blame --no-ext-diff --no-textconv --contents=/etc/hosts CLAUDE.md",
+            "git log --no-ext-diff --no-textconv -L1,2:CLAUDE.md",
+        ).forEach { blockedWith("reviewer", bash(it), "git-Option nicht erlaubt") }
+        listOf(
+            "git show --no-ext-diff --no-textconv HEAD:archive/2020/x.yaml",
+            "git show --no-ext-diff --no-textconv HEAD:.git/config",
+            "git log --no-ext-diff --no-textconv -p -- archive",
+            "git diff --no-ext-diff --no-textconv main...HEAD -- archive/2020/x.yaml",
+            "git ls-files archive",
+            "git ls-files :/archive",
+            "git blame --no-ext-diff --no-textconv ../aussen.txt",
+            "git blame --no-ext-diff --no-textconv /etc/hosts",
+            "git log --no-ext-diff --no-textconv -- data/aussen",
+        ).forEach { blockedWith("reviewer", bash(it), "git-Pfad außerhalb des Lesebereichs") }
+    }
+
+    @Test
+    fun `reviewer startet gradlew nur offline mit Tests und Kover`() {
+        listOf("./gradlew test", "./gradlew check").forEach { blockedWith("reviewer", bash(it), "gradlew nur als") }
+        listOf(
+            "./gradlew -I evil.gradle test --offline",
+            "./gradlew -p /tmp test --offline",
+            "./gradlew --include-build x test --offline",
+            "./gradlew -Dx=y test --offline",
+            "./gradlew dependencyCheckAnalyze --offline",
+            "./gradlew test --tests x* --offline",
+        ).forEach { blockedWith("reviewer", bash(it), "gradlew-Argument nicht erlaubt") }
+    }
+
+    @Test
+    fun `reviewer schreibt keine Datei und liest nicht in git, archive oder der Projektwurzel`() {
+        listOf("data/facts/x.yaml", "CLAUDE.md", "tooling/x.kt", ".claude/agents/x.md").forEach {
+            blocked("reviewer", "Write", file(it))
+            blocked("reviewer", "Edit", file(it))
+        }
+        allowed("reviewer", "Read", file("CLAUDE.md"))
+        allowed("reviewer", "Grep", mapOf("pattern" to "KT", "path" to "data"))
+        allowed("reviewer", "Glob", mapOf("pattern" to "**/*.yaml", "path" to "data"))
+        blocked("reviewer", "Read", file(".git/config"))
+        blocked("reviewer", "Read", file("archive/2020/x.yaml"))
+        listOf(".", root.toString()).forEach {
+            blocked("reviewer", "Grep", mapOf("pattern" to "KT", "path" to it))
+            blocked("reviewer", "Glob", mapOf("pattern" to "**/*.yaml", "path" to it))
+        }
+        blocked("reviewer", "Glob", mapOf("pattern" to "../archive/**", "path" to "data"))
+        blocked("reviewer", "Glob", mapOf("pattern" to "/etc/*", "path" to "data"))
+    }
+
+    @Test
+    fun `bearbeiter bekommt kein git, weil sein Profil git nicht freischaltet`() {
+        listOf("git diff", "git log", "git show HEAD:CLAUDE.md").forEach { blockedWith("bearbeiter", bash(it), "Erlaubt:") }
+    }
+
+    @Test
+    fun `die sechs Fach-Agents haben Skill, nur lesende Werkzeuge und den Hook mit Profil reviewer`() {
+        val agents =
+            mapOf(
+                "security-reviewer" to "appsec-review",
+                "test-coverage-reviewer" to "test-coverage-review",
+                "clean-code-reviewer" to "clean-code-review",
+                "architecture-reviewer" to "architecture-review",
+                "performance-reviewer" to "performance-review",
+                "observability-reviewer" to "observability-review",
+            )
+        for ((name, skill) in agents) {
+            val fm = frontmatter(name)
+            assertEquals(name, fm["name"].asText())
+            assertEquals("Read, Grep, Glob, Bash", fm["tools"].asText(), "$name: Werkzeuge")
+            assertEquals(listOf(skill), fm["skills"].map { it.asText() }, "$name: Skill")
+            assertTrue(claude.resolve("skills/$skill/SKILL.md").exists(), "$name: Skill $skill fehlt")
+            assertGuardHook(fm, "reviewer", name)
+        }
+        assertTrue(claude.resolve("skills/pr-review/SKILL.md").exists(), "Skill pr-review fehlt")
+        assertTrue(claude.resolve("commands/pr-review.md").exists(), "Command /pr-review fehlt")
+        assertFalse(claude.resolve("skills/security-review").exists(), "Projekt-Skill security-review verdeckt den eingebauten Skill")
+    }
+
+    private fun assertGuardHook(
+        fm: JsonNode,
+        profile: String,
+        agent: String,
+    ) {
+        val hook = fm["hooks"]["PreToolUse"][0]
+        assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText(), "$agent: Matcher")
+        assertEquals(
+            "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" $profile",
+            hook["hooks"][0]["command"].asText(),
+            "$agent: Hook",
+        )
+    }
+
+    private fun frontmatter(name: String): JsonNode {
         val text = claude.resolve("agents/$name.md").readText()
         assertTrue(text.startsWith("---\n"), "$name: Frontmatter fehlt")
         return YAMLMapper().readTree(text.removePrefix("---\n").substringBefore("\n---\n"))
@@ -345,12 +512,7 @@ class AgentsTest {
             assertEquals(e.second, fm["tools"].asText(), "$name: Werkzeuge")
             assertEquals(listOf(e.third), fm["skills"].map { it.asText() })
             assertTrue(claude.resolve("skills/${e.third}/SKILL.md").exists())
-            val hook = fm["hooks"]["PreToolUse"][0]
-            assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText())
-            assertEquals(
-                "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" $name",
-                hook["hooks"][0]["command"].asText(),
-            )
+            assertGuardHook(fm, name, name)
         }
         assertEquals("medium", frontmatter("extractor")["effort"].asText())
         assertEquals("high", frontmatter("gegenpruefer")["effort"].asText())

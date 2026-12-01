@@ -36,8 +36,31 @@
 
 - Die Review-Agents und Review-Skills aus dem globalen Setup (`~/.claude`)
   in diesem Repo **nicht** verwenden, auch wenn der globale Workflow sie
-  vorsieht. Diese Regel geht dem globalen Workflow vor.
-- Bis die eigenen Review-Regeln in `rules/` und die Agents in
-  `.claude/agents/` dieses Repos vorliegen, gilt als Prüfung nur:
-  `./gradlew check`, der Validator auf `data/` und die Abnahme durch Justin.
-- Danach gilt ausschließlich der Review- und Abnahme-Ablauf aus `rules/`.
+  vorsieht. Diese Regel geht dem globalen Workflow vor. Gleichnamige Agents
+  im Repo (`.claude/agents/`) haben Vorrang vor den globalen.
+- Ablauf je PR:
+  Gates (`./gradlew check`, Validator, Abdeckung, Benchmark) → eine
+  Review-Runde → Fix aller Befunde → Nachprüfung (`nachpruefer`) →
+  Abnahme (`abnahme`, `rules/abnahme.md`) → Merge durch Justin.
+- Review für Code-PRs: `/pr-review` (Skill `pr-review` mit den Fach-Agents).
+  **Merge-Kriterien:** `rules/review-code.md`. Sie ersetzen die
+  Standard-Entscheidung des Skills; jeder Befund wird behoben oder
+  `widerlegt`, es gibt keine „Empfehlungen als Ticket“.
+- Grenzen der Fach-Agents (Profil `reviewer` in `.claude/hooks/agent-guard.py`).
+  Sie gehen den Agent- und Skill-Texten vor, und die Hauptsitzung gibt sie
+  jedem Fach-Agent im Auftrag mit:
+  - Read, Grep und Glob immer mit Pfad unterhalb der Projektwurzel, nie die
+    Wurzel selbst, nie `.git/` oder `archive/`.
+  - Bash nur als einzelner Befehl ohne `| ; & < > $ ( ) \` und ohne
+    `{ } * ? [ ] !`. Mehrere Suchbegriffe heißt mehrere Aufrufe.
+  - Erlaubt: `grep`, `ls`, `find` mit Pfad; `./gradlew <check|test|kover…>
+    --offline`; `git diff|log|show|blame --no-ext-diff --no-textconv …`,
+    `git merge-base|rev-parse|ls-files` ohne Optionen vor dem Unterbefehl.
+  - Kein `npm`, `npx`, `mvn`, `osv-scanner` und keine Netz-Scans. Was davon
+    fehlt, steht im Report als „nicht geprüft“. Subagents können nicht
+    nachfragen: Wo ein Text „nach Rückfrage“ verlangt, lässt der Agent den
+    Schritt weg und nennt ihn im Report.
+- Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
+- Bis der Skill `review` (R-005) vorliegt, schreibt die Hauptsitzung die
+  Befunde selbst in den PR-Text (Tabelle „Befund · Schwere · Status ·
+  Nachweis“).
