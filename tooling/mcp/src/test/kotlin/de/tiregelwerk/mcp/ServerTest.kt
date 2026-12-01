@@ -25,9 +25,14 @@ class ServerTest {
     fun `server registers the five tools with short descriptions without network`() {
         val tools = buildServer(Tools(none)).tools
         assertEquals(setOf("search", "get", "get_flow", "neighbors", "changes_since"), tools.keys)
-        tools.values.forEach {
-            val d = it.tool.description!!
-            assertTrue(d.count { c -> c == '.' } <= 2, "höchstens 2 Sätze: $d")
+        // Die Beschreibungen gehen bei jedem Aufruf ins Token-Budget des MCP-Clients.
+        tools.forEach { (name, t) ->
+            assertTrue(
+                t.tool.description
+                    .orEmpty()
+                    .length in 1..200,
+                "$name: ${t.tool.description}",
+            )
         }
     }
 

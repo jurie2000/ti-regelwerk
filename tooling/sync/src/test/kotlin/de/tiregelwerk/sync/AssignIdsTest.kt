@@ -111,6 +111,38 @@ class AssignIdsTest {
         assertEquals(file, rd.resolve("fact-ids.yaml").readText())
     }
 
+    /**
+     * Issue #41: Ein zweiter Lauf liefert dieselben Anforderungen mit anderen Kandidaten-IDs, anderer Reihenfolge und
+     * anderer Formulierung, wie es bei einem LLM vorkommt. Die Fakt-IDs aus dem ersten Lauf bleiben erhalten.
+     */
+    @Test
+    fun `zweiter Lauf mit anders nummerierten, sortierten und formulierten Kandidaten behält die Fakt-IDs`() {
+        val first = AssignIds.run(root, "r1").ids
+        val requirementOf = mapOf("K-1" to "A_3", "K-2" to "A_2", "K-3" to "A_1")
+        val statementOf = candidates.toMap().mapValues { it.value.third }
+        facts(
+            first.joinToString("") {
+                "- {id: ${it.id}, source: gemSpec_KT, section: \"${candidates.toMap().getValue(it.candidate).first}\", " +
+                    "statement: \"${statementOf.getValue(it.candidate)}\", revision: 1, " +
+                    "locator: {requirement: ${requirementOf.getValue(it.candidate)}}}\n"
+            },
+        )
+        write(
+            listOf(
+                "X-7" to Triple("1.2", "MUSS gamma tun", "Das Terminal tut gamma."),
+                "X-5" to Triple("1.1", "MUSS alpha tun", "Das Kartenterminal führt alpha aus."),
+                "X-6" to Triple("1.1", "MUSS beta tun", "Das  Terminal   tut beta."),
+            ),
+            requirement = { mapOf("X-7" to "A_3", "X-6" to "A_2", "X-5" to "A_1")[it] },
+        )
+        val second = AssignIds.run(root, "r1").ids.associateBy { it.candidate }
+        assertEquals(
+            mapOf("X-5" to "F-KT-001", "X-6" to "F-KT-002", "X-7" to "F-KT-003"),
+            second.mapValues { it.value.id },
+        )
+        assertEquals(mapOf("X-5" to "abweichend", "X-6" to "gleich", "X-7" to "gleich"), second.mapValues { it.value.change })
+    }
+
     @Test
     fun `bei gleicher Position entscheidet die Kandidaten-ID, ohne Fundstelle im Text steht der Kandidat am Ende`() {
         write(

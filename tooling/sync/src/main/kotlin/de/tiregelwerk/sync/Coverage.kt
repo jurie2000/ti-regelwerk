@@ -84,6 +84,13 @@ object Coverage {
     private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private const val MAX_LISTED = 10
 
+    /** Anforderungen und Abschnittsnummern je Quelle aus `text/<quelle>/requirements.yaml` und `toc.yaml`. */
+    private class Texts(
+        val sourceIds: List<String>,
+        val requirements: Map<String, List<Requirement>>,
+        val sections: Map<String, Set<String>>,
+    )
+
     fun run(
         root: Path,
         runId: String,
@@ -94,8 +101,27 @@ object Coverage {
         val input = RunFiles.yaml.readValue<CoverageInput>(file.toFile())
         val accepted = acceptedRequirements(root, runId)
         val violations = mutableListOf<String>()
+        val texts = loadTexts(dir.resolve("text"), violations)
+        val read = readSections(input.read, texts, violations)
+        val reasons = rejectedReasons(input.rejected, violations)
+        val result =
+            texts.requirements.map { (source, all) -> sourceCoverage(source, all, read[source].orEmpty(), accepted, reasons, violations) }
+        val known =
+            texts.requirements
+                .flatMap { (source, all) ->
+                    all.filter { it.section in read[source].orEmpty() }.map { it.id }
+                }.toSet()
+        reasons.keys.filter { it !in known }.forEach { violations += "rejected: $it ist keine Anforderung eines gelesenen Abschnitts" }
 
-        val text = dir.resolve("text")
+        val out = CoverageResult(result, violations)
+        RunFiles.writeYaml(dir.resolve("coverage-result.yaml"), out)
+        return out
+    }
+
+    private fun loadTexts(
+        text: Path,
+        violations: MutableList<String>,
+    ): Texts {
         val sourceIds =
             if (text.isDirectory()) {
                 text
@@ -116,9 +142,8 @@ object Coverage {
             }
             requirements[id] =
                 RunFiles.yaml
-                    .readTree(
-                        req.toFile(),
-                    ).list("requirements")
+                    .readTree(req.toFile())
+                    .list("requirements")
                     .map { Requirement(it.str("id"), it.str("section"), it.str("title")) }
             sections[id] =
                 RunFiles.yaml
@@ -127,23 +152,37 @@ object Coverage {
                     .map { it.str("number") }
                     .toSet()
         }
+        return Texts(sourceIds, requirements, sections)
+    }
 
+    /** Gelesene Abschnitte je Quelle; feste Reihenfolge, damit Verstöße nicht von der Reihenfolge der LLM-Ausgabe abhängen (Issue #41). */
+    private fun readSections(
+        input: List<ReadSection>,
+        texts: Texts,
+        violations: MutableList<String>,
+    ): Map<String, Set<String>> {
         val read = mutableMapOf<String, MutableSet<String>>()
-        for (r in input.read.distinct()) {
+        for (r in input.distinct().sortedWith(compareBy({ it.source }, { it.section }))) {
             when {
-                r.source !in sourceIds -> violations += "read: unbekannte Quelle ${r.source}"
-                r.source !in requirements -> {}
-                r.section !in sections.getValue(r.source) ->
-                    violations +=
-                        "read: Abschnitt ${r.section} nicht im Inhaltsverzeichnis von ${r.source}"
+                r.source !in texts.sourceIds -> violations += "read: unbekannte Quelle ${r.source}"
+                r.source !in texts.requirements -> {}
+                r.section !in texts.sections.getValue(r.source) ->
+                    violations += "read: Abschnitt ${r.section} nicht im Inhaltsverzeichnis von ${r.source}"
                 else -> read.getOrPut(r.source) { mutableSetOf() } += r.section
             }
         }
+        return read
+    }
 
-        val rejectedById = LinkedHashMap<String, String>()
-        for (r in input.rejected) {
+    /** Grund je verworfener ID; bei doppeltem Verwurf zählt ein vorhandener Grund vor einem leeren, sonst der kleinste. */
+    private fun rejectedReasons(
+        input: List<RejectedInput>,
+        violations: MutableList<String>,
+    ): Map<String, String> {
+        val reasons = LinkedHashMap<String, String>()
+        for (r in input.sortedWith(compareBy({ it.id }, { it.reason.isNullOrBlank() }, { it.reason.orEmpty() }))) {
             if (r.reason.isNullOrBlank()) violations += "rejected: ${r.id} ohne Grund"
-            rejectedById.putIfAbsent(
+            reasons.putIfAbsent(
                 r.id,
                 r.reason
                     .orEmpty()
@@ -151,35 +190,32 @@ object Coverage {
                     .trim(),
             )
         }
-        val known = mutableSetOf<String>()
-        val result =
-            requirements.map { (source, all) ->
-                val readSet = read[source].orEmpty()
-                val inRead = all.filter { it.section in readSet }
-                val ids = inRead.map { it.id }.distinct()
-                known += ids
-                val done = ids.filter { (source to it) in accepted }
-                val rejected = ids.filter { it !in done && it in rejectedById }.map { RejectedRequirement(it, rejectedById.getValue(it)) }
-                val open = ids - done.toSet() - rejected.map { it.id }.toSet()
-                val unread =
-                    all
-                        .filter { it.section !in readSet }
-                        .groupingBy { it.section }
-                        .eachCount()
-                        .map { UnreadSection(it.key, it.value) }
-                if (open.isNotEmpty()) {
-                    violations +=
-                        "Quelle $source: ${open.size} Anforderungen offen (${open.take(
-                            MAX_LISTED,
-                        ).joinToString(", ")}${if (open.size > MAX_LISTED) ", …" else ""})"
-                }
-                SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread)
-            }
-        rejectedById.keys.filter { it !in known }.forEach { violations += "rejected: $it ist keine Anforderung eines gelesenen Abschnitts" }
+        return reasons
+    }
 
-        val out = CoverageResult(result, violations)
-        RunFiles.writeYaml(dir.resolve("coverage-result.yaml"), out)
-        return out
+    private fun sourceCoverage(
+        source: String,
+        all: List<Requirement>,
+        readSet: Set<String>,
+        accepted: Set<Pair<String, String>>,
+        reasons: Map<String, String>,
+        violations: MutableList<String>,
+    ): SourceCoverage {
+        val ids = all.filter { it.section in readSet }.map { it.id }.distinct()
+        val done = ids.filter { (source to it) in accepted }
+        val rejected = ids.filter { it !in done && it in reasons }.map { RejectedRequirement(it, reasons.getValue(it)) }
+        val open = ids - done.toSet() - rejected.map { it.id }.toSet()
+        val unread =
+            all
+                .filter { it.section !in readSet }
+                .groupingBy { it.section }
+                .eachCount()
+                .map { UnreadSection(it.key, it.value) }
+        if (open.isNotEmpty()) {
+            val listed = open.take(MAX_LISTED).joinToString(", ") + if (open.size > MAX_LISTED) ", …" else ""
+            violations += "Quelle $source: ${open.size} Anforderungen offen ($listed)"
+        }
+        return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread)
     }
 
     /** Paare (Quelle, Anforderungs-ID) aus den Fundstellen der Kandidaten; `locate` läuft hier frisch, damit `located.yaml` nie veraltet ist. */

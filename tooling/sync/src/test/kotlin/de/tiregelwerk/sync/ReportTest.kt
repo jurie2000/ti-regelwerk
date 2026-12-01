@@ -113,6 +113,44 @@ class ReportTest {
 
     private fun report() = Report.build(repo, "r1")!!
 
+    /** Kehrt die Liste in [file] um; [key] ist der Listenschlüssel, falls die Datei eine Map ist. */
+    private fun reverse(
+        file: String,
+        key: String? = null,
+    ) {
+        val path = repo.resolve("runs/r1/$file")
+        val tree = RunFiles.yaml.readTree(path.toFile())
+        val list = (if (key == null) tree else tree[key]) as com.fasterxml.jackson.databind.node.ArrayNode
+        val reversed = list.toList().reversed()
+        list.removeAll()
+        list.addAll(reversed)
+        RunFiles.yaml.writeValue(path.toFile(), tree)
+    }
+
+    /** Issue #41: Das LLM liefert Kandidaten und Urteile in wechselnder Reihenfolge; der Bericht bleibt gleich. */
+    @Test
+    fun `Reihenfolge von Kandidaten, Urteilen und Fundstellen ändert den Bericht nicht`() {
+        val before = report()
+        reverse("candidates.yaml")
+        reverse("verified.yaml")
+        reverse("located.yaml", "results")
+        assertEquals(before, report())
+    }
+
+    @Test
+    fun `Kandidaten K-3 und K-03 ergeben in beiden Reihenfolgen denselben Bericht`() {
+        val c = repo.resolve("runs/r1/candidates.yaml")
+        c.writeText(
+            c.readText() + "- {id: K-03, source: gemSpec_Demo, section: \"5.1\", quote: q, statement: Anderes., confidence: hoch}\n",
+        )
+        val v = repo.resolve("runs/r1/verified.yaml")
+        v.writeText(v.readText() + "- {candidate: K-03, verdict: nicht_belegt, reason: nein}\n")
+        val before = report()
+        assertTrue("| K-03 | Anderes. |" in before, before)
+        reverse("candidates.yaml")
+        assertEquals(before, report())
+    }
+
     @Test
     fun `Kopf nennt Modus, Bereich, Lauf, Quellen mit Version und Abrufdatum und die Zahlen`() {
         val r = report()

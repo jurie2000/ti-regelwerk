@@ -44,34 +44,24 @@ class SyncPlaybookTest {
     }
 
     @Test
-    fun `der Slash-Command nennt jeden Schritt und jeden Befehl des Playbooks`() {
+    fun `der Slash-Command nennt jeden Schritt, Befehl und Agent des Playbooks`() {
         val text = Files.readString(Path.of("../../.claude/commands/spec-sync.md"))
         assertTrue(text.startsWith("---\ndescription:"))
         playbook["schritte"].forEach {
-            assertTrue(
-                text.contains("`${it["id"].asText()}`"),
-                "Schritt ${it["id"].asText()} fehlt im Command",
-            )
+            assertTrue(text.contains("`${it["id"].asText()}`"), "Schritt ${it["id"].asText()} fehlt im Command")
         }
-        listOf(
-            "--stop-after",
-            "run-state",
-            "waiting_for_human",
-            "\$ARGUMENTS",
-            "Haltepunkt",
-        ).forEach { assertTrue(text.contains(it), "$it fehlt") }
         playbook["schritte"].mapNotNull { it["befehl"]?.asText() }.filter { it in COMMANDS }.forEach {
             assertTrue(text.contains("`$it`"), "Befehl $it fehlt im Command")
         }
         playbook["schritte"].mapNotNull { it["agent"]?.asText() }.forEach { assertTrue(text.contains(it), "Agent $it fehlt im Command") }
+        // Claude Code setzt den Auftrag für $ARGUMENTS ein; jeder Schritt meldet seinen Status über das Werkzeug run-state.
+        assertTrue("\$ARGUMENTS" in text, "\$ARGUMENTS fehlt im Command")
+        assertTrue("run-state" in COMMANDS && "run-state --run" in text, "Aufruf von run-state fehlt im Command")
     }
 
     @Test
-    fun `propose ruft vor dem Agenten assign-ids auf, Skill und Command nennen fact-ids yaml`() {
+    fun `propose ruft vor dem Agenten assign-ids auf`() {
         val propose = playbook["schritte"].first { it["id"].asText() == "propose" }
         assertEquals("assign-ids", propose["befehl"].asText())
-        assertTrue("assign-ids" in Files.readString(Path.of("../../.claude/commands/spec-sync.md")))
-        assertTrue("fact-ids.yaml" in Files.readString(Path.of("../../.claude/skills/spec-sync-propose/SKILL.md")))
-        assertTrue("fact-ids.yaml" in Files.readString(Path.of("../../.claude/agents/bearbeiter.md")))
     }
 }

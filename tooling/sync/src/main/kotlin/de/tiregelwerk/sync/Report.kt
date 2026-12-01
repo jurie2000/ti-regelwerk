@@ -18,6 +18,9 @@ object Report {
 
     private fun cell(s: String?) = norm(s).replace("|", "\\|")
 
+    /** Das LLM liefert Kandidaten in wechselnder Reihenfolge; der Bericht ordnet sie fest nach ID. */
+    private val CANDIDATE_ORDER = compareBy<JsonNode, String>(NaturalOrder) { it.str("id").orEmpty() }
+
     private fun JsonNode?.str(key: String): String? = this?.get(key)?.takeIf { !it.isNull }?.asText()
 
     private fun JsonNode?.list(key: String): List<JsonNode> =
@@ -64,30 +67,27 @@ object Report {
             verified.str("verdict") ?: located.str("status")?.takeIf { it == "nicht_auffindbar" } ?: "ohne Urteil"
     }
 
-    /** `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). */
-    fun build(
-        root: Path,
-        runId: String,
-        runner: Runner = SystemRunner,
-    ): String? {
-        val dir = RunFiles.runDir(root, runId)
-        if (!Files.exists(dir.resolve("verified.yaml"))) return null
-        val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
-        val sources = listFile(dir.resolve("sources.yaml"), "sources")
-        val candidates = listFile(dir.resolve("candidates.yaml"), "candidates")
-        val verified = listFile(dir.resolve("verified.yaml"), "verified").associateBy { it.str("candidate") }
-        val located = listFile(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") }
-        val (facts, entries) = changes(root, runner)
-        val allFacts = allFacts(root)
-
-        fun version(source: String?) = sources.firstOrNull { it.str("id") == source }.str("newVersion") ?: "?"
-
-        fun statementOf(l: Link) =
-            norm((if (l.verdict == "teilweise") l.verified.str("suggestedStatement") else null) ?: l.candidate.str("statement"))
+    /** Eingaben eines Laufs, einmal geladen; jeder Abschnitt des Berichts liest daraus. */
+    private class Inputs(
+        val runId: String,
+        val dir: Path,
+        val triage: JsonNode,
+        val sources: List<JsonNode>,
+        val candidates: List<JsonNode>,
+        val located: Map<String?, JsonNode>,
+        val facts: List<JsonNode>,
+        val entries: List<Entry>,
+        val allFacts: Map<String, JsonNode>,
+        verified: Map<String?, JsonNode>,
+        idToCandidate: Map<String, String?>?,
+    ) {
         val links = candidates.map { Link(it, verified[it.str("id")], located[it.str("id")]) }
         val accepted = links.filter { it.verdict == "belegt" || it.verdict == "teilweise" }
-        val idToCandidate = factIdMap(dir)
-        val byFact =
+        val questions = links.flatMap { l -> l.verified.list("questions").map { l to it } }
+        val coverage = CoverageReport.part(dir)
+
+        /** Fakt-ID → belegter Kandidat: über `fact-ids.yaml`, sonst über die gleiche Aussage. */
+        val byFact: Map<String, Link?> =
             facts.associate { f ->
                 f.str("id")!! to
                     if (idToCandidate != null) {
@@ -97,8 +97,13 @@ object Report {
                     }
             }
 
+        fun statementOf(l: Link) =
+            norm((if (l.verdict == "teilweise") l.verified.str("suggestedStatement") else null) ?: l.candidate.str("statement"))
+
         fun locator(l: Link): JsonNode? =
             l.verified?.get("locator")?.takeIf { it.isObject } ?: located[l.candidate.str("id")]?.get("locator")?.takeIf { it.isObject }
+
+        private fun version(source: String?) = sources.firstOrNull { it.str("id") == source }.str("newVersion") ?: "?"
 
         fun place(l: Link): String {
             val loc = locator(l)
@@ -113,164 +118,201 @@ object Report {
                 ).joinToString(", ")
             return loc.str("link")?.let { "[${cell(text)}]($it)" } ?: cell(text)
         }
+    }
 
-        val md = StringBuilder()
-        md.append("## Prüfbericht\n\n")
-        md.append("- **Modus:** ${triage.str("mode")} · **Bereich:** ${triage.str("area").orEmpty()} · **Lauf:** $runId\n")
-        md
-            .append("- **Quellen:** ")
-            .append(
-                sources
-                    .joinToString(
-                        "; ",
-                    ) { "${it.str("id")} ${it.str("newVersion") ?: "?"} (abgerufen ${it.str("retrieved") ?: "?"})" }
-                    .ifEmpty { "–" },
-            ).append("\n")
-        val verdicts = links.groupingBy { it.verdict }.eachCount()
-        val allQuestions = links.flatMap { l -> l.verified.list("questions").map { l to it } }
-        val answeredCount = allQuestions.count { isAnswered(it.second) }
-        md.append(
-            "- **Zahlen:** Kandidaten ${candidates.size} · belegt ${verdicts["belegt"] ?: 0} · teilweise ${verdicts["teilweise"] ?: 0} · " +
-                "verworfen ${links.count { it.verdict in REJECTED }} · Gegenfragen ${allQuestions.size} " +
-                "(beantwortet $answeredCount, Entscheidung ${allQuestions.size - answeredCount})\n\n",
+    /** `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). */
+    fun build(
+        root: Path,
+        runId: String,
+        runner: Runner = SystemRunner,
+    ): String? {
+        val dir = RunFiles.runDir(root, runId)
+        if (!Files.exists(dir.resolve("verified.yaml"))) return null
+        val d = load(root, runId, dir, runner)
+        return header(d) + whatToCheck(d) + entriesSection(d) + looseFactsSection(d) + answeredSection(d) + rejectedSection(d) +
+            d.coverage?.markdown.orEmpty() + followUpSection(d.links) + openPointsSection(d)
+    }
+
+    private fun load(
+        root: Path,
+        runId: String,
+        dir: Path,
+        runner: Runner,
+    ): Inputs {
+        val (facts, entries) = changes(root, runner)
+        return Inputs(
+            runId = runId,
+            dir = dir,
+            triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile()),
+            sources = listFile(dir.resolve("sources.yaml"), "sources"),
+            candidates = listFile(dir.resolve("candidates.yaml"), "candidates").sortedWith(CANDIDATE_ORDER),
+            located = listFile(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") },
+            facts = facts,
+            entries = entries,
+            allFacts = allFacts(root),
+            verified = listFile(dir.resolve("verified.yaml"), "verified").associateBy { it.str("candidate") },
+            idToCandidate = factIdMap(dir),
         )
+    }
 
-        // Was prüfen? Reihenfolge nach Gewicht: ohne Beleg, widersprüchlich, teilweise, offene Entscheidungen, Lücken, Vertrauen.
-        val check = mutableListOf<String>()
-        facts.filter { byFact[it.str("id")] == null }.forEach {
-            val id = it.str("id")
-            check +=
-                "**$id** hat keinen Beleg in `verified.yaml` (Aussage passt zu keinem belegten Kandidaten): „${norm(it.str("statement"))}“"
-        }
-        facts.forEach { f ->
-            val l = byFact[f.str("id")] ?: return@forEach
-            if (statementOf(l) != norm(f.str("statement"))) {
-                check +=
-                    "**${f.str("id")}** Aussage weicht vom Kandidaten ${l.candidate.str("id")} ab: " +
-                    "„${norm(f.str("statement"))}“ statt „${statementOf(l)}“"
+    private fun header(d: Inputs): String {
+        val quellen =
+            d.sources
+                .joinToString("; ") { "${it.str("id")} ${it.str("newVersion") ?: "?"} (abgerufen ${it.str("retrieved") ?: "?"})" }
+                .ifEmpty { "–" }
+        val verdicts = d.links.groupingBy { it.verdict }.eachCount()
+        val answeredCount = d.questions.count { isAnswered(it.second) }
+        return "## Prüfbericht\n\n" +
+            "- **Modus:** ${d.triage.str("mode")} · **Bereich:** ${d.triage.str("area").orEmpty()} · **Lauf:** ${d.runId}\n" +
+            "- **Quellen:** $quellen\n" +
+            "- **Zahlen:** Kandidaten ${d.candidates.size} · belegt ${verdicts["belegt"] ?: 0} · " +
+            "teilweise ${verdicts["teilweise"] ?: 0} · " +
+            "verworfen ${d.links.count { it.verdict in REJECTED }} · Gegenfragen ${d.questions.size} " +
+            "(beantwortet $answeredCount, Entscheidung ${d.questions.size - answeredCount})\n\n"
+    }
+
+    /** Was prüfen? Reihenfolge nach Gewicht: ohne Beleg, widersprüchlich, teilweise, offene Entscheidungen, Lücken, Vertrauen. */
+    private fun whatToCheck(d: Inputs): String {
+        val check =
+            factChecks(d) + linkChecks(d) + entryChecks(d) + d.coverage?.checks.orEmpty() + proposalChecks(d.dir) +
+                effectChecks(d.links) + confidenceChecks(d)
+        val body = if (check.isEmpty()) "Nichts Auffälliges.\n\n" else check.joinToString("\n") { "- $it" } + "\n\n"
+        return "### Was prüfen?\n\n$body"
+    }
+
+    private fun factChecks(d: Inputs): List<String> {
+        val withoutProof =
+            d.facts.filter { d.byFact[it.str("id")] == null }.map {
+                "**${it.str("id")}** hat keinen Beleg in `verified.yaml` (Aussage passt zu keinem belegten Kandidaten): " +
+                    "„${norm(it.str("statement"))}“"
+            }
+        val differing =
+            d.facts.mapNotNull { f ->
+                val l = d.byFact[f.str("id")] ?: return@mapNotNull null
+                if (d.statementOf(l) == norm(f.str("statement"))) return@mapNotNull null
+                "**${f.str("id")}** Aussage weicht vom Kandidaten ${l.candidate.str("id")} ab: " +
+                    "„${norm(f.str("statement"))}“ statt „${d.statementOf(l)}“"
+            }
+        return withoutProof + differing
+    }
+
+    private fun linkChecks(d: Inputs): List<String> =
+        d.links.filter { it.verdict == "widersprüchlich" }.map {
+            "**${it.candidate.str("id")}** ist widersprüchlich: ${norm(it.verified.str("reason"))}"
+        } +
+            d.links.filter { it.verdict == "teilweise" }.map {
+                "**${it.candidate.str("id")}** nur teilweise belegt, übernommen als: „${d.statementOf(it)}“"
+            } +
+            d.questions.filter { !isAnswered(it.second) }.map { (l, q) ->
+                val missing = if (q.str("class") == SOURCE_MISSING) "; Quelle fehlt: ${norm(q.str("answer"))}" else ""
+                "Entscheidung zu **${l.candidate.str("id")}**: ${norm(q.str("q"))} (${blocking(q)}$missing)"
+            } +
+            d.accepted.filter { d.locator(it)?.str("link") == null }.map { "**${it.candidate.str("id")}** hat keinen Link zur Fundstelle" }
+
+    private fun entryChecks(d: Inputs): List<String> =
+        d.entries.filter { it.node.str("status") == "bestätigt" }.mapNotNull { e ->
+            val proofs = e.factIds.mapNotNull { d.byFact[it] }
+            if (proofs.isEmpty() || proofs.none { d.locator(it)?.str("requirement") != null }) {
+                "`${e.id}` ist `bestätigt`, aber kein Beleg nennt eine Anforderungs-ID"
+            } else {
+                null
             }
         }
-        links.filter { it.verdict == "widersprüchlich" }.forEach {
-            check += "**${it.candidate.str("id")}** ist widersprüchlich: ${norm(it.verified.str("reason"))}"
-        }
-        links.filter { it.verdict == "teilweise" }.forEach {
-            check += "**${it.candidate.str("id")}** nur teilweise belegt, übernommen als: „${statementOf(it)}“"
-        }
-        allQuestions.filter { !isAnswered(it.second) }.forEach { (l, q) ->
-            val missing = if (q.str("class") == "quelle_fehlt") "; Quelle fehlt: ${norm(q.str("answer"))}" else ""
-            check += "Entscheidung zu **${l.candidate.str("id")}**: ${norm(q.str("q"))} (${blocking(q)}$missing)"
-        }
-        accepted.filter { locator(it)?.str("link") == null }.forEach {
-            check +=
-                "**${it.candidate.str("id")}** hat keinen Link zur Fundstelle"
-        }
-        entries.filter { it.node.str("status") == "bestätigt" }.forEach { e ->
-            val facts4 = e.factIds.mapNotNull { byFact[it] }
-            if (facts4.isEmpty() || facts4.none { locator(it)?.str("requirement") != null }) {
-                check += "`${e.id}` ist `bestätigt`, aber kein Beleg nennt eine Anforderungs-ID"
-            }
-        }
-        val coverage = CoverageReport.part(dir)
-        check += coverage?.checks.orEmpty()
-        check += proposalChecks(dir)
-        check += effectChecks(links)
-        val medium = accepted.filter { confidenceOf(it.candidate, located) == "mittel" }.map { it.candidate.str("id") }
-        if (medium.isNotEmpty()) check += "Vertrauen „mittel“ (${medium.size}): ${medium.joinToString(", ")}"
-        val multi = accepted.filter { located[it.candidate.str("id")].list("warnings").any { w -> w.asText() == MULTI_WARNING } }
-        if (multi.isNotEmpty()) check += "Mögliche Mehrfachaussage bei ${multi.joinToString(", ") { it.candidate.str("id").orEmpty() }}"
-        md.append("### Was prüfen?\n\n")
-        if (check.isEmpty()) md.append("Nichts Auffälliges.\n\n") else md.append(check.joinToString("\n") { "- $it" }).append("\n\n")
 
-        // Je Eintrag ein Block
-        md.append("### Einträge\n\n")
-        val used = mutableSetOf<String>()
-        for (e in entries) {
-            val label = if (e.added) "neu" else e.node.get("lastChange").str("type") ?: "geändert"
-            val rows = mutableListOf<String>()
-            val notes = mutableListOf<String>()
-            for (fid in e.factIds) {
-                used += fid
-                val l = byFact[fid]
-                val fact = allFacts[fid]
-                val statement = cell(fact.str("statement") ?: "(Fakt nicht gefunden)")
-                rows +=
-                    if (l != null) {
-                        "| $fid | $statement | ${place(l)} | „${cell(l.candidate.str("quote"))}“ | ${l.verdict} |"
-                    } else {
-                        "| $fid | $statement | – | – | Bestand, nicht in diesem Lauf geprüft |"
-                    }
+    private fun confidenceChecks(d: Inputs): List<String> {
+        val medium = d.accepted.filter { confidenceOf(it.candidate, d.located) == "mittel" }.map { it.candidate.str("id") }
+        val multi = d.accepted.filter { d.located[it.candidate.str("id")].list("warnings").any { w -> w.asText() == MULTI_WARNING } }
+        return listOfNotNull(
+            medium.takeIf { it.isNotEmpty() }?.let { "Vertrauen „mittel“ (${it.size}): ${it.joinToString(", ")}" },
+            multi.takeIf { it.isNotEmpty() }?.let { m ->
+                "Mögliche Mehrfachaussage bei ${m.joinToString(", ") { it.candidate.str("id").orEmpty() }}"
+            },
+        )
+    }
+
+    /** Je geändertem Eintrag ein Block mit seinen Fakten, Gegenprüfungen und Fragen. */
+    private fun entriesSection(d: Inputs): String {
+        if (d.entries.isEmpty()) return "### Einträge\n\nKeine geänderten Modell-Einträge.\n\n"
+        return "### Einträge\n\n" + d.entries.joinToString("") { entryBlock(d, it) }
+    }
+
+    private fun entryBlock(
+        d: Inputs,
+        e: Entry,
+    ): String {
+        val label = if (e.added) "neu" else e.node.get("lastChange").str("type") ?: "geändert"
+        val rows =
+            e.factIds.map { fid ->
+                val l = d.byFact[fid]
+                val statement = cell(d.allFacts[fid].str("statement") ?: "(Fakt nicht gefunden)")
                 if (l != null) {
-                    l.verified.list("counterChecks").forEach {
-                        notes +=
-                            "Gegenprüfung: ${it.str("where")} ${it.str("effect")} (${norm(it.str("finding"))})"
-                    }
-                    l.verified.list("questions").forEach {
-                        notes +=
-                            if (isAnswered(it)) {
-                                "Beantwortet: ${norm(it.str("q"))} → ${norm(it.str("answer"))}"
-                            } else {
-                                "Entscheidung: ${norm(it.str("q"))} (${blocking(it)})"
-                            }
-                    }
+                    "| $fid | $statement | ${d.place(l)} | „${cell(l.candidate.str("quote"))}“ | ${l.verdict} |"
+                } else {
+                    "| $fid | $statement | – | – | Bestand, nicht in diesem Lauf geprüft |"
                 }
             }
-            val block =
-                listOf("**`${e.id}` · ${e.node.str("name") ?: e.id}** ($label)", norm(e.node.str("summary")), "") +
-                    listOf("| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |", "|---|---|---|---|---|") + rows + listOf("") +
-                    notes.distinct() + listOf("- [ ] geprüft")
-            md.append(block.joinToString("\n") { "> $it".trimEnd() }).append("\n\n")
-        }
-        if (entries.isEmpty()) md.append("Keine geänderten Modell-Einträge.\n\n")
-
-        // Fakten ohne geänderten Eintrag
-        val loose = facts.filter { it.str("id") !in used }
-        if (loose.isNotEmpty()) {
-            md.append("### Fakten ohne geänderten Eintrag\n\n| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |\n|---|---|---|---|---|\n")
-            loose.forEach {
-                val l = byFact[it.str("id")]
-                md.append(
-                    "| ${it.str("id")} | ${cell(it.str("statement"))} | ${l?.let(::place) ?: "–"} | ${l?.let { x ->
-                        "„${cell(x.candidate.str("quote"))}“"
-                    } ?: "–"} | ${l?.verdict ?: "ohne Beleg"} |\n",
-                )
-            }
-            md.append("\n")
-        }
-
-        // Vom Agent beantwortet
-        val answered = allQuestions.filter { isAnswered(it.second) }
-        if (answered.isNotEmpty()) {
-            md.append("### Vom Agent beantwortet\n\n")
-            answered.forEach { (l, q) -> md.append("- **${l.candidate.str("id")}**: ${norm(q.str("q"))} → ${norm(q.str("answer"))}\n") }
-            md.append("\n")
-        }
-
-        // Verworfen
-        md.append("### Verworfen\n\n")
-        val rejected = links.filter { it.verdict in REJECTED || it.verdict == "ohne Urteil" }
-        if (rejected.isEmpty()) {
-            md.append("Nichts verworfen.\n\n")
-        } else {
-            md.append("| Kandidat | Aussage | Urteil | Grund |\n|---|---|---|---|\n")
-            rejected.forEach {
-                val reason = it.verified.str("reason") ?: located[it.candidate.str("id")].str("reason") ?: "kein Urteil in verified.yaml"
-                md.append("| ${it.candidate.str("id")} | ${cell(it.candidate.str("statement"))} | ${it.verdict} | ${cell(reason)} |\n")
-            }
-            md.append("\n")
-        }
-
-        coverage?.let { md.append(it.markdown) }
-        md.append(followUpSection(links))
-
-        // Offene Punkte
-        md.append("### Offene Punkte\n\n")
-        val open = sources.filter { it.str("status") == "unklar" }.map { "Quelle ${it.str("id")} übersprungen: ${norm(it.str("note"))}" }
-        md
-            .append(
-                (open + "Fachliche Fragen und neue Dokumente stehen im Text oben (`proposal.md`).").joinToString("\n") { "- $it" },
-            ).append("\n")
-        return md.toString()
+        val notes = e.factIds.mapNotNull { d.byFact[it] }.flatMap { entryNotes(it) }
+        val block =
+            listOf("**`${e.id}` · ${e.node.str("name") ?: e.id}** ($label)", norm(e.node.str("summary")), "") +
+                listOf("| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |", "|---|---|---|---|---|") + rows + listOf("") +
+                notes.distinct() + listOf("- [ ] geprüft")
+        return block.joinToString("\n") { "> $it".trimEnd() } + "\n\n"
     }
+
+    private fun entryNotes(l: Link): List<String> =
+        l.verified.list("counterChecks").map {
+            "Gegenprüfung: ${it.str("where")} ${it.str("effect")} (${norm(it.str("finding"))})"
+        } +
+            l.verified.list("questions").map {
+                if (isAnswered(it)) {
+                    "Beantwortet: ${norm(it.str("q"))} → ${norm(it.str("answer"))}"
+                } else {
+                    "Entscheidung: ${norm(it.str("q"))} (${blocking(it)})"
+                }
+            }
+
+    private fun looseFactsSection(d: Inputs): String {
+        val used = d.entries.flatMap { it.factIds }.toSet()
+        val loose = d.facts.filter { it.str("id") !in used }
+        if (loose.isEmpty()) return ""
+        val rows =
+            loose.joinToString("") {
+                val l = d.byFact[it.str("id")]
+                val quote = l?.let { x -> "„${cell(x.candidate.str("quote"))}“" } ?: "–"
+                "| ${it.str("id")} | ${cell(it.str("statement"))} | ${l?.let(d::place) ?: "–"} | $quote | ${l?.verdict ?: "ohne Beleg"} |\n"
+            }
+        return "### Fakten ohne geänderten Eintrag\n\n| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |\n|---|---|---|---|---|\n$rows\n"
+    }
+
+    private fun answeredSection(d: Inputs): String {
+        val answered = d.questions.filter { isAnswered(it.second) }
+        if (answered.isEmpty()) return ""
+        return "### Vom Agent beantwortet\n\n" +
+            answered.joinToString("") { (l, q) -> "- **${l.candidate.str("id")}**: ${norm(q.str("q"))} → ${norm(q.str("answer"))}\n" } +
+            "\n"
+    }
+
+    private fun rejectedSection(d: Inputs): String {
+        val rejected = d.links.filter { it.verdict in REJECTED || it.verdict == "ohne Urteil" }
+        if (rejected.isEmpty()) return "### Verworfen\n\nNichts verworfen.\n\n"
+        val rows =
+            rejected.joinToString("") {
+                val reason = it.verified.str("reason") ?: d.located[it.candidate.str("id")].str("reason") ?: "kein Urteil in verified.yaml"
+                "| ${it.candidate.str("id")} | ${cell(it.candidate.str("statement"))} | ${it.verdict} | ${cell(reason)} |\n"
+            }
+        return "### Verworfen\n\n| Kandidat | Aussage | Urteil | Grund |\n|---|---|---|---|\n$rows\n"
+    }
+
+    private fun openPointsSection(d: Inputs): String {
+        val open = d.sources.filter { it.str("status") == "unklar" }.map { "Quelle ${it.str("id")} übersprungen: ${norm(it.str("note"))}" }
+        return "### Offene Punkte\n\n" +
+            (open + "Fachliche Fragen und neue Dokumente stehen im Text oben (`proposal.md`).").joinToString("\n") { "- $it" } + "\n"
+    }
+
+    /** Klassen von Gegenfragen und das Feld für Folgeläufe in `verified.yaml`, die der Bericht auswertet (Skill `verify`). */
+    const val ANSWERED = "beantwortet"
+    const val SOURCE_MISSING = "quelle_fehlt"
+    const val FOLLOW_UP = "followUp"
 
     /** Feste Überschriften von `proposal.md` (Skill `propose`), in dieser Reihenfolge. */
     val PROPOSAL_HEADINGS =
@@ -311,7 +353,7 @@ object Report {
 
     /** `followUp` aus `verified.yaml`: Kandidat, Quelle, Abschnitt, Aussage; ohne Eintrag kein Abschnitt. */
     private fun followUpSection(links: List<Link>): String {
-        val rows = links.flatMap { l -> l.verified.list("followUp").map { l to it } }
+        val rows = links.flatMap { l -> l.verified.list(FOLLOW_UP).map { l to it } }
         if (rows.isEmpty()) return ""
         return "### Folgelauf\n\n" +
             rows.joinToString("\n", postfix = "\n\n") { (l, f) ->
@@ -323,7 +365,7 @@ object Report {
 
     /** Fakt-ID → Kandidat aus `fact-ids.yaml` (P-013); `null`, wenn die Datei fehlt (dann gilt der Vergleich über die Aussage). */
     private fun factIdMap(dir: Path): Map<String, String?>? {
-        val file = dir.resolve("fact-ids.yaml")
+        val file = dir.resolve(AssignIds.OUTPUT)
         if (!Files.exists(file)) return null
         return listFile(file, "ids").associate { it.str("id")!! to it.str("candidate") }
     }
@@ -337,7 +379,7 @@ object Report {
         located: Map<String?, JsonNode>,
     ) = located[candidate.str("id")].str("confidence") ?: candidate.str("confidence")
 
-    private fun isAnswered(q: JsonNode) = q.str("class") == "beantwortet" && !q.str("answer").isNullOrBlank()
+    private fun isAnswered(q: JsonNode) = q.str("class") == ANSWERED && !q.str("answer").isNullOrBlank()
 
     private fun blocking(q: JsonNode) = if (q.str("blocking") in setOf("ja", "true")) "blockierend" else "nicht blockierend"
 

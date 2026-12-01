@@ -30,6 +30,8 @@ data class FactIds(
  * mit gleicher Anforderungs-ID und gleichem Abschnitt behalten ihre ID; neue IDs beginnen hinter der höchsten vorhandenen Nummer.
  */
 object AssignIds {
+    /** Ausgabedatei im Lauf; Report, Skill `propose` und Agent `bearbeiter` lesen sie. */
+    const val OUTPUT = "fact-ids.yaml"
     private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private val PREFIX = Regex("[A-Z0-9]{2,8}")
@@ -72,7 +74,7 @@ object AssignIds {
     ): FactIds {
         val dir = RunFiles.runDir(root, runId)
         val result = compute(root, dir)
-        RunFiles.writeYaml(dir.resolve("fact-ids.yaml"), result)
+        RunFiles.writeYaml(dir.resolve(OUTPUT), result)
         return result
     }
 
