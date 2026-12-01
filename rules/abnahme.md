@@ -11,7 +11,9 @@ prüft nur diese Liste.
    `data/` inklusive PR-Modus, bei Daten der Datenlint.
 2. Jeder Befund in `review/<pr-nr>.yaml` ist `behoben` mit Nachweis (Commit
    oder Datei) oder `widerlegt` mit einem Beleg, der eine Regel, einen Test
-   oder eine Messung nennt.
+   oder eine Messung nennt. Seit dem Review-Commit haben sich in der Datei
+   nur `status` und `nachweis` geändert; kein Befund ist hinzugekommen oder
+   entfallen.
 3. Kein Befund ist nur formal behoben, z. B. Test gelöscht statt repariert,
    Prüfung abgeschaltet, Regel umgangen.
 4. Der PR enthält genau eine Art: `spec`, `korrektur`, `neu`, `archiv`,
