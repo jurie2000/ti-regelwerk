@@ -10,33 +10,12 @@ eine statische API je Version.
 
 ```mermaid
 flowchart LR
-    subgraph Q[Quellen]
-        S1[gematik-Dokument<br/>mit Version, Abrufdatum, Hash]
-    end
-    subgraph F[Fakten]
-        F1[eine Aussage je Fakt<br/>eigene Worte, Fundstelle]
-    end
-    subgraph M[Modell der TI]
-        K[Komponenten]
-        V[Verbindungen]
-        A[Abläufe mit Schritten]
-        R[Regeln]
-    end
-    subgraph O[Ausgabe je Version]
-        DB[(ti.sqlite)]
-        API[JSON-API<br/>index.json, api/…]
-        CH[changes.json]
-        LL[llms.txt]
-    end
-    subgraph N[Nutzer]
-        MCP[MCP-Server<br/>für KI-Agenten]
-        VIS[andere Projekte<br/>z. B. TI Visualizer]
-    end
-    S1 -- source --> F1
-    F1 -- basedOn --> K & V & A & R
-    K & V & A & R --> DB & API & CH & LL
-    DB --> MCP
-    API --> VIS
+    Q["<b>Quelle</b><br/>gematik-Dokument<br/>Version, Hash"]
+    F["<b>Fakt</b><br/>eine Aussage<br/>mit Fundstelle"]
+    M["<b>Modell der TI</b><br/>Komponenten, Verbindungen<br/>Abläufe, Regeln"]
+    O["<b>Ausgabe je Version</b><br/>ti.sqlite, JSON-API<br/>changes.json, llms.txt"]
+    N["<b>Nutzer</b><br/>MCP-Server für Agents<br/>andere Projekte"]
+    Q -- source --> F -- basedOn --> M -- Build --> O --> N
 ```
 
 | Eintragsart | Inhalt | Beispiel-ID (aus `rules/referenz/`) |
@@ -135,59 +114,18 @@ mergt. Ein Lauf hat genau einen Modus: `neu` (Bereich aufnehmen), `spec`
 
 ```mermaid
 flowchart LR
-    AU([Auftrag]) --> T
+    A(["Auftrag<br/>/spec-sync"])
+    P1["<b>1 · Quellen finden</b><br/>triage<br/>discover<br/>scope<br/>sources-check<br/>sections"]
+    P2["<b>2 · Fakten gewinnen</b><br/>extract<br/>coverage<br/>locate<br/>verify"]
+    P3["<b>3 · Vorschlag</b><br/>assign-ids<br/>propose<br/>validate<br/>pr"]
+    P4["<b>4 · Review</b><br/>Gates<br/>Review<br/>Fix<br/>Nachprüfung<br/>Abnahme"]
+    P5(["<b>5 · Merge</b><br/>Mensch"])
+    P6["<b>6 · Veröffentlichung</b><br/>GitHub Pages"]
+    A --> P1 --> P2 --> P3 --> P4 --> P5 --> P6
 
-    subgraph P1[1 · Quellen finden]
-        direction TB
-        T[triage<br/>Modus, Bereich] --> D[discover<br/>Katalog gematik]
-        D --> SC[scope<br/>betroffene IDs]
-        SC --> C[sources-check<br/>Abruf, Version, Hash]
-        C --> X[sections<br/>Abschnitte, Anforderungen]
-    end
-
-    subgraph P2[2 · Fakten gewinnen]
-        direction TB
-        E[extract<br/>Fakt-Kandidaten] --> CV[coverage<br/>alle Anforderungen erfasst]
-        CV --> L[locate<br/>Zitat, Fundstelle, Link]
-        L --> VE[verify<br/>Gegenprüfung]
-    end
-
-    subgraph P3[3 · Vorschlag]
-        direction TB
-        I[assign-ids<br/>stabile Fakt-IDs] --> PR0[propose<br/>Entwurf in data/]
-        PR0 --> VA[validate<br/>Tests, Validator]
-        VA --> PR[pr<br/>PR mit Prüfbericht]
-    end
-
-    subgraph P4[4 · Review]
-        direction TB
-        G[Gates] --> RV[Review<br/>eine Runde]
-        RV --> FX[Fix<br/>alle Befunde]
-        FX --> NP[Nachprüfung]
-        NP --> AB[Abnahme<br/>Checkliste]
-    end
-
-    subgraph P5[5 · Veröffentlichung]
-        direction TB
-        J([Merge<br/>Mensch]) --> PUB[publish<br/>GitHub Pages]
-        PUB --> U([MCP-Server<br/>Projekte])
-    end
-
-    X --> E
-    VE --> I
-    PR --> G
-    AB --> J
-
-    classDef tool fill:#E1F5EE,stroke:#0F6E56,color:#085041
-    classDef agent fill:#EEEDFE,stroke:#534AB7,color:#3C3489
     classDef human fill:#FAECE7,stroke:#993C1D,color:#712B13
-    class D,SC,C,X,CV,L,I,VA,PR,G,PUB tool
-    class T,E,VE,PR0,RV,FX,NP,AB agent
-    class AU,J,U human
+    class A,P5 human
 ```
-
-Grün = Kotlin-Werkzeug (`tooling/sync`), lila = KI-Agent, orange = Mensch
-bzw. Nutzer.
 
 | Phase | Schritt | Ausgeführt von |
 |---|---|---|
@@ -200,6 +138,7 @@ bzw. Nutzer.
 | | `propose` | Agent `bearbeiter` |
 | Review | Gates | `./gradlew check`, Validator |
 | | Review, Fix, Nachprüfung, Abnahme | Skill `review-ablauf` mit Agents `pruefer`, `bearbeiter`, `nachpruefer`, `abnahme` |
+| Merge | | Mensch |
 | Veröffentlichung | `publish` | GitHub Actions (`publish.yml`) |
 
 Zwischenstände eines Laufs liegen in `runs/<lauf-id>/`, der Status jedes
