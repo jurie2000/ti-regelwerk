@@ -26,9 +26,9 @@ class NaturalOrderTest {
     fun `Reihenfolge hängt nicht von der Eingabe ab, auch bei Ziffer gegen Buchstabe und Nicht-ASCII-Ziffer`() {
         val ids = listOf("\u0663", "10", "A")
         val expected = sorted(ids)
-        listOf(ids.reversed(), listOf(ids[1], ids[2], ids[0]), listOf(ids[2], ids[0], ids[1])).forEach {
-            assertEquals(expected, sorted(it), "Eingabe $it")
-        }
+        val permutations = ids.flatMap { a -> (ids - a).flatMap { b -> (ids - a - b).map { c -> listOf(a, b, c) } } }
+        assertEquals(6, permutations.toSet().size)
+        permutations.forEach { assertEquals(expected, sorted(it), "Eingabe $it") }
         assertTrue(NaturalOrder.compare("1", "A") < 0, "Ziffer vor Buchstabe wie im Zeichensatz")
     }
 
