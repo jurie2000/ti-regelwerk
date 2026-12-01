@@ -14,7 +14,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -25,6 +25,21 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests und Lint
-        run: ./gradlew check
+        run: ./gradlew check koverXmlReport
+      # Gates für Code (docs/002-review.md, 3.1). Rot = zurück an den Umsetzer.
+      - name: Abdeckung geänderter Code (mindestens 80 %)
+        run: ./gradlew :tooling:gates:coverage -Pbase=origin/main
+      - name: Benchmark main
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" origin/main
+          if [ -f "$RUNNER_TEMP/base/tooling/gates/build.gradle.kts" ]; then
+            (cd "$RUNNER_TEMP/base" && ./gradlew :tooling:gates:bench -Pout="$RUNNER_TEMP/bench-main.json")
+          else
+            echo "main hat noch keinen Benchmark, Vergleich entfällt."
+          fi
+      - name: Benchmark PR
+        run: ./gradlew :tooling:gates:bench -Pout="$RUNNER_TEMP/bench-pr.json"
+      - name: Laufzeit (höchstens 20 % langsamer als main)
+        run: ./gradlew :tooling:gates:benchCompare -Pbaseline="$RUNNER_TEMP/bench-main.json" -Pcurrent="$RUNNER_TEMP/bench-pr.json"
       - name: Validator im PR-Modus
         run: ./gradlew :tooling:validate:run --args=". --base origin/main"
