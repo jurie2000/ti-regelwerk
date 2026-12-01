@@ -51,6 +51,12 @@ class DiscoverTest {
             <a href="/docs/gemSpec/dummy_releases/">dummy_releases</a>
             <a href="/prereleases/Draft_X/">Vorab</a>
             <a href="https://evil.example/docs/gemSpec/gemSpec_Fremd/">gemSpec_Fremd</a>
+            <a href="mailto:kontakt@example.org">Kontakt</a>
+            <a href="javascript:void(0)">Skript</a>
+            <a href="/docs/gemSpec/ung ültig/">Kaputt</a>
+            <a href="javascript://localhost/docs/gemSpec/gemSpec_Js/">gemSpec_Js</a>
+            <a href="//evil.example/docs/gemSpec/gemSpec_ProtRel/">gemSpec_ProtRel</a>
+            <a href="http://localhost@evil.example/docs/gemSpec/gemSpec_UserInfo/">gemSpec_UserInfo</a>
             </body></html>""",
         )
         serve("/docs/gemProdT/", """<html><body><a href="/docs/gemProdT/gemProdT_Kon_PTV7/">gemProdT_Kon_PTV7</a></body></html>""")
@@ -60,6 +66,7 @@ class DiscoverTest {
             <a href="/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.9.0/">3.9.0</a>
             <a href="/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/">3.17.1</a>
             <a href="/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.10.0/">3.10.0</a>
+            <a href="/docs/gem Spec/gemSpec_KT/gemSpec_KT_V9.9.9/">kaputt</a>
             </body></html>""",
         )
         serve(
@@ -90,7 +97,17 @@ class DiscoverTest {
     @Test
     fun `Navigation, Seitenleiste, Fremdhosts und Nicht-Dokumente fehlen im Katalog`() {
         val urls = discoverer().discover(pages(), emptyList()).map { it.url }
-        assertTrue(urls.none { it.contains("NurNav") || it.contains("Seitenleiste") || it.contains("evil") || it.contains("dummy") })
+        assertTrue(
+            urls.none {
+                it.contains("NurNav") ||
+                    it.contains("Seitenleiste") ||
+                    it.contains("evil") ||
+                    it.contains("dummy") ||
+                    it.contains("gemSpec_Js") ||
+                    it.contains("ProtRel") ||
+                    it.contains("UserInfo")
+            },
+        )
         assertTrue(urls.all { it.startsWith(base) })
     }
 
@@ -116,6 +133,26 @@ class DiscoverTest {
         val catalog = discoverer().discover(pages(), listOf("gemSpec_KT"))
         assertEquals(3, catalog.size)
         assertNull(catalog.first { it.title == "gemSpec_KT" }.version)
+    }
+
+    @Test
+    fun `ungültige Links werden übersprungen und in skippedLinks gemeldet, opake Links nicht`() {
+        val d = discoverer()
+        d.discover(pages(), listOf("gemSpec_KT"))
+        assertEquals(
+            listOf(
+                "/docs/gemSpec/ung ültig/ auf $base/docs/gemSpec/",
+                "/docs/gem Spec/gemSpec_KT/gemSpec_KT_V9.9.9/ auf $base/docs/gemSpec/gemSpec_KT/",
+            ),
+            d.skippedLinks,
+        )
+    }
+
+    @Test
+    fun `fetch lehnt die Start-URL auf nicht erlaubtem Host ohne Abruf ab`() {
+        val fetcher = Fetcher(setOf("localhost"), setOf("http"), Duration.ofSeconds(5))
+        assertThrows<IllegalArgumentException> { fetcher.fetch(java.net.URI.create("http://127.0.0.1:${server.address.port}/docs/"), "x") }
+        assertTrue(requested.isEmpty())
     }
 
     @Test

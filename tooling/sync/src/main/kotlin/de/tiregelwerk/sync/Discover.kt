@@ -32,10 +32,16 @@ data class CatalogEntry(
 class Discoverer(
     private val fetcher: Fetcher = Fetcher(),
 ) {
+    private val _skippedLinks = mutableListOf<String>()
+
+    /** Syntaktisch ungültige Links des letzten [discover]-Aufrufs (`<href> auf <Seite>`), damit sie sichtbar bleiben. */
+    val skippedLinks: List<String> get() = _skippedLinks
+
     fun discover(
         entryPages: List<EntryPage>,
         hints: List<String>,
     ): List<CatalogEntry> {
+        _skippedLinks.clear()
         entryPages.forEach { fetcher.requireAllowed(URI.create(it.url), "Einstiegsseite") }
         val found = linkedMapOf<String, CatalogEntry>()
         for (entry in entryPages) {
@@ -55,8 +61,10 @@ class Discoverer(
         LINK
             .findAll(CONTENT_NOISE.replace(page.text(), ""))
             .mapNotNull { m ->
-                val uri = page.finalUri.resolve(m.groupValues[1].trim())
-                val path = DOC_PATH.matchEntire(uri.path) ?: return@mapNotNull null
+                val uri = resolveOrNull(page, m.groupValues[1]) ?: return@mapNotNull null
+                // mailto:, javascript: u. ä. sind opake URIs ohne Pfad
+                val uriPath = uri.path ?: return@mapNotNull null
+                val path = DOC_PATH.matchEntire(uriPath) ?: return@mapNotNull null
                 if (!fetcher.isAllowed(uri)) return@mapNotNull null
                 val title = TAGS.replace(m.groupValues[2], "").trim().ifEmpty { path.groupValues[2] }
                 CatalogEntry(title, uri.withoutQuery(), path.groupValues[1], null, "")
@@ -70,11 +78,23 @@ class Discoverer(
         val best =
             versioned
                 .findAll(page.text())
-                .map { it.groupValues[1] to it.groupValues[2] }
-                .filter { (href, _) -> fetcher.isAllowed(page.finalUri.resolve(href)) }
+                .mapNotNull { m -> resolveOrNull(page, m.groupValues[1])?.let { it to m.groupValues[2] } }
+                .filter { (uri, _) -> fetcher.isAllowed(uri) }
                 .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return doc
-        return doc.copy(url = page.finalUri.resolve(best.first).withoutQuery(), version = best.second)
+        return doc.copy(url = best.first.withoutQuery(), version = best.second)
     }
+
+    /** `null`, wenn [href] syntaktisch ungültig ist (z. B. Leerzeichen); der Link wird in [skippedLinks] vermerkt. */
+    private fun resolveOrNull(
+        page: Page,
+        href: String,
+    ): URI? =
+        try {
+            page.finalUri.resolve(href.trim())
+        } catch (_: IllegalArgumentException) {
+            _skippedLinks += "${href.trim()} auf ${page.finalUri}"
+            null
+        }
 
     private fun URI.withoutQuery() = URI(scheme, authority, path, null, null).toString()
 
