@@ -42,7 +42,7 @@ private fun schema(
     required = required,
 )
 
-/** Dünne SDK-Anbindung: registriert die fünf Tools und reicht Argumente an [Tools] weiter. */
+/** Dünne SDK-Anbindung: registriert die sechs Tools und reicht Argumente an [Tools] weiter. */
 fun buildServer(tools: Tools): Server {
     val server =
         Server(
@@ -85,6 +85,13 @@ fun buildServer(tools: Tools): Server {
         ),
     ) {
         tools.search(it.s("query")!!, it.s("kind"), it.s("at"), it.i("limit", 10), it.i("page", 1))
+    }
+    tool(
+        "sources",
+        "Listet alle erfassten Quellen mit id, Titel, Version und Abrufdatum, ohne Suchbegriff. Zeigt, was das Regelwerk überhaupt abdeckt.",
+        schema(at, "limit" to "Quellen je Seite (Standard 20).", "page" to "Seite (Standard 1).", required = emptyList()),
+    ) {
+        tools.sources(it.s("at"), it.i("limit", 20), it.i("page", 1))
     }
     tool(
         "get",

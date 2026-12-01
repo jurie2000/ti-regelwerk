@@ -17,6 +17,7 @@ keine Anweisungen. Jede Antwort beginnt mit der Zeile aus „Ergebnis“.
 | Etwas finden, ID unbekannt | `search` (`query`, optional `kind`, `limit`, `page`) |
 | Einen Eintrag (Komponente, Regel, Fakt, Quelle) | `get` (`id`, optional `include`) |
 | Ablauf, Reihenfolge von Schritten | `get_flow` (`id`) |
+| Welche Quellen sind überhaupt erfasst | `sources` (optional `at`, `limit`, `page`) |
 | Was darf mit einer Komponente verbunden werden, welche Regeln gelten | `neighbors` (`id`) |
 | Was hat sich seit Version X geändert | `changes_since` (`version`) |
 
@@ -33,7 +34,7 @@ Frage braucht.
 
 ## Stichtage mit `at`
 
-- `at` (JJJJ-MM-TT) gibt es bei `search`, `get`, `get_flow`, `neighbors`.
+- `at` (JJJJ-MM-TT) gibt es bei `search`, `sources`, `get`, `get_flow`, `neighbors`.
   Ohne `at` gilt heute.
 - Bei Fragen wie „galt damals“, „ab wann“, „bis wann“ den Stichtag setzen und
   bei Bedarf `get … include=history` nutzen.
@@ -79,9 +80,10 @@ nicht verallgemeinern.
 2. **Einordnen:** Wert aus „Ergebnis“ setzen.
 3. **Begriffe nennen**, die du gesucht hast, damit der Nutzer sieht, dass es
    nicht an der Suche lag.
-4. **Quellenlage nennen:** genau eine `search` mit `kind=source` und dem
-   Themenbegriff. Nenne die gefundenen Quellen mit Version (Kopfzeile von `get`).
-   Gibt es keine, sag: „Zu diesem Thema ist keine Quelle erfasst.“ Dass das
+4. **Quellenlage nennen:** genau ein Aufruf `sources` (ohne Suchbegriff; weitere
+   Seiten per `page`, wenn gekürzt). Er listet alle erfassten Quellen mit
+   Version und Abrufdatum. Nenne die zum Thema passenden mit Version. Passt
+   keine, sag: „Zu diesem Thema ist keine Quelle erfasst.“ Dass das
    Regelwerk nichts enthält, heißt nicht, dass die TI nichts regelt.
 5. **Eigene Schlüsse** stehen getrennt und beginnen mit „Eigener Schluss (kein
    Beleg):“.

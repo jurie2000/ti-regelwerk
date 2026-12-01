@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
-/** Die fünf Tools als reine Funktionen über eine [Source]; jede Antwort ist kompakter Text (Abschnitt 8). */
+/** Die sechs Tools als reine Funktionen über eine [Source]; jede Antwort ist kompakter Text (Abschnitt 8). */
 class Tools(
     private val src: Source,
     private val today: LocalDate = LocalDate.now(),
@@ -122,6 +122,29 @@ class Tools(
         val rest = hits.size - (page.coerceAtLeast(1) - 1) * n - lines.size
         val more = if (rest > 0) listOf("… $rest weitere, weiter mit page=${page.coerceAtLeast(1) + 1}") else emptyList()
         return finish(lines.ifEmpty { listOf("Keine Treffer.") } + more, at, hint = "kleineres limit wählen")
+    }
+
+    /** Alle erfassten Quellen mit Version und Abrufdatum; mit [at] nur die zum Stichtag bereits abgerufenen. */
+    fun sources(
+        at: String? = null,
+        limit: Int = 20,
+        page: Int = 1,
+    ): String {
+        val d = day(at)
+        val all =
+            ids(d, "SELECT id FROM sources ORDER BY id")
+                .mapNotNull { lookup(it, d) }
+                .filter { (it.row["retrieved"] ?: "") <= d }
+        val n = limit.coerceIn(1, 50)
+        val p = page.coerceAtLeast(1)
+        val lines = all.drop((p - 1) * n).take(n).map { "${it.id} · ${it.name} · v${it.row["version"]} · Stand ${it.row["retrieved"]}" }
+        val rest = all.size - (p - 1) * n - lines.size
+        val more = if (rest > 0) listOf("… $rest weitere, weiter mit page=${p + 1}") else emptyList()
+        return finish(
+            lines.ifEmpty { listOf(if (all.isEmpty()) "Keine Quellen erfasst." else "Seite $p existiert nicht.") } + more,
+            at,
+            hint = "kleineres limit wählen",
+        )
     }
 
     fun get(

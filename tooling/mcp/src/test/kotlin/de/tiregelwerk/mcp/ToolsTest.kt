@@ -177,6 +177,19 @@ class ToolsTest {
     }
 
     @Test
+    fun `sources lists all sources without a query and respects at and paging`() {
+        val (src, t) = tools()
+        assertEquals(
+            "gemSpec_Beispiel · Beispiel-Spezifikation · v1.0.0 · Stand 2026-11-28\n$footer",
+            t.sources(),
+        )
+        assertEquals(0, src.archiveCalls)
+        assertContains(t.sources(at = "2026-11-27"), "Keine Quellen erfasst.")
+        assertContains(t.sources(at = "2026-11-27"), "Stichtag 2026-11-27")
+        assertContains(t.sources(page = 2), "Seite 2 existiert nicht")
+    }
+
+    @Test
     fun `search at hides entries not yet valid`() {
         val t = tools().second
         assertContains(t.search("Terminal", kind = "component", at = "2005-01-01"), "Keine Treffer")
