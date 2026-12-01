@@ -71,6 +71,7 @@ class AgentFilesTest {
         profile: String,
         agent: String,
     ) {
+        assertEquals(profile, hookProfileOf(agent, fm), "$agent: Profil")
         val hook = guardHook(fm)
         assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText(), "$agent: Matcher")
         assertEquals(
