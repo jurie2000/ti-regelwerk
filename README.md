@@ -100,7 +100,9 @@ Oder als `.mcp.json` im Projekt:
 welches Tool nutzt und wie er belegt antwortet. Jede Antwort beginnt mit einer
 Zeile `Ergebnis: …`, die zeigt, ob das Regelwerk die Frage belegt, nur teilweise
 oder gar nicht beantwortet. `ti-luecke-melden` schreibt aus einer unbeantworteten
-Frage einen Issue-Text für dieses Repo. Die Ordner
+Frage einen Issue-Text für dieses öffentliche Repo. Er zeigt Text und `gh`-Befehl und
+führt nichts ohne deine Bestätigung aus. Wer ihn nicht in jedem Projekt will,
+kopiert ihn nur nach `.claude/skills/` des Projekts. Die Ordner
 [`consumer/skills/ti-verstehen`](consumer/skills/ti-verstehen/SKILL.md) und
 [`consumer/skills/ti-luecke-melden`](consumer/skills/ti-luecke-melden/SKILL.md) nach
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
