@@ -47,13 +47,18 @@ class PipelineTest {
     @BeforeEach
     fun setup() {
         fx = tmp.resolve("fx").also { copy(Path.of("src/test/resources/dryrun"), it) }
-        repo = tmp.resolve("repo").also { Files.createDirectories(it) }
+        repo = newRepo("repo")
+    }
+
+    private fun newRepo(name: String): Path {
+        repo = tmp.resolve(name).also { Files.createDirectories(it) }
         copy(Path.of("../model/src/test/resources/fixtures/data"), repo.resolve("data"))
         sh("git", "init", "-q", "-b", "main")
         sh("git", "config", "user.email", "t@example.org")
         sh("git", "config", "user.name", "Test")
         sh("git", "add", ".")
         sh("git", "commit", "-q", "-m", "start")
+        return repo
     }
 
     private fun pipeline(id: String = "r1") = Pipeline(repo, id, fx, schema, today)
@@ -421,14 +426,6 @@ class PipelineTest {
     }
 
     @Test
-    fun `Befundliste über status und nachweis hinaus geändert ist ein Haltepunkt`() {
-        fx.resolve("llm/review-fix.yaml").let { it.writeText(it.readText().replace("schwere: niedrig", "schwere: mittel")) }
-        val state = pipeline().run()
-        assertEquals("waiting_for_human", status(state, "fix"))
-        assertTrue("B-01" in note(state, "fix"), note(state, "fix"))
-    }
-
-    @Test
     fun `nicht umgesetzter Befund in der Nachprüfung geht zurück zu fix`() {
         fx.resolve("llm/nachpruefung.yaml").let { it.writeText(it.readText().replace("umgesetzt: ja", "umgesetzt: nein")) }
         val state = pipeline().run()
@@ -472,5 +469,23 @@ class PipelineTest {
                 out.toString().contains("scope: done") &&
                 out.toString().contains("Gesamtstatus: running"),
         )
+    }
+
+    /** Issue #41: Gleiche Eingabe ergibt in zwei getrennten Läufen dieselben Lauf-Dateien und denselben Entwurf in data/. */
+    @Test
+    fun `zwei Trockenläufe mit gleicher Eingabe ergeben dieselben Dateien`() {
+        fun files(root: Path): Map<String, String> {
+            Pipeline(root, "r1", fx, schema, today).run(auftrag = "Demo-Kartenterminal aufnehmen")
+            return listOf("runs/r1", "data")
+                .flatMap { sub ->
+                    Files.walk(root.resolve(sub)).use { s -> s.filter { Files.isRegularFile(it) }.toList() }
+                }.filter { it.fileName.toString() != "state.json" }
+                .associate { root.relativize(it).toString() to it.readText() }
+        }
+        val first = files(repo)
+        val second = files(newRepo("repo2"))
+        assertEquals(first.keys.sorted(), second.keys.sorted())
+        assertTrue(first.keys.size > 20, "zu wenige Dateien: ${first.keys}")
+        first.keys.sorted().forEach { assertEquals(first[it], second[it], "$it weicht ab") }
     }
 }

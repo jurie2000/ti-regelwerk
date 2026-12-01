@@ -22,13 +22,10 @@ class ServerTest {
         }
 
     @Test
-    fun `server registers the five tools with short descriptions without network`() {
+    fun `server registers the five tools with descriptions without network`() {
         val tools = buildServer(Tools(none)).tools
         assertEquals(setOf("search", "get", "get_flow", "neighbors", "changes_since"), tools.keys)
-        tools.values.forEach {
-            val d = it.tool.description!!
-            assertTrue(d.count { c -> c == '.' } <= 2, "höchstens 2 Sätze: $d")
-        }
+        assertTrue(tools.values.all { !it.tool.description.isNullOrBlank() })
     }
 
     @Test

@@ -129,7 +129,8 @@ object Coverage {
         }
 
         val read = mutableMapOf<String, MutableSet<String>>()
-        for (r in input.read.distinct()) {
+        // Feste Reihenfolge, damit Ergebnis und Verstöße nicht von der Reihenfolge der LLM-Ausgabe abhängen (Issue #41).
+        for (r in input.read.distinct().sortedWith(compareBy({ it.source }, { it.section }))) {
             when {
                 r.source !in sourceIds -> violations += "read: unbekannte Quelle ${r.source}"
                 r.source !in requirements -> {}
@@ -141,7 +142,7 @@ object Coverage {
         }
 
         val rejectedById = LinkedHashMap<String, String>()
-        for (r in input.rejected) {
+        for (r in input.rejected.sortedWith(compareBy({ it.id }, { it.reason.orEmpty() }))) {
             if (r.reason.isNullOrBlank()) violations += "rejected: ${r.id} ohne Grund"
             rejectedById.putIfAbsent(
                 r.id,

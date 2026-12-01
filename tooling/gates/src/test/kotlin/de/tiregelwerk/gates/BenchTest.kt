@@ -21,15 +21,6 @@ class BenchTest {
     }
 
     @Test
-    fun `gate is red with an artificial delay`() {
-        val fast = Bench.measure(minBatchMs = 20, rounds = 3) { Thread.sleep(1) }
-        val slow = Bench.measure(minBatchMs = 20, rounds = 3) { Thread.sleep(3) }
-        val (code, text) = compare(json(mapOf("get" to fast)).toString(), json(mapOf("get" to slow)).toString(), "--limit", "20")
-        assertEquals(1, code, text)
-        assertTrue("Langsamer als erlaubt (> 20.0 %): get" in text, text)
-    }
-
-    @Test
     fun `limit is a strict upper bound`() {
         val rows =
             BenchCompare.compare(

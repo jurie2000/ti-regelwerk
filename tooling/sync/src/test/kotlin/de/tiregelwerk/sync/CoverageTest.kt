@@ -234,6 +234,38 @@ class CoverageTest {
         assertTrue(v.any { it.contains("unbekannte Quelle gemSpec_X") })
     }
 
+    /** Issue #41: Das LLM liefert read und rejected in wechselnder Reihenfolge; Ergebnis und Datei bleiben gleich. */
+    @Test
+    fun `Reihenfolge in coverage yaml ändert Ergebnis und Verstöße nicht`() {
+        val read =
+            listOf(
+                "{source: gemSpec_KT, section: \"2.1\"}",
+                "{source: gemSpec_KT, section: \"9.9\"}",
+                "{source: gemSpec_X, section: \"1\"}",
+            )
+        val rejected = listOf("{id: A_999, reason: x}", "{id: A_3, reason: Tabelle}", "{id: A_3, reason: Liste}", "{id: A_5, reason: y}")
+
+        fun result(order: (List<String>) -> List<String>): Pair<CoverageResult, String> {
+            write(
+                "coverage.yaml",
+                "read:\n" + order(read).joinToString("") { "  - $it\n" } + "rejected:\n" + order(rejected).joinToString("") { "  - $it\n" },
+            )
+            return Coverage.run(root, "r1") to runDir.resolve("coverage-result.yaml").readText()
+        }
+        fixture(read21)
+        val first = result { it }
+        assertEquals(first, result { it.reversed() })
+        assertEquals(
+            "Liste",
+            first.first.sources
+                .single()
+                .rejected
+                .single()
+                .reason,
+            "bei doppeltem Verwurf zählt ein fester Grund",
+        )
+    }
+
     @Test
     fun `Quelle ohne requirements yaml ist ein Verstoß`() {
         fixture(read21)

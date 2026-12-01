@@ -196,4 +196,22 @@ class SiteBuilderTest {
         root.build()
         assertEquals("""{"x":1}""", site.resolve("runs/latest.json").readText())
     }
+
+    /** Issue #41: Gleiche Daten ergeben in zwei getrennten Builds dieselben Dateien, Byte für Byte. */
+    @Test
+    fun `zwei Builds derselben Daten sind bytegleich`() {
+        fun files(root: Path): Map<String, List<Byte>> {
+            root.build()
+            val site = root.resolve("site")
+            return site
+                .walk()
+                .filter { Files.isRegularFile(it) }
+                .associate { it.relativeTo(site).toString() to Files.readAllBytes(it).toList() }
+        }
+        val first = files(repoCopy())
+        val second = files(repoCopy())
+        assertEquals(first.keys.sorted(), second.keys.sorted())
+        assertTrue(first.keys.any { it.endsWith(".sqlite") } && first.keys.any { it.endsWith(".json") })
+        assertEquals(emptyList(), first.keys.filter { first[it] != second[it] }.sorted(), "Dateien weichen ab")
+    }
 }

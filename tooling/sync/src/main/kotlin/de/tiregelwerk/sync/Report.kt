@@ -18,6 +18,27 @@ object Report {
 
     private fun cell(s: String?) = norm(s).replace("|", "\\|")
 
+    private val CHUNK = Regex("\\d+|\\D+")
+
+    /** Natürliche Ordnung: Zahlenteile zählen als Zahl, also 4.2 vor 4.10 und K-2 vor K-10. */
+    internal val NATURAL =
+        Comparator<String> { a, b ->
+            val x = CHUNK.findAll(a).map { it.value }.toList()
+            val y = CHUNK.findAll(b).map { it.value }.toList()
+            x
+                .zip(y)
+                .map { (p, q) ->
+                    if (p[0].isDigit() && q[0].isDigit()) {
+                        compareValuesBy(p, q, { it.trimStart('0').length }, { it.trimStart('0') })
+                    } else {
+                        p.compareTo(q)
+                    }
+                }.firstOrNull { it != 0 } ?: x.size.compareTo(y.size)
+        }
+
+    /** Das LLM liefert Kandidaten in wechselnder Reihenfolge; der Bericht ordnet sie fest nach ID. */
+    private val CANDIDATE_ORDER = compareBy<JsonNode, String>(NATURAL) { it.str("id").orEmpty() }
+
     private fun JsonNode?.str(key: String): String? = this?.get(key)?.takeIf { !it.isNull }?.asText()
 
     private fun JsonNode?.list(key: String): List<JsonNode> =
@@ -74,7 +95,7 @@ object Report {
         if (!Files.exists(dir.resolve("verified.yaml"))) return null
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
         val sources = listFile(dir.resolve("sources.yaml"), "sources")
-        val candidates = listFile(dir.resolve("candidates.yaml"), "candidates")
+        val candidates = listFile(dir.resolve("candidates.yaml"), "candidates").sortedWith(CANDIDATE_ORDER)
         val verified = listFile(dir.resolve("verified.yaml"), "verified").associateBy { it.str("candidate") }
         val located = listFile(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") }
         val (facts, entries) = changes(root, runner)
