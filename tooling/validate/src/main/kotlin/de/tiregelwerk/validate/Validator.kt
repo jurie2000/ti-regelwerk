@@ -1,5 +1,6 @@
 package de.tiregelwerk.validate
 
+import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.JsonNode
 import com.networknt.schema.JsonSchema
 import com.networknt.schema.JsonSchemaFactory
@@ -34,6 +35,17 @@ data class Finding(
     val severity: Severity = Severity.ERROR,
 ) {
     override fun toString() = "$file:$field: $message"
+}
+
+/** Meldung für eine nicht lesbare Datei; mit Zeile und Spalte, wenn der Parser sie kennt, sonst mit dem Fehlertyp. */
+internal fun unreadable(
+    file: String,
+    e: Exception,
+): Finding {
+    val parse = e as? JsonProcessingException
+    val where = parse?.location?.takeIf { it.lineNr > 0 }?.let { "Zeile ${it.lineNr}, Spalte ${it.columnNr}" } ?: "$"
+    val why = (parse?.originalMessage ?: e.message)?.lineSequence()?.firstOrNull { it.isNotBlank() } ?: e.javaClass.simpleName
+    return Finding(file, where, "nicht lesbar: $why")
 }
 
 /** Ein geladener Eintrag samt Dateipfad (relativ zur Repo-Wurzel) und Herkunft. */
@@ -174,7 +186,7 @@ object Validator {
                         if (problems.isEmpty()) Item(name, archived, CatalogLoader.yaml.treeToValue(node, type)) else null
                     }
                 } catch (e: Exception) {
-                    err(name, "$", "nicht lesbar: ${e.message?.lineSequence()?.first()}")
+                    out.add(unreadable(name, e))
                     emptyList()
                 }
             }

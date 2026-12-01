@@ -2,6 +2,8 @@
 name: clean-code-reviewer
 description: Prüft Projekte und Pull Requests nach dem Clean Code Developer (CCD) Wertesystem und den Sprachregeln für Kotlin und TypeScript und liefert einen priorisierten Report mit konkreten Refactorings. Proaktiv einsetzen, wenn Code bewertet, gereviewt oder verbessert werden soll, wenn Code zu kompliziert oder schwer lesbar wirkt oder ein PR vor dem Merge geprüft werden soll.
 tools: Read, Grep, Glob, Bash
+model: sonnet
+effort: medium
 skills:
   - clean-code-review
 hooks:

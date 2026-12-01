@@ -2,6 +2,8 @@
 name: security-reviewer
 description: Prüft Projekte und Pull Requests statisch auf Sicherheitslücken (OWASP Top 10, Spring Boot, Kotlin, React, TypeScript, Gesundheitsdaten) und liefert einen priorisierten Report mit Angriffsszenario und Fix als Code. Proaktiv einsetzen, wenn nach Sicherheit, Schwachstellen, Secrets, Abhängigkeiten, Härtung oder Datenschutz gefragt wird oder ein PR vor dem Merge geprüft werden soll.
 tools: Read, Grep, Glob, Bash
+model: opus
+effort: high
 skills:
   - appsec-review
 hooks:

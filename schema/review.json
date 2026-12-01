@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Befundliste eines PR-Reviews (review/<pr>.yaml, Skill review-ablauf)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pr", "typ", "art", "sichten", "befunde"],
+  "properties": {
+    "pr": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "typ": {
+      "enum": ["code", "daten"]
+    },
+    "art": {
+      "enum": ["spec", "korrektur", "neu", "archiv", "tooling", "regeln"]
+    },
+    "sichten": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sicht", "ergebnis"],
+        "properties": {
+          "sicht": { "$ref": "#/$defs/sicht" },
+          "ergebnis": {
+            "enum": ["geprueft", "nicht-betroffen"]
+          },
+          "grund": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "befunde": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "sicht", "schwere", "ort", "regel", "befund", "fix", "status", "nachweis"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^B-[0-9]{2,3}$"
+          },
+          "sicht": { "$ref": "#/$defs/sicht" },
+          "schwere": {
+            "enum": ["hoch", "mittel", "niedrig"]
+          },
+          "ort": {
+            "type": "string",
+            "minLength": 1
+          },
+          "regel": {
+            "type": "string",
+            "minLength": 1
+          },
+          "befund": {
+            "type": "string",
+            "minLength": 1
+          },
+          "fix": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": ["offen", "behoben", "widerlegt"]
+          },
+          "nachweis": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sicht": {
+      "enum": [
+        "tests",
+        "performance",
+        "clean-code",
+        "sicherheit",
+        "architektur",
+        "observability",
+        "belege",
+        "einheitlichkeit",
+        "vollstaendigkeit",
+        "aenderungsart",
+        "llm"
+      ]
+    }
+  }
+}
