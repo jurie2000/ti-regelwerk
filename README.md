@@ -99,29 +99,6 @@ flowchart LR
     class A,P5 human
 ```
 
-| Phase | Schritt | Ausgeführt von |
-|---|---|---|
-| Quellen finden | `triage` | Skill `spec-sync-triage` |
-| | `discover`, `scope`, `sources-check`, `sections` | Werkzeuge |
-| Fakten gewinnen | `extract` | Agent `extractor` |
-| | `coverage`, `locate` | Werkzeuge |
-| | `verify` | Agent `gegenpruefer` |
-| Vorschlag | `assign-ids`, `validate`, `pr` | Werkzeuge |
-| | `propose` | Agent `bearbeiter` |
-| Review | Gates | `./gradlew check`, Validator |
-| | Review, Fix, Nachprüfung, Abnahme | Skill `review-ablauf` mit Agents `pruefer`, `bearbeiter`, `nachpruefer`, `abnahme` |
-| Merge | | Mensch |
-| Veröffentlichung | `publish` | GitHub Actions (`publish.yml`) |
-
-Zwischenstände eines Laufs liegen in `runs/<lauf-id>/`, der Status jedes
-Schritts in `runs/latest.json`.
-
-```
-/spec-sync Kartenterminal und Konnektor aufnehmen       # hält nach verify an
-/spec-sync gemSpec_KT auf neue Version prüfen --stop-after pr
-/spec-sync --stop-after abnahme                         # alle Quellen, bis zur Abnahme
-```
-
 ### Automatisch auf GitHub
 
 ```mermaid
