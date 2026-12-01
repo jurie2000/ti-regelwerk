@@ -16,7 +16,7 @@ Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Die Hauptsitzung gibt 
 
 - PR-Nummer, PR-Text und die Ergebnisse aller Gates nach dem Fix,
 - `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
-- den Diff der Befundliste seit dem Review-Commit (Schritt 4.1),
+- den Diff der Befundliste gegen den Review-Stand (Schritt 4.1),
 - das Ergebnis des `nachpruefer`,
 - den gesamten Diff des PR (`origin/main...HEAD`).
 

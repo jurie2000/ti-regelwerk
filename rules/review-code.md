@@ -18,7 +18,7 @@ Diese Kriterien ersetzen die Standard-Entscheidung des Skills `pr-review`
    Fix ist ungültig.
 5. **Erst Maschine, dann LLM.** Was `./gradlew check`, der Validator oder ein
    Lint prüft, prüft kein Agent. Die Gates laufen vor dem Review.
-6. Gemergt wird erst nach `abgenommen` (`rules/abnahme.md`) und durch Justin.
+6. Gemergt wird erst nach `abgenommen` (`rules/abnahme.md`) und nach menschlicher Freigabe.
 
 ## Befunde
 

@@ -11,7 +11,7 @@ prüft nur diese Liste.
    `data/` inklusive PR-Modus, bei Daten der Datenlint.
 2. Jeder Befund in `review/<pr-nr>.yaml` ist `behoben` mit Nachweis (Commit
    oder Datei) oder `widerlegt` mit einem Beleg, der eine Regel, einen Test
-   oder eine Messung nennt. Seit dem Review-Commit haben sich in der Datei
+   oder eine Messung nennt. Seit dem Review-Stand (lokale Kopie, nicht committet) haben sich in der Datei
    nur `status` und `nachweis` geändert; kein Befund ist hinzugekommen oder
    entfallen.
 3. Kein Befund ist nur formal behoben, z. B. Test gelöscht statt repariert,
@@ -23,8 +23,8 @@ prüft nur diese Liste.
 6. Daten: Keine neuen Felder, Enum-Werte oder Formeln ohne eigenen PR der
    Art `regeln`.
 7. Nichts außerhalb des Umfangs des PR ist geändert.
-8. Der PR-Text ist vollständig: Art, Tabelle „Befund · Schwere · Status ·
-   Nachweis“, offene Punkte.
+8. Der PR-Text ist vollständig: Art, Anzahl der Befunde je Schwere und
+   Status (keine Einzelbefunde), offene Punkte.
 
 ## Ergebnis
 
@@ -36,4 +36,4 @@ punkte:                     # nur bei abgelehnt
 ```
 
 Bei `abgelehnt` werden nur die genannten Punkte behoben, danach folgt eine
-neue Abnahme. Nach der zweiten Ablehnung entscheidet Justin.
+neue Abnahme. Nach der zweiten Ablehnung entscheidet die menschliche Freigabe.

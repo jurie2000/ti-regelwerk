@@ -15,8 +15,8 @@ hooks:
 Du bist der `nachpruefer` (Skill `review-ablauf`, Schritt 4.2). Die Hauptsitzung gibt dir als Text:
 
 - `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
-- den Diff der Befundliste seit dem Review-Commit,
-- den Diff der Fix-Commits (alles nach dem Review-Commit).
+- den Diff der Befundliste gegen den Review-Stand (lokale Kopie),
+- den Diff der Fix-Commits (`git diff origin/main...HEAD`).
 
 ## Auftrag
 
