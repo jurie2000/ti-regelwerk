@@ -47,10 +47,11 @@ class PipelineTest {
     @BeforeEach
     fun setup() {
         fx = tmp.resolve("fx").also { copy(Path.of("src/test/resources/dryrun"), it) }
-        repo = newRepo("repo")
+        switchToNewRepo("repo")
     }
 
-    private fun newRepo(name: String): Path {
+    /** Legt unter [name] ein frisches Git-Repo mit den Fixture-Daten an und macht es zum aktuellen [repo]. */
+    private fun switchToNewRepo(name: String) {
         repo = tmp.resolve(name).also { Files.createDirectories(it) }
         copy(Path.of("../model/src/test/resources/fixtures/data"), repo.resolve("data"))
         sh("git", "init", "-q", "-b", "main")
@@ -58,7 +59,6 @@ class PipelineTest {
         sh("git", "config", "user.name", "Test")
         sh("git", "add", ".")
         sh("git", "commit", "-q", "-m", "start")
-        return repo
     }
 
     private fun pipeline(id: String = "r1") = Pipeline(repo, id, fx, schema, today)
@@ -483,7 +483,8 @@ class PipelineTest {
                 .associate { root.relativize(it).toString() to it.readText() }
         }
         val first = files(repo)
-        val second = files(newRepo("repo2"))
+        switchToNewRepo("repo2")
+        val second = files(repo)
         assertEquals(first.keys.sorted(), second.keys.sorted())
         assertTrue(first.keys.size > 20, "zu wenige Dateien: ${first.keys}")
         first.keys.sorted().forEach { assertEquals(first[it], second[it], "$it weicht ab") }

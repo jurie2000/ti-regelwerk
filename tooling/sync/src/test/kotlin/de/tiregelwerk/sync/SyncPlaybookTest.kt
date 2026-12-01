@@ -54,6 +54,9 @@ class SyncPlaybookTest {
             assertTrue(text.contains("`$it`"), "Befehl $it fehlt im Command")
         }
         playbook["schritte"].mapNotNull { it["agent"]?.asText() }.forEach { assertTrue(text.contains(it), "Agent $it fehlt im Command") }
+        // Claude Code setzt den Auftrag für $ARGUMENTS ein; jeder Schritt meldet seinen Status über das Werkzeug run-state.
+        assertTrue("\$ARGUMENTS" in text, "\$ARGUMENTS fehlt im Command")
+        assertTrue("run-state" in COMMANDS && "run-state --run" in text, "Aufruf von run-state fehlt im Command")
     }
 
     @Test

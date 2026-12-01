@@ -21,6 +21,24 @@ class BenchTest {
     }
 
     @Test
+    fun `red gate names the measurement and uses the given limit`() {
+        val base = json(mapOf("get" to 10.0)).toString()
+        val pr = json(mapOf("get" to 12.5)).toString()
+        val (code, text) = compare(base, pr, "--limit", "20")
+        assertEquals(1, code, text)
+        assertTrue("Langsamer als erlaubt (> 20.0 %): get" in text, text)
+        assertEquals(0, compare(base, pr, "--limit", "30").first, "höheres Limit macht das Gate grün")
+    }
+
+    @Test
+    fun `measure calls the operation once for calibration and then once per round`() {
+        var calls = 0
+        val ms = Bench.measure(minBatchMs = 0, rounds = 3) { calls++ }
+        assertEquals(4, calls, "1 Kalibrierung + 3 Runden")
+        assertTrue(ms >= 0.0)
+    }
+
+    @Test
     fun `limit is a strict upper bound`() {
         val rows =
             BenchCompare.compare(

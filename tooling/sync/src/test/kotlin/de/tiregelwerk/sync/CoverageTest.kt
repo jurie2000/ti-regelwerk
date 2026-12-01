@@ -267,6 +267,21 @@ class CoverageTest {
     }
 
     @Test
+    fun `doppelter Verwurf ohne und mit Grund meldet den Verstoß und behält den vorhandenen Grund`() {
+        fixture("read:\n  - {source: gemSpec_KT, section: \"2.1\"}\nrejected:\n  - {id: A_3}\n  - {id: A_3, reason: Tabelle}")
+        val r = Coverage.run(root, "r1")
+        assertEquals(listOf("rejected: A_3 ohne Grund"), r.violations)
+        assertEquals(
+            "Tabelle",
+            r.sources
+                .single()
+                .rejected
+                .single()
+                .reason,
+        )
+    }
+
+    @Test
     fun `Quelle ohne requirements yaml ist ein Verstoß`() {
         fixture(read21)
         runDir.resolve("text/gemSpec_KT/requirements.yaml").deleteExisting()

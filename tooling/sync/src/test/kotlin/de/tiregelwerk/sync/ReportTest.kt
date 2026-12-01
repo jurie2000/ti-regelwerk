@@ -127,14 +127,6 @@ class ReportTest {
         RunFiles.yaml.writeValue(path.toFile(), tree)
     }
 
-    @Test
-    fun `Kandidaten-IDs werden natürlich sortiert`() {
-        assertEquals(
-            listOf("K-2", "K-002a", "K-10", "K-10a", "X"),
-            listOf("K-10a", "X", "K-10", "K-002a", "K-2").sortedWith(Report.NATURAL),
-        )
-    }
-
     /** Issue #41: Das LLM liefert Kandidaten und Urteile in wechselnder Reihenfolge; der Bericht bleibt gleich. */
     @Test
     fun `Reihenfolge von Kandidaten, Urteilen und Fundstellen ändert den Bericht nicht`() {
@@ -142,6 +134,20 @@ class ReportTest {
         reverse("candidates.yaml")
         reverse("verified.yaml")
         reverse("located.yaml", "results")
+        assertEquals(before, report())
+    }
+
+    @Test
+    fun `Kandidaten K-3 und K-03 ergeben in beiden Reihenfolgen denselben Bericht`() {
+        val c = repo.resolve("runs/r1/candidates.yaml")
+        c.writeText(
+            c.readText() + "- {id: K-03, source: gemSpec_Demo, section: \"5.1\", quote: q, statement: Anderes., confidence: hoch}\n",
+        )
+        val v = repo.resolve("runs/r1/verified.yaml")
+        v.writeText(v.readText() + "- {candidate: K-03, verdict: nicht_belegt, reason: nein}\n")
+        val before = report()
+        assertTrue("| K-03 | Anderes. |" in before, before)
+        reverse("candidates.yaml")
         assertEquals(before, report())
     }
 
