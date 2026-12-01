@@ -30,7 +30,7 @@
   `rules/vocabulary.yaml`.
 - `rules/review-code.md`: Merge-Kriterien und Checkliste für Code-PRs.
 - `rules/abnahme.md`: feste Checkliste der Abnahme.
-- `rules/` nur in eigenen PRs der Art `regeln` ändern, Freigabe durch Justin.
+- `rules/` nur in eigenen PRs der Art `regeln` ändern, menschliche Freigabe.
 
 ## Abweichung vom globalen Workflow
 
@@ -41,7 +41,7 @@
 - Ablauf je PR (Skill `review-ablauf`, Befundliste `review/<pr>.yaml`):
   Gates (`./gradlew check`, Validator, Abdeckung, Benchmark) → eine
   Review-Runde → Fix aller Befunde → Nachprüfung (`nachpruefer`) →
-  Abnahme (`abnahme`, `rules/abnahme.md`) → Merge durch Justin.
+  Abnahme (`abnahme`, `rules/abnahme.md`) → Merge nach menschlicher Freigabe.
 - Review für Code-PRs: `/pr-review` (Skill `pr-review` mit den Fach-Agents).
   **Merge-Kriterien:** `rules/review-code.md`. Sie ersetzen die
   Standard-Entscheidung des Skills; jeder Befund wird behoben oder

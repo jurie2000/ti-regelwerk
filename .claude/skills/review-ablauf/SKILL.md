@@ -22,7 +22,7 @@ per `run-state` (`.claude/commands/spec-sync.md`).
 - **typ:** `daten`, wenn der PR nur `data/`, `archive/` ändert, sonst `code`.
   Daten und Code gemischt: anhalten und den PR teilen lassen.
 - **art** (genau eine): bei `daten` `spec`, `korrektur`, `neu` oder `archiv`; bei `code` `tooling` oder `regeln`
-  (`regeln` = PR ändert `rules/`, Freigabe durch Justin).
+  (`regeln` = PR ändert `rules/`, menschliche Freigabe).
 - PR-Nummer `<pr>` steht fest (PR ist erstellt).
 
 ## 1. Gates (Maschine)
@@ -59,7 +59,7 @@ sich danach nur `status` und `nachweis`: `behoben` mit Commit oder Datei, `wider
 ## 4. Nachprüfung
 
 1. `diff <review-stand> review/<pr>.yaml` darf je Befund nur `status` und
-   `nachweis` ändern. Fehlt ein Befund, kommt einer hinzu oder ändert sich ein anderes Feld: anhalten und an Justin
+   `nachweis` ändern. Fehlt ein Befund, kommt einer hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freigabe
    melden.
 2. Agent `nachpruefer` mit `review/<pr>.yaml`, diesem Diff und dem Diff der Fix-Commits
    (`git diff --no-ext-diff --no-textconv origin/main...HEAD`), beides als Text im Auftrag, denn er hat kein Bash.
@@ -71,8 +71,8 @@ sich danach nur `status` und `nachweis`: `behoben` mit Commit oder Datei, `wider
 2. Agent `abnahme` mit PR-Nummer, PR-Text, den Gate-Ergebnissen, `review/<pr>.yaml`, dem Diff aus Schritt 4.1, dem
    Ergebnis des `nachpruefer` und dem gesamten Diff des PR (`git diff --no-ext-diff --no-textconv origin/main...HEAD`),
    alles als Text im Auftrag, denn sie hat kein Bash.
-3. `abgelehnt`: nur die genannten Punkte beheben, erneut Abnahme. Nach der zweiten Ablehnung entscheidet Justin.
-4. `abgenommen`: `review/<pr>.yaml` und die Kopie `<review-stand>` lokal löschen (kein Commit nötig). CI abwarten. Gemergt wird durch Justin.
+3. `abgelehnt`: nur die genannten Punkte beheben, erneut Abnahme. Nach der zweiten Ablehnung entscheidet die menschliche Freigabe.
+4. `abgenommen`: `review/<pr>.yaml` und die Kopie `<review-stand>` lokal löschen (kein Commit nötig). CI abwarten. Gemergt wird nach menschlicher Freigabe.
 
 ## Befundliste `review/<pr>.yaml`
 
