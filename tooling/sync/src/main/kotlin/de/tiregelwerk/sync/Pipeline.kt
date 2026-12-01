@@ -229,7 +229,7 @@ class Pipeline(
         )
     }
 
-    /** Das Ergebnis folgt aus den Zeilen der Checkliste: abgenommen nur, wenn alle `ja` sind. Immer Haltepunkt, Merge durch Justin. */
+    /** Das Ergebnis folgt aus den Zeilen der Checkliste: abgenommen nur, wenn alle `ja` sind. Immer Haltepunkt, Merge nach menschlicher Freigabe. */
     private fun abnahme(): Outcome {
         val tree = fixtureTree("abnahme.yaml")
         val lines = tree["zeilen"]
@@ -240,7 +240,7 @@ class Pipeline(
         return if (accepted &&
             no.isEmpty()
         ) {
-            Outcome.Stop("abgenommen, Merge durch Justin")
+            Outcome.Stop("abgenommen, Merge nach menschlicher Freigabe")
         } else {
             Outcome.Stop("abgelehnt, Zeilen ${no.joinToString()}")
         }
