@@ -38,7 +38,6 @@ PROFILES = {
     # darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.
     "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "strict_bash": True},
 }
-GRADLE = re.compile(r"^\./gradlew( [A-Za-z0-9_:.=/\-\"' ]*)?$")
 # Alles, was Befehle verketten, umleiten oder einbetten kann.
 METACHARS = re.compile(r"[;&|<>`$\n\r\\()]")
 
@@ -70,6 +69,10 @@ GIT_EXPANDING_WORD = re.compile(r"^[~=^]|[=:]~")
 GRADLE_STRICT_TASK = re.compile(r"^(:[A-Za-z0-9-]+)*:?(check|test|koverXmlReport|koverHtmlReport|koverVerify)$")
 GRADLE_STRICT_FLAGS = {"--offline", "--console=plain", "-q", "--quiet"}
 GRADLE_TEST_FILTER = re.compile(r"^[A-Za-z0-9_.]+$")
+BEARBEITER_TASK = re.compile(r"^(check|:tooling:validate:run)$")
+BEARBEITER_ARGS = re.compile(r"^--args=[A-Za-z0-9 ./_=-]*$")
+# Die Shell expandiert nach dem Hook (Brace, Glob, Tilde, Verlauf): diese Zeichen nur in Anführungszeichen.
+SHELL_EXPANDING = frozenset("*?[]{}~!")
 
 
 def search_path(root, profile, path):
@@ -83,12 +86,32 @@ def search_path(root, profile, path):
         deny("Die Projektwurzel darf nicht durchsucht werden (archive/ und .git/ liegen darin); Unterordner angeben.")
 
 
+def unquoted_expansion(command):
+    """True, wenn ein Zeichen außerhalb von Anführungszeichen eine Shell-Expansion auslösen kann.
+
+    Ein Wort mit `=` oder `^` am Anfang gilt ebenso (zsh). Backslash und `$` blockt METACHARS schon vorher.
+    """
+    quote, word_start = None, True
+    for ch in command:
+        if quote:
+            quote = None if ch == quote else quote
+        elif ch in "'\"":
+            quote = ch
+        elif ch in SHELL_EXPANDING or (word_start and ch in "=^"):
+            return True
+        word_start = ch == " " and not quote
+    return False
+
+
 def check_search(profile, root, command):
     """Eng begrenzte lesende Suche (grep, ls, find) per Bash für bearbeiter und reviewer."""
     msg = (
         "Erlaubt: einzelner './gradlew …' oder lesende Suche: grep [-rnilcFEwHhs -A/-B/-C<n> --include=<glob>] <Muster> <Pfad>…, "
-        "ls [-la1R] <Pfad>…, find <Pfad> [-name|-iname <Muster>] [-type f|d] [-maxdepth <n>]. Keine Verkettung."
+        "ls [-la1R] <Pfad>…, find <Pfad> [-name|-iname <Muster>] [-type f|d] [-maxdepth <n>]. Keine Verkettung. "
+        "Zeichen * ? [ ] { } ~ ! nur in Anführungszeichen, kein Wort mit = oder ^ am Anfang."
     )
+    if unquoted_expansion(command):
+        deny(msg)
     try:
         tokens = shlex.split(command)
     except ValueError:
@@ -179,20 +202,28 @@ def check_gradle_strict(command):
             deny(f"gradlew-Argument nicht erlaubt: {rest[0]}")
 
 
+def check_gradle_bearbeiter(command):
+    """Nur check und Validator, offline: kein :tooling:sync:run (pr, sources-check), keine Init-Skripte, fremden Projekte."""
+    tokens = split_or_deny(command)
+    if "--offline" not in tokens:
+        deny("bearbeiter: gradlew nur mit --offline, z. B. './gradlew check --offline'.")
+    for t in tokens[1:]:
+        if not (t in GRADLE_STRICT_FLAGS or BEARBEITER_TASK.match(t) or BEARBEITER_ARGS.match(t)):
+            deny(f"gradlew-Argument nicht erlaubt: {t}. Erlaubt: check, :tooling:validate:run [--args=…], --offline, -q, --console=plain.")
+
+
 def check_bash(profile, root, command):
     if not PROFILES[profile]["bash"]:
         deny(f"Bash ist für {profile} nicht erlaubt.")
     command = command.strip()
     if METACHARS.search(command):
         deny("Bash nur als einzelner Aufruf ohne Verkettung, Umleitung oder Einbettung (kein git push, curl, gh, wget …).")
-    if PROFILES[profile].get("strict_bash"):
-        first = command.split(" ", 1)[0]
-        if first == "./gradlew":
-            return check_gradle_strict(command)
-        if first == "git":
-            return check_git(profile, root, command)
-    elif GRADLE.match(command):
-        return
+    strict = PROFILES[profile].get("strict_bash")
+    first = command.split(" ", 1)[0]
+    if first == "./gradlew":
+        return check_gradle_strict(command) if strict else check_gradle_bearbeiter(command)
+    if first == "git" and strict:
+        return check_git(profile, root, command)
     check_search(profile, root, command)
 
 

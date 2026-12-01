@@ -48,10 +48,7 @@
   `widerlegt`, es gibt keine „Empfehlungen als Ticket“.
 - Rechte aller Subagents: `.claude/rechte.md` (durchgesetzt vom Hook
   `.claude/hooks/agent-guard.py`). Sie gehen den Agent- und Skill-Texten vor.
-  Die Hauptsitzung gibt jedem Fach-Agent den Abschnitt „Für alle Profile“
-  und das Profil `reviewer` im Auftrag mit.
-- Die Fach-Agents laufen nur über `review-ablauf` bei Code-PRs, nie
-  proaktiv, nie bei Daten-PRs und nie im Pflege-Lauf.
+  Wann und wie die Fach-Agents laufen, steht im Skill `review-ablauf`.
 - Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
 - Der PR-Text zeigt die Befunde als Tabelle „Befund · Schwere · Status ·
   Nachweis“; `review/<pr>.yaml` wird nach der Abnahme aus dem Diff entfernt.

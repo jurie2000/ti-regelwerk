@@ -49,7 +49,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 6. `locator` aus `verified.yaml` (ohne `quote`) als optionales Feld am Fakt übernehmen: nur gesetzte Felder (`section`, `page`,
    `anchor`, `requirement`, `keyword`, `link`), keine `null`-Werte. `section` muss der des Fakts gleichen, der `link`
    zeigt auf dieselbe Quellversion wie `source.url` (der Validator prüft beides).
-7. `./gradlew check` und den Validator auf `data/` laufen lassen. Rot: einmal nachbessern, sonst melden.
+7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --offline`). Rot: einmal nachbessern, sonst melden.
 
 Beispiel `spec` (gekürzt): der alte Stand wandert nach `previous`, der neue steht oben, die ID bleibt.
 

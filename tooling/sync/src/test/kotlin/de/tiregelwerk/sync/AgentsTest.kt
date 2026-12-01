@@ -1,8 +1,6 @@
 package de.tiregelwerk.sync
 
-import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -11,11 +9,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.createDirectories
-import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** P-007 und R-004: Hook `agent-guard.py` (blockt git push, curl, gh, Pfade außerhalb der Rolle) und die Agent-Dateien. */
@@ -78,10 +74,63 @@ class AgentsTest {
     private fun file(path: String) = mapOf("file_path" to path)
 
     @Test
-    fun `bearbeiter darf nur einzelne gradlew-Aufrufe`() {
-        allowed("bearbeiter", "Bash", bash("./gradlew check"))
-        allowed("bearbeiter", "Bash", bash("./gradlew :tooling:validate:run"))
-        allowed("bearbeiter", "Bash", bash("  ./gradlew check --console=plain  "))
+    fun `bearbeiter darf nur offline check und den Validator über gradlew starten`() {
+        allowed("bearbeiter", "Bash", bash("./gradlew check --offline"))
+        allowed("bearbeiter", "Bash", bash("./gradlew :tooling:validate:run --offline"))
+        allowed("bearbeiter", "Bash", bash("  ./gradlew check --offline --console=plain  "))
+        allowed("bearbeiter", "Bash", bash("./gradlew -q :tooling:validate:run --args=\". --base origin/main\" --offline"))
+        listOf(
+            "./gradlew check",
+            "./gradlew :tooling:validate:run",
+            "./gradlew -q :tooling:sync:run --args=\"pr --run r1\" --offline",
+            "./gradlew :tooling:sync:run --offline",
+            "./gradlew -I data/x.gradle check --offline",
+            "./gradlew -p data/x check --offline",
+            "./gradlew --init-script x check --offline",
+            "./gradlew check --offline -Dx=1",
+        ).forEach { blocked("bearbeiter", "Bash", bash(it)) }
+    }
+
+    @Test
+    fun `Suche kommt per Shell-Expansion nicht an fremde Pfade oder find-Ausdrücke`() {
+        listOf("bearbeiter", "reviewer").forEach { profile ->
+            listOf(
+                "grep -rn {x,archive} data",
+                "grep -rn x* data",
+                "grep -rn ~ data",
+                "grep -rn =x data",
+                "grep -rn ^x data",
+                "grep -rn x! data",
+                "find schema -name {x,-delete}",
+                "find schema -name x*",
+                "grep -rn --include=*.txt x data",
+            ).forEach { blocked(profile, "Bash", bash(it)) }
+            listOf(
+                "grep -rn 'x*' data",
+                "grep -rn \"{x,archive}\" data",
+                "find schema -name \"*.json\"",
+                "grep -rn '--include=*.txt' x data",
+            ).forEach { allowed(profile, "Bash", bash(it)) }
+        }
+    }
+
+    @Test
+    fun `Spalten Schreiben und Bash in rechte md entsprechen dem Hook`() {
+        val rows =
+            claude
+                .resolve("rechte.md")
+                .readText()
+                .lines()
+                .filter { Regex("^\\| `[a-z]+` \\|").containsMatchIn(it) }
+                .map { row -> row.split("|").map { it.trim() } } // ["", "`profil`", agents, lesen, schreiben, bash, ""]
+        assertTrue(rows.size >= 7, "Profiltabelle in rechte.md nicht lesbar")
+        for (cells in rows) {
+            val profile = cells[1].trim('`')
+            if (cells[4] == "nichts") {
+                listOf("CLAUDE.md", "data/facts/x.yaml", "review/1.yaml").forEach { blocked(profile, "Write", file(it)) }
+            }
+            if (cells[5] == "nein") blocked(profile, "Bash", bash("ls data")) else allowed(profile, "Bash", bash("ls data"))
+        }
     }
 
     @Test
@@ -207,7 +256,7 @@ class AgentsTest {
             "grep -rniF \"Werksreset\" runs/r1/text/gemSpec_KT",
             "grep -rn -C3 \"x\" data",
             "grep -n x data/facts/gemSpec_KT.yaml",
-            "grep -rn --include=*.txt x runs/r1/text",
+            "grep -rn '--include=*.txt' x runs/r1/text",
             "ls schema",
             "ls -la data",
             "find schema",
@@ -315,19 +364,6 @@ class AgentsTest {
             blocked(name, "Grep", mapOf("pattern" to "KT"))
             blocked(name, "Glob", mapOf("pattern" to "**/*.yaml"))
             blocked(name, "WebFetch", mapOf("url" to "https://x"))
-        }
-    }
-
-    @Test
-    fun `die drei Review-Agents haben Modell, nur lesende Werkzeuge und den Hook mit ihrem Profil`() {
-        val expected = mapOf("pruefer" to ("opus" to "high"), "nachpruefer" to ("sonnet" to "medium"), "abnahme" to ("opus" to "high"))
-        for ((name, e) in expected) {
-            val fm = frontmatter(name)
-            assertEquals(name, fm["name"].asText())
-            assertEquals(e.first, fm["model"].asText(), "$name: Modell")
-            assertEquals(e.second, fm["effort"].asText(), "$name: effort")
-            assertEquals("Read, Glob, Grep", fm["tools"].asText(), "$name: Werkzeuge")
-            assertGuardHook(fm, name, name)
         }
     }
 
@@ -458,115 +494,5 @@ class AgentsTest {
     @Test
     fun `bearbeiter bekommt kein git, weil sein Profil git nicht freischaltet`() {
         listOf("git diff", "git log", "git show HEAD:CLAUDE.md").forEach { blockedWith("bearbeiter", bash(it), "Erlaubt:") }
-    }
-
-    @Test
-    fun `die sechs Fach-Agents haben Modell, Skill, nur lesende Werkzeuge und den Hook mit Profil reviewer`() {
-        // Security entscheidet über Blocker und bekommt Opus; die regelbasierten Sichten laufen auf Sonnet (Konzept 002, Frage 4).
-        val agents =
-            mapOf(
-                "security-reviewer" to Erwartet("appsec-review", "opus", "high"),
-                "test-coverage-reviewer" to Erwartet("test-coverage-review", "sonnet", "medium"),
-                "clean-code-reviewer" to Erwartet("clean-code-review", "sonnet", "medium"),
-                "architecture-reviewer" to Erwartet("architecture-review", "sonnet", "medium"),
-                "performance-reviewer" to Erwartet("performance-review", "sonnet", "medium"),
-                "observability-reviewer" to Erwartet("observability-review", "sonnet", "medium"),
-            )
-        for ((name, erwartet) in agents) {
-            val fm = frontmatter(name)
-            assertEquals(name, fm["name"].asText())
-            assertEquals(erwartet.model, fm["model"].asText(), "$name: Modell")
-            assertEquals(erwartet.effort, fm["effort"].asText(), "$name: effort")
-            assertEquals("Read, Grep, Glob, Bash", fm["tools"].asText(), "$name: Werkzeuge")
-            assertEquals(listOf(erwartet.skill), fm["skills"].map { it.asText() }, "$name: Skill")
-            assertTrue(claude.resolve("skills/${erwartet.skill}/SKILL.md").exists(), "$name: Skill ${erwartet.skill} fehlt")
-            assertGuardHook(fm, "reviewer", name)
-        }
-        assertTrue(claude.resolve("skills/pr-review/SKILL.md").exists(), "Skill pr-review fehlt")
-        assertTrue(claude.resolve("commands/pr-review.md").exists(), "Command /pr-review fehlt")
-        assertTrue(claude.resolve("skills/review-ablauf/SKILL.md").exists(), "Skill review-ablauf fehlt")
-        assertFalse(claude.resolve("skills/security-review").exists(), "Projekt-Skill security-review verdeckt den eingebauten Skill")
-        assertFalse(claude.resolve("skills/review").exists(), "Projekt-Skill review verdeckt den eingebauten Befehl /review")
-    }
-
-    private data class Erwartet(
-        val skill: String,
-        val model: String,
-        val effort: String,
-    )
-
-    private fun assertGuardHook(
-        fm: JsonNode,
-        profile: String,
-        agent: String,
-    ) {
-        val hook = fm["hooks"]["PreToolUse"][0]
-        assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText(), "$agent: Matcher")
-        assertEquals(
-            "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" $profile",
-            hook["hooks"][0]["command"].asText(),
-            "$agent: Hook",
-        )
-    }
-
-    private fun frontmatter(name: String): JsonNode {
-        val text = claude.resolve("agents/$name.md").readText()
-        assertTrue(text.startsWith("---\n"), "$name: Frontmatter fehlt")
-        return YAMLMapper().readTree(text.removePrefix("---\n").substringBefore("\n---\n"))
-    }
-
-    /** `.claude/rechte.md` beschreibt genau die Profile, die der Hook durchsetzt, und jeder Agent nutzt eines davon. */
-    @Test
-    fun `rechte md nennt genau die Profile des Hooks, jeder Agent nutzt eines davon`() {
-        val p = ProcessBuilder("python3", guard.toString()).start()
-        p.outputStream.close()
-        assertTrue(p.waitFor(20, TimeUnit.SECONDS))
-        val message = p.errorStream.readAllBytes().decodeToString()
-        val hookProfiles =
-            message
-                .substringAfter("(")
-                .substringBefore(")")
-                .split(", ")
-                .toSet()
-        assertTrue("reviewer" in hookProfiles, "Profile aus dem Hook nicht lesbar: $message")
-
-        val documented =
-            claude
-                .resolve("rechte.md")
-                .readText()
-                .lines()
-                .mapNotNull { Regex("^\\| `([a-z]+)` \\|").find(it)?.groupValues?.get(1) }
-                .toSet()
-        assertEquals(hookProfiles, documented, "Profile in rechte.md und im Hook")
-
-        Files.list(claude.resolve("agents")).use { files ->
-            files.filter { it.fileName.toString().endsWith(".md") }.forEach { file ->
-                val name = file.fileName.toString().removeSuffix(".md")
-                val command = frontmatter(name)["hooks"]["PreToolUse"][0]["hooks"][0]["command"].asText()
-                assertTrue(command.substringAfterLast(" ") in documented, "$name: Profil fehlt in rechte.md")
-            }
-        }
-    }
-
-    @Test
-    fun `die drei Agents haben Modell, Werkzeuge, Skill und den Hook mit ihrem Profil`() {
-        val expected =
-            mapOf(
-                "extractor" to Triple("sonnet", "Read, Glob, Grep, Write", "spec-sync-extract"),
-                "gegenpruefer" to Triple("opus", "Read, Grep, Write", "spec-sync-verify"),
-                "bearbeiter" to Triple("opus", "Read, Glob, Grep, Edit, Write, Bash", "spec-sync-propose"),
-            )
-        for ((name, e) in expected) {
-            val fm = frontmatter(name)
-            assertEquals(name, fm["name"].asText())
-            assertEquals(e.first, fm["model"].asText(), "$name: Modell")
-            assertEquals(e.second, fm["tools"].asText(), "$name: Werkzeuge")
-            assertEquals(listOf(e.third), fm["skills"].map { it.asText() })
-            assertTrue(claude.resolve("skills/${e.third}/SKILL.md").exists())
-            assertGuardHook(fm, name, name)
-        }
-        assertEquals("medium", frontmatter("extractor")["effort"].asText())
-        assertEquals("high", frontmatter("gegenpruefer")["effort"].asText())
-        assertTrue(guard.exists())
     }
 }

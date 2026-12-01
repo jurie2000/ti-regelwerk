@@ -29,15 +29,17 @@ per `run-state` (`.claude/commands/spec-sync.md`).
 
 Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, das zählt nicht als Review-Runde.
 
-- `./gradlew check koverXmlReport`
+- `./gradlew check koverXmlReport`. Bei PRs aus Forks laufen die Gates nur in der CI; die Fach-Agents bekommen dann
+  keinen `./gradlew`-Auftrag (`.claude/rechte.md`).
 - `./gradlew :tooling:gates:coverage -Pbase=origin/main` (geänderter Code ≥ 80 %)
 - Benchmark: CI-Job `validate` (main und PR je dreimal, `benchCompare` höchstens 20 % langsamer)
 - `./gradlew :tooling:validate:run --args=". --base origin/main"` (Validator mit PR-Modus, bei Daten mit Datenlint)
 
 ## 2. Review (eine Runde)
 
-**Code:** Skill `pr-review` mit Basis `origin/main` ausführen. Jedem Fach-Agent aus `.claude/rechte.md` den Abschnitt
-„Für alle Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
+**Code:** Skill `pr-review` mit Basis `origin/main` ausführen. Die Fach-Agents laufen nur hier und nur bei Code-PRs,
+nie proaktiv, nie bei Daten-PRs und nie im Pflege-Lauf. Jedem Fach-Agent aus `.claude/rechte.md` den Abschnitt „Für alle
+Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
 Standard-Entscheidung des Skills.
 
 **Daten:** Agent `pruefer` mit PR-Nummer, Diff, geänderten Dateien, `art` und den Meldungen der Gates starten.
