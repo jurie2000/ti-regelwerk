@@ -8,7 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.time.LocalDate
 
-/** Die fünf Tools als reine Funktionen über eine [Source]; jede Antwort ist kompakter Text (Abschnitt 8). */
+/** Die sechs Tools als reine Funktionen über eine [Source]; jede Antwort ist kompakter Text (Abschnitt 8). */
 class Tools(
     private val src: Source,
     private val today: LocalDate = LocalDate.now(),
@@ -68,6 +68,21 @@ class Tools(
         return (body + listOfNotNull(more, at?.let { "Stichtag $it" }, "Daten v${src.version} · Stand ${src.date}")).joinToString("\n")
     }
 
+    /** Zeilen der Seite [page] von [items] plus Hinweiszeile „… N weitere“, wenn noch Seiten folgen. */
+    private fun <T> pageOf(
+        items: List<T>,
+        limit: Int,
+        page: Int,
+        render: (T) -> String,
+    ): List<String> {
+        val size = limit.coerceIn(1, MAX_PAGE_SIZE)
+        val no = page.coerceAtLeast(1)
+        val skip = ((no - 1).toLong() * size).coerceAtMost(items.size.toLong()).toInt()
+        val shown = items.drop(skip).take(size)
+        val rest = items.size - skip - shown.size
+        return shown.map(render) + if (rest > 0) listOf("… $rest weitere, weiter mit page=${no + 1}") else emptyList()
+    }
+
     private fun Entry.header(): String =
         listOfNotNull(
             id,
@@ -92,7 +107,7 @@ class Tools(
         query: String,
         kind: String? = null,
         at: String? = null,
-        limit: Int = 10,
+        limit: Int = SEARCH_LIMIT,
         page: Int = 1,
     ): String {
         val d = day(at)
@@ -113,15 +128,28 @@ class Tools(
             ids(d, sql, fts)
                 .mapNotNull { lookup(it, d) }
                 .filter { kind == null || kind == it.cls || kind == it.kind }
-        val n = limit.coerceIn(1, 50)
         val lines =
-            hits.drop((page.coerceAtLeast(1) - 1) * n).take(n).map {
+            pageOf(hits, limit, page) {
                 "${it.id} · ${it.kind} · ${it.name}" +
                     (it.summary?.takeIf { s -> s != it.name }?.let { s -> " — $s" } ?: "")
             }
-        val rest = hits.size - (page.coerceAtLeast(1) - 1) * n - lines.size
-        val more = if (rest > 0) listOf("… $rest weitere, weiter mit page=${page.coerceAtLeast(1) + 1}") else emptyList()
-        return finish(lines.ifEmpty { listOf("Keine Treffer.") } + more, at, hint = "kleineres limit wählen")
+        return finish(lines.ifEmpty { listOf("Keine Treffer.") }, at, hint = "kleineres limit wählen")
+    }
+
+    private fun Entry.sourceLine() = "$id · $name · v${row["version"]} · Stand ${row["retrieved"]}"
+
+    /** Alle erfassten Quellen mit Version und Abrufdatum; mit [at] nur die zum Stichtag bereits abgerufenen. */
+    fun sources(
+        at: String? = null,
+        limit: Int = SOURCES_LIMIT,
+        page: Int = 1,
+    ): String {
+        val d = day(at)
+        // Filter und Sortierung in SQL: geladen werden nur die Quellen der Seite, nicht alle.
+        val all = ids(d, "SELECT id FROM sources WHERE retrieved <= ? ORDER BY id", d).sorted()
+        val lines = pageOf(all, limit, page) { id -> lookup(id, d)?.sourceLine() ?: id }
+        val empty = if (all.isEmpty()) "Keine Quellen erfasst." else "Seite ${page.coerceAtLeast(1)} existiert nicht."
+        return finish(lines.ifEmpty { listOf(empty) }, at, hint = "kleineres limit wählen")
     }
 
     fun get(
@@ -291,6 +319,10 @@ class Tools(
     companion object {
         /** Näherung für ~2.000 Tokens je Antwort. */
         const val MAX_CHARS = 8000
+
+        const val SEARCH_LIMIT = 10
+        const val SOURCES_LIMIT = 20
+        private const val MAX_PAGE_SIZE = 50
 
         /** Numerischer Versionsvergleich (CalVer). */
         fun cmp(

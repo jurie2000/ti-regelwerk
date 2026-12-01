@@ -22,9 +22,9 @@ class ServerTest {
         }
 
     @Test
-    fun `server registers the five tools with short descriptions without network`() {
+    fun `server registers the six tools with short descriptions without network`() {
         val tools = buildServer(Tools(none)).tools
-        assertEquals(setOf("search", "get", "get_flow", "neighbors", "changes_since"), tools.keys)
+        assertEquals(setOf("search", "sources", "get", "get_flow", "neighbors", "changes_since"), tools.keys)
         // Die Beschreibungen gehen bei jedem Aufruf ins Token-Budget des MCP-Clients.
         tools.forEach { (name, t) ->
             assertTrue(
@@ -34,6 +34,17 @@ class ServerTest {
                 "$name: ${t.tool.description}",
             )
         }
+    }
+
+    @Test
+    fun `sources tool declares optional at, limit and page`() {
+        val schema =
+            buildServer(Tools(none))
+                .tools
+                .getValue("sources")
+                .tool.inputSchema
+        assertEquals(setOf("at", "limit", "page"), schema.properties?.keys)
+        assertTrue(schema.required.orEmpty().isEmpty())
     }
 
     @Test
