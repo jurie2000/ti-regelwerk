@@ -18,6 +18,27 @@ flowchart LR
     Q -- source --> F -- basedOn --> M -- Build --> O --> N
 ```
 
+## Versionen und wo sie liegen
+
+Jede Version hat eine Nummer im Format `JJJJ.MM.N` (z. B. `2026.12.0`).
+Sie wird automatisch gebaut und veröffentlicht, sobald eine Änderung in
+`main` gemergt ist. Ältere Versionen bleiben abrufbar.
+
+Alles liegt unter <https://jurie2000.github.io/ti-regelwerk/>:
+
+| Datei | Inhalt |
+|---|---|
+| `versions.json` | alle Versionen und die neueste |
+| `latest/…` | immer die neueste Version |
+| `v/<version>/…` | eine feste Version |
+| `…/index.json` | Übersicht aller Einträge |
+| `…/api/<art>/<id>.json` | ein Eintrag (`components`, `connections`, `flows`, `rules`, `facts`, `sources`) |
+| `…/changes.json` | Änderungen zur Vorversion |
+| `…/ti.sqlite` | alles als SQLite-Datenbank |
+| `llms.txt` | Einstieg für Sprachmodelle |
+
+Der MCP-Server nimmt beim Start die neueste Version.
+
 ## Als MCP-Server nutzen
 
 Der Server läuft lokal (stdio) und liest eine veröffentlichte Version des
@@ -98,19 +119,6 @@ flowchart LR
     classDef human fill:#FAECE7,stroke:#993C1D,color:#712B13
     class A,P5 human
 ```
-
-### Was automatisch passiert
-
-| Wann | Was passiert |
-|---|---|
-| bei jedem Pull Request | Tests, Testabdeckung, Laufzeitvergleich mit `main` und Validator. Der PR ist erst mergebar, wenn alles grün ist |
-| nach jedem Merge auf `main` | Das Regelwerk wird gebaut und als neue Version auf GitHub Pages veröffentlicht. Ältere Versionen bleiben abrufbar |
-| bei einem Release (Tag `v*`) | Das MCP-JAR wird gebaut und an das Release gehängt |
-| jeden Montag, 05:00 UTC | Der Validator prüft `data/`. Das Ergebnis erscheint auf Pages unter `runs/latest.json` |
-| am 1. jedes Monats, 06:00 UTC | Abgelaufene Stände werden nach `archive/` verschoben. Gibt es welche, öffnet sich ein PR mit Label `archiv` |
-
-Der Pflege-Lauf selbst (`/spec-sync`) läuft nicht automatisch, er wird in
-Claude Code gestartet.
 
 ## Aufbau des Repos
 
