@@ -190,6 +190,91 @@ class ToolsTest {
     }
 
     @Test
+    fun `sources pages through several sources in id order and clamps limit and page`() {
+        val dir =
+            site { root ->
+                val dir = root.resolve("data/sources")
+                dir.resolve("gemSpec_Zweite.yaml").writeText(
+                    dir
+                        .resolve("gemSpec_Beispiel.yaml")
+                        .readText()
+                        .replace("gemSpec_Beispiel", "gemSpec_Zweite")
+                        .replace("factPrefix: BSP", "factPrefix: ZWT")
+                        .replace("Beispiel-Spezifikation", "Zweite Spezifikation"),
+                )
+            }
+        val t = tools(dir = dir).second
+        val first = t.sources(limit = 1)
+        assertContains(first, "gemSpec_Beispiel ·")
+        assertFalse(first.contains("gemSpec_Zweite"))
+        assertContains(first, "… 1 weitere, weiter mit page=2")
+        val second = t.sources(limit = 1, page = 2)
+        assertContains(second, "gemSpec_Zweite · Zweite Spezifikation · v1.0.0 · Stand 2026-11-28")
+        assertFalse(second.contains("weitere"))
+        assertEquals(first, t.sources(limit = 0))
+        assertEquals(first, t.sources(limit = 1, page = 0))
+        assertContains(t.sources(limit = 100), "gemSpec_Zweite")
+    }
+
+    @Test
+    fun `sources with old at opens the archive and hides sources retrieved later`() {
+        val (src, t) = tools()
+        val out = t.sources(at = "2020-01-01")
+        assertTrue(src.archiveCalls > 0)
+        assertContains(out, "Keine Quellen erfasst.")
+        assertContains(out, "Stichtag 2020-01-01")
+    }
+
+    @Test
+    fun `sources loads only the entries of the requested page`() {
+        val dir =
+            site { root ->
+                val sources = root.resolve("data/sources")
+                (1..5).forEach { i ->
+                    sources.resolve("gemSpec_S$i.yaml").writeText(
+                        sources
+                            .resolve("gemSpec_Beispiel.yaml")
+                            .readText()
+                            .replace("gemSpec_Beispiel", "gemSpec_S$i")
+                            .replace("factPrefix: BSP", "factPrefix: S$i"),
+                    )
+                }
+            }
+        val inner = localSource(dir.resolve("ti.sqlite"))
+        var statements = 0
+        val counting =
+            object : Source by inner {
+                override fun main(): java.sql.Connection =
+                    inner.main().let { c ->
+                        java.lang.reflect.Proxy.newProxyInstance(
+                            c.javaClass.classLoader,
+                            arrayOf(java.sql.Connection::class.java),
+                        ) { _, m, a ->
+                            if (m.name == "prepareStatement") statements++
+                            try {
+                                m.invoke(c, *(a ?: emptyArray()))
+                            } catch (e: java.lang.reflect.InvocationTargetException) {
+                                throw e.targetException
+                            }
+                        } as java.sql.Connection
+                    }
+            }
+        val all = Tools(counting, today)
+        all.sources(limit = 50)
+        val full = statements
+        statements = 0
+        all.sources(limit = 1)
+        assertTrue(statements < full, "Seite mit 1 Quelle braucht weniger Abfragen als alle 6: $statements < $full")
+    }
+
+    @Test
+    fun `sources and search survive page overflow`() {
+        val t = tools().second
+        assertContains(t.sources(limit = 50, page = Int.MAX_VALUE), "Seite ${Int.MAX_VALUE} existiert nicht")
+        assertContains(t.search("Beispiel", limit = 50, page = Int.MAX_VALUE), "·")
+    }
+
+    @Test
     fun `search at hides entries not yet valid`() {
         val t = tools().second
         assertContains(t.search("Terminal", kind = "component", at = "2005-01-01"), "Keine Treffer")

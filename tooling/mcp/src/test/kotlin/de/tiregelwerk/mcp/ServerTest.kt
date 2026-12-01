@@ -37,6 +37,17 @@ class ServerTest {
     }
 
     @Test
+    fun `sources tool declares optional at, limit and page`() {
+        val schema =
+            buildServer(Tools(none))
+                .tools
+                .getValue("sources")
+                .tool.inputSchema
+        assertEquals(setOf("at", "limit", "page"), schema.properties?.keys)
+        assertTrue(schema.required.orEmpty().isEmpty())
+    }
+
+    @Test
     fun `version comparison is numeric`() {
         assertTrue(Tools.cmp("2026.10.0", "2026.9.0") > 0)
         assertEquals(0, Tools.cmp("2026.12", "2026.12.0"))

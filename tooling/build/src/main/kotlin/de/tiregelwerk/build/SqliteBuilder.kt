@@ -33,6 +33,7 @@ object SqliteBuilder {
         CREATE TABLE based_on (entity_id TEXT, fact_id TEXT, PRIMARY KEY (entity_id, fact_id));
         CREATE TABLE states (entity_id TEXT, valid_from TEXT, valid_until TEXT, status TEXT, name TEXT, summary TEXT,
             description TEXT, aliases TEXT, protocol TEXT, based_on TEXT);
+        CREATE INDEX states_entity ON states (entity_id, valid_from);
         CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
         CREATE VIRTUAL TABLE search USING fts5(id, name, summary, aliases, statement);
     """
