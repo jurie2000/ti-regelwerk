@@ -8,6 +8,7 @@ Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werde
 import json
 import os
 import re
+import shlex
 import sys
 
 RUN = r"runs/[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
@@ -39,12 +40,81 @@ def deny(msg):
     sys.exit(2)
 
 
-def check_bash(profile, command):
+GREP_OPT = re.compile(r"^-[rnilcFEwHhs]+$|^-[ABC][0-9]{1,3}$|^--include=[A-Za-z0-9_.*?\-]+$")
+LS_OPT = re.compile(r"^-[la1R]+$")
+GLOB_CHARS = re.compile(r"[*?\[\]{}~]")
+FIND_TEST = re.compile(r"^(-name|-iname)$")
+
+
+def search_path(root, profile, path):
+    """Pfad eines Suchbefehls: im Lesebereich, ohne Glob-Zeichen, nie die Projektwurzel selbst (sie enthält archive/ und .git/)."""
+    if path.startswith("-") or GLOB_CHARS.search(path):
+        deny(f"Ungültiger Pfad im Suchbefehl: {path}")
+    if not inside(root, path, PROFILES[profile]["read"]):
+        deny(f"{profile} darf {path} nicht durchsuchen.")
+    full = path if os.path.isabs(path) else os.path.join(root, path)
+    if os.path.realpath(full) == os.path.realpath(root):
+        deny("Die Projektwurzel darf nicht durchsucht werden (archive/ und .git/ liegen darin); Unterordner angeben.")
+
+
+def check_search(profile, root, command):
+    """Eng begrenzte lesende Suche (grep, ls, find) für den bearbeiter, der kein Glob und Grep angeboten bekommt."""
+    msg = (
+        "Erlaubt: einzelner './gradlew …' oder lesende Suche: grep [-rnilcFEwHhs -A/-B/-C<n> --include=<glob>] <Muster> <Pfad>…, "
+        "ls [-la1R] <Pfad>…, find <Pfad> [-name|-iname <Muster>] [-type f|d] [-maxdepth <n>]. Keine Verkettung."
+    )
+    try:
+        tokens = shlex.split(command)
+    except ValueError:
+        deny(msg)
+    if not tokens:
+        deny(msg)
+    cmd, rest = tokens[0], tokens[1:]
+    if cmd == "grep":
+        while rest and rest[0].startswith("-"):
+            if not GREP_OPT.match(rest[0]):
+                deny(f"grep-Option nicht erlaubt: {rest[0]}. {msg}")
+            rest = rest[1:]
+        if len(rest) < 2:
+            deny(f"grep braucht ein Muster und mindestens einen Pfad. {msg}")
+        for path in rest[1:]:
+            search_path(root, profile, path)
+    elif cmd == "ls":
+        while rest and rest[0].startswith("-"):
+            if not LS_OPT.match(rest[0]):
+                deny(f"ls-Option nicht erlaubt: {rest[0]}. {msg}")
+            rest = rest[1:]
+        if not rest:
+            deny(f"ls braucht mindestens einen Pfad. {msg}")
+        for path in rest:
+            search_path(root, profile, path)
+    elif cmd == "find":
+        if not rest:
+            deny(msg)
+        search_path(root, profile, rest[0])
+        tail = rest[1:]
+        while tail:
+            if FIND_TEST.match(tail[0]) and len(tail) >= 2 and not tail[1].startswith("-"):
+                tail = tail[2:]
+            elif tail[0] == "-type" and len(tail) >= 2 and tail[1] in ("f", "d"):
+                tail = tail[2:]
+            elif tail[0] == "-maxdepth" and len(tail) >= 2 and re.fullmatch(r"[0-9]", tail[1]):
+                tail = tail[2:]
+            else:
+                deny(f"find-Ausdruck nicht erlaubt: {tail[0]}. {msg}")
+    else:
+        deny(msg)
+
+
+def check_bash(profile, root, command):
     if not PROFILES[profile]["bash"]:
         deny(f"Bash ist für {profile} nicht erlaubt.")
     command = command.strip()
-    if METACHARS.search(command) or not GRADLE.match(command):
-        deny("Bash nur als einzelner Aufruf './gradlew …' ohne Verkettung (kein git push, curl, gh, wget …).")
+    if METACHARS.search(command):
+        deny("Bash nur als einzelner Aufruf ohne Verkettung, Umleitung oder Einbettung (kein git push, curl, gh, wget …).")
+    if GRADLE.match(command):
+        return
+    check_search(profile, root, command)
 
 
 def inside(root, path, patterns):
@@ -70,7 +140,7 @@ def main():
         deny(f"Eingabe nicht lesbar: {e}")
 
     if tool == "Bash":
-        check_bash(profile, str(args.get("command", "")))
+        check_bash(profile, root, str(args.get("command", "")))
     elif tool in ("Write", "Edit", "NotebookEdit"):
         path = args.get("file_path") or args.get("notebook_path")
         if not path or not inside(root, path, PROFILES[profile]["write"]):
