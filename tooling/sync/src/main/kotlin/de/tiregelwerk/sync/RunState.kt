@@ -30,7 +30,10 @@ data class RunState(
     val pr: String? = null,
 ) {
     companion object {
-        /** Schritte in Reihenfolge, nach Abschnitt 4.1 von `docs/001-pflege.md`; gleich `schritte` im Playbook. */
+        /**
+         * Schritte in Reihenfolge, nach Abschnitt 4.1 von `docs/001-pflege.md` und danach der Review-Ablauf (Skill
+         * `review-ablauf`, `docs/002-review.md` R-006); gleich `schritte` im Playbook.
+         */
         val STEPS =
             listOf(
                 "triage",
@@ -43,6 +46,10 @@ data class RunState(
                 "propose",
                 "validate",
                 "pr",
+                "review",
+                "fix",
+                "nachpruefung",
+                "abnahme",
             )
 
         /** Gleich `status.werte` im Playbook. */

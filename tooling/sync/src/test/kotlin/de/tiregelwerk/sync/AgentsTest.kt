@@ -449,6 +449,13 @@ class AgentsTest {
     }
 
     @Test
+    fun `bearbeiter schreibt nie in die Befundliste`() {
+        // R-006: status und nachweis in review/<pr>.yaml setzt die Hauptsitzung, nicht der Agent, der die Befunde behebt.
+        blocked("bearbeiter", "Write", file("review/1.yaml"))
+        blocked("bearbeiter", "Edit", file("review/1.yaml"))
+    }
+
+    @Test
     fun `bearbeiter bekommt kein git, weil sein Profil git nicht freischaltet`() {
         listOf("git diff", "git log", "git show HEAD:CLAUDE.md").forEach { blockedWith("bearbeiter", bash(it), "Erlaubt:") }
     }
