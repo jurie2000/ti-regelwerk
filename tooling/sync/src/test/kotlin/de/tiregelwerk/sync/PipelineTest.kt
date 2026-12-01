@@ -278,6 +278,7 @@ class PipelineTest {
         )
         assertEquals("1 Befunde, alle Sichten beantwortet", note(latest, "review"))
         assertEquals("1 Befunde behoben oder widerlegt", note(latest, "fix"))
+        assertEquals("alle Befunde umgesetzt", note(latest, "nachpruefung"))
         assertEquals("abgenommen, Merge durch Justin", note(latest, "abnahme"))
         assertTrue(repo.resolve("runs/r1/review/1.yaml").readText().contains("status: behoben"), "Stand nach fix")
     }
