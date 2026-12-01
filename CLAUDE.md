@@ -50,5 +50,6 @@
   `.claude/hooks/agent-guard.py`). Sie gehen den Agent- und Skill-Texten vor.
   Wann und wie die Fach-Agents laufen, steht im Skill `review-ablauf`.
 - Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
-- Der PR-Text zeigt die Befunde als Tabelle „Befund · Schwere · Status ·
-  Nachweis“; `review/<pr>.yaml` wird nach der Abnahme aus dem Diff entfernt.
+- `review/<pr>.yaml` ist nur lokaler Arbeitsstand, steht in `.gitignore` und
+  wird nie committet. Der PR-Text nennt nur die Anzahl der Befunde je Schwere
+  und Status, keine Einzelbefunde. Nach der Abnahme lokal löschen.
