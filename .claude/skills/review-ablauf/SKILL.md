@@ -13,6 +13,9 @@ Grundsätze: eine Review-Runde je PR; **alle** Befunde werden behoben, die Schwe
 einzige Ausnahme ist ein nachweislich falscher Befund (`widerlegt` mit Beleg: Regel, Test oder Messung); jeder Befund
 hat einen konkreten Fix; was eine Maschine prüft, prüft kein Agent.
 
+Im Pflege-Lauf (`/spec-sync`) sind die Schritte 2 bis 5 die Lauf-Schritte `review`, `fix`, `nachpruefung` und
+`abnahme`; jeder meldet seinen Status per `run-state` (`.claude/commands/spec-sync.md`).
+
 ## 0. Einordnen
 
 - **typ:** `daten`, wenn der PR nur `data/`, `archive/` und die eigene `review/<pr>.yaml` ändert, sonst `code`.

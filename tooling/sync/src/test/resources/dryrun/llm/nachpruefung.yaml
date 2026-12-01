@@ -1,0 +1,6 @@
+# Ergebnis des nachpruefer: je Befund umgesetzt ja/nein, Änderungen außerhalb der Befunde.
+befunde:
+  - id: B-01
+    umgesetzt: ja
+    grund: null
+ausserhalb: []

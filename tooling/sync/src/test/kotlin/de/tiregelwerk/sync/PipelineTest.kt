@@ -17,7 +17,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** P-008: Trockenlauf mit Fixtures, ohne Netz, mit Quelle aus Datei: alle Zwischendateien und ein lokaler Branch. */
+/**
+ * P-008 und R-006: Trockenlauf mit Fixtures, ohne Netz, mit Quelle aus Datei: alle Zwischendateien, ein lokaler Branch und
+ * danach der Review-Ablauf (review, fix, nachpruefung, abnahme).
+ */
 class PipelineTest {
     @TempDir
     lateinit var tmp: Path
@@ -63,6 +66,10 @@ class PipelineTest {
         val state = pipeline().run(auftrag = "Demo-Kartenterminal aufnehmen")
         assertEquals("waiting_for_human", state.status)
         assertEquals(RunState.STEPS.dropLast(1).map { "done" } + "waiting_for_human", state.steps.map { it.status })
+        assertEquals(listOf("pr", "review", "fix", "nachpruefung", "abnahme"), RunState.STEPS.takeLast(5))
+        val latest = repo.resolve("runs/latest.json").readText()
+        listOf("review", "fix", "nachpruefung", "abnahme").forEach { assertTrue("\"id\" : \"$it\"" in latest, "$it fehlt in latest.json") }
+        assertEquals("abgenommen, Merge durch Justin", state.steps.last().note)
         val run = repo.resolve("runs/r1")
         listOf(
             "triage.yaml",
@@ -83,6 +90,9 @@ class PipelineTest {
             "proposal.md",
             "pruefbericht.md",
             "pr-body.md",
+            "review/1.yaml",
+            "nachpruefung.yaml",
+            "abnahme.yaml",
             "state.json",
         ).forEach { assertTrue(run.resolve(it).exists(), "$it fehlt") }
         assertTrue(repo.resolve("runs/latest.json").exists())
@@ -118,10 +128,11 @@ class PipelineTest {
         assertEquals("", sh("git", "remote"), "kein Remote, nichts gepusht")
         assertTrue(
             state.steps
-                .last()
+                .first { it.id == "pr" }
                 .note!!
                 .contains("lokal"),
         )
+        assertTrue(repo.resolve("runs/r1/review/1.yaml").readText().contains("status: behoben"), "Stand nach fix")
         assertTrue(run.resolve("pr-body.md").readText().startsWith("# Demo-Kartenterminal aufnehmen"))
         assertTrue(run.resolve("pr-body.md").readText().contains("## Prüfbericht"))
         assertTrue("`proposal.md` fehlt" !in run.resolve("pruefbericht.md").readText(), "feste Überschriften der Fixture vollständig")
@@ -240,6 +251,66 @@ class PipelineTest {
         )
         assertFalse(repo.resolve("runs/r1/pr-body.md").exists())
         assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
+    }
+
+    private fun note(
+        state: RunState,
+        step: String,
+    ) = state.steps
+        .first { it.id == step }
+        .note
+        .orEmpty()
+
+    @Test
+    fun `ungültige Befundliste lässt review scheitern`() {
+        fx.resolve("llm/review.yaml").let { it.writeText(it.readText().replace("  - sicht: llm\n    ergebnis: geprueft\n", "")) }
+        val state = pipeline().run()
+        assertEquals("failed", status(state, "review"))
+        assertTrue("Sicht llm fehlt" in note(state, "review"), note(state, "review"))
+        assertEquals("pending", status(state, "fix"))
+    }
+
+    @Test
+    fun `Befundliste ohne Zahl als pr lässt review scheitern und schreibt nichts außerhalb des Laufs`() {
+        fx.resolve("llm/review.yaml").let { it.writeText(it.readText().replace("pr: 1", "pr: ../../x")) }
+        val state = pipeline().run()
+        assertEquals("failed", status(state, "review"))
+        assertTrue("keine Zahl" in note(state, "review"), note(state, "review"))
+        assertFalse(repo.resolve("x.yaml").exists())
+    }
+
+    @Test
+    fun `offener Befund nach fix ist ein Haltepunkt`() {
+        fx.resolve("llm/review-fix.yaml").writeText(fx.resolve("llm/review.yaml").readText())
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", status(state, "fix"))
+        assertEquals("1 Befunde offen", note(state, "fix"))
+        assertEquals("pending", status(state, "nachpruefung"))
+    }
+
+    @Test
+    fun `Befundliste über status und nachweis hinaus geändert ist ein Haltepunkt`() {
+        fx.resolve("llm/review-fix.yaml").let { it.writeText(it.readText().replace("schwere: niedrig", "schwere: mittel")) }
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", status(state, "fix"))
+        assertTrue("B-01" in note(state, "fix"), note(state, "fix"))
+    }
+
+    @Test
+    fun `nicht umgesetzter Befund in der Nachprüfung geht zurück zu fix`() {
+        fx.resolve("llm/nachpruefung.yaml").let { it.writeText(it.readText().replace("umgesetzt: ja", "umgesetzt: nein")) }
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", status(state, "nachpruefung"))
+        assertTrue("Zurück zu fix: nicht umgesetzt B-01" in note(state, "nachpruefung"), note(state, "nachpruefung"))
+        assertEquals("pending", status(state, "abnahme"))
+    }
+
+    @Test
+    fun `abgelehnte Abnahme nennt die Zeilen`() {
+        fx.resolve("llm/abnahme.yaml").writeText("ergebnis: abgelehnt\npunkte:\n  - {zeile: 2, grund: x}\n  - {zeile: 8, grund: y}\n")
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", state.status)
+        assertEquals("abgelehnt, Zeilen 2, 8", note(state, "abnahme"))
     }
 
     @Test

@@ -209,6 +209,31 @@ class ReviewTest {
         assertTrue("kein Symlink" in findings.single().message)
     }
 
+    private fun tree(text: String) =
+        de.tiregelwerk.model.CatalogLoader.yaml
+            .readTree(text)
+
+    private val before = fixtures.resolve("13.yaml").readText()
+
+    @Test
+    fun `changes ignores status and proof`() =
+        assertEquals(
+            emptyList(),
+            Review.changes(
+                tree(before),
+                tree(before.replace("status: offen", "status: behoben").replace("nachweis: null", "nachweis: abc")),
+            ),
+        )
+
+    @Test
+    fun `changes reports changed field, added and removed finding`() {
+        assertEquals(listOf("B-01"), Review.changes(tree(before), tree(before.replace("schwere: niedrig", "schwere: mittel"))))
+        val added =
+            before + "  - {id: B-02, sicht: llm, schwere: niedrig, ort: x, regel: x, befund: x, fix: x, status: offen, nachweis: null}\n"
+        assertEquals(listOf("B-02"), Review.changes(tree(before), tree(added)))
+        assertEquals(listOf("B-02"), Review.changes(tree(added), tree(before)))
+    }
+
     @Test
     fun `main reports review findings and fails`() {
         val root = repo()

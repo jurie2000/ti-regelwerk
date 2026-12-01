@@ -1,5 +1,7 @@
 package de.tiregelwerk.sync
 
+import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.validate.Review
 import de.tiregelwerk.validate.Severity
 import de.tiregelwerk.validate.Validator
 import java.io.IOException
@@ -11,8 +13,9 @@ import java.time.LocalDate
 /**
  * Trockenlauf des Pflege-Ablaufs (docs/001-pflege.md, Abschnitt 4 und 8) ohne Netz und ohne LLM.
  * Die Werkzeugschritte laufen echt (Quellen aus [fixtures]`/quellen`, Abruf nur für erlaubte Hosts); die LLM-Schritte
- * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf) werden durch Dateien aus [fixtures]`/llm` ersetzt. `gh` ist gesperrt:
- * Es entsteht nur ein lokaler Branch. Jeder Schritt meldet seinen Status über `run-state`.
+ * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf, Befundliste, Nachprüfung, Abnahme) werden durch Dateien aus
+ * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch; die Befundliste des Review-Ablaufs
+ * liegt deshalb unter `runs/<id>/review/<pr>.yaml` statt im PR-Branch. Jeder Schritt meldet seinen Status über `run-state`.
  */
 class Pipeline(
     private val root: Path,
@@ -174,10 +177,63 @@ class Pipeline(
             }
             "pr" -> {
                 val r = Pr.run(root, runId, NoGhRunner, today)
-                Outcome.Stop(r.url ?: "${r.branch} (lokal): ${r.note}")
+                Outcome.Done(r.url ?: "${r.branch} (lokal): ${r.note}")
+            }
+            "review" -> Outcome.Done("${reviewList("review.yaml")["befunde"].size()} Befunde, alle Sichten beantwortet")
+            "fix" -> fix()
+            "nachpruefung" -> {
+                val tree = fixtureTree("nachpruefung.yaml")
+                val missing = tree["befunde"]?.filter { it["umgesetzt"]?.asText() != "ja" }?.map { it["id"].asText() }.orEmpty()
+                val outside = tree["ausserhalb"]?.size() ?: 0
+                if (missing.isEmpty() && outside == 0) {
+                    Outcome.Done("alle Befunde umgesetzt")
+                } else {
+                    Outcome.Stop("Zurück zu fix: nicht umgesetzt ${missing.joinToString()}; Änderungen außerhalb: $outside")
+                }
+            }
+            "abnahme" -> {
+                val tree = fixtureTree("abnahme.yaml")
+                if (tree["ergebnis"]?.asText() == "abgenommen") {
+                    Outcome.Stop("abgenommen, Merge durch Justin")
+                } else {
+                    Outcome.Stop("abgelehnt, Zeilen ${tree["punkte"]?.joinToString { it["zeile"].asText() }.orEmpty()}")
+                }
             }
             else -> throw IllegalArgumentException("Unbekannter Schritt: $step")
         }
+
+    /** Befunde bleiben bis auf `status` und `nachweis` wie im Review; keiner darf offen bleiben. */
+    private fun fix(): Outcome {
+        val before = RunFiles.yaml.readTree(reviewFile().toFile())
+        val after = reviewList("review-fix.yaml")
+        val changed = Review.changes(before, after)
+        val open = after["befunde"].count { it["status"].asText() == "offen" }
+        return when {
+            changed.isNotEmpty() -> Outcome.Stop("Befundliste über status und nachweis hinaus geändert: ${changed.joinToString()}")
+            open > 0 -> Outcome.Stop("$open Befunde offen")
+            else -> Outcome.Done("${after["befunde"].size()} Befunde behoben oder widerlegt")
+        }
+    }
+
+    /** Kopiert die Befundliste aus der Fixture [name] nach `runs/<id>/review/<pr>.yaml` und prüft sie mit dem Validator. */
+    private fun reviewList(name: String): JsonNode {
+        val node = fixtureTree(name)
+        val pr = node["pr"]?.asText().orEmpty()
+        if (!PR_NUMBER.matches(pr)) throw IllegalArgumentException("Befundliste llm/$name: pr fehlt oder ist keine Zahl")
+        Files.createDirectories(dir.resolve("review"))
+        Files.move(dir.resolve(name), dir.resolve("review/$pr.yaml"), StandardCopyOption.REPLACE_EXISTING)
+        val errors = Review.check(dir, schemaDir)
+        if (errors.isNotEmpty()) throw IllegalArgumentException("Befundliste: ${errors.size} Fehler, erster: ${errors.first()}")
+        return node
+    }
+
+    private fun reviewFile(): Path = Files.list(dir.resolve("review")).use { s -> s.toList().single() }
+
+    /** Kopiert die Fixture [name] in den Lauf und liest sie. */
+    private fun fixtureTree(name: String): JsonNode {
+        copy(name)
+        return RunFiles.yaml.readTree(dir.resolve(name).toFile())
+    }
 
     private fun mode() = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())["mode"].asText()
 
@@ -200,6 +256,10 @@ class Pipeline(
                 Files.copy(it, target, StandardCopyOption.REPLACE_EXISTING)
             }
         }
+    }
+
+    private companion object {
+        val PR_NUMBER = Regex("[0-9]{1,6}")
     }
 
     /** `git` läuft echt, `gh` ist gesperrt: Der Trockenlauf pusht nie und erstellt nie einen PR. */

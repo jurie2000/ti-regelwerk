@@ -53,7 +53,8 @@ class SkillsTest {
         val referenced = playbook["schritte"].mapNotNull { it["skill"]?.asText() }
         assertTrue(referenced.isNotEmpty())
         referenced.forEach { assertTrue(skills.resolve("$it/SKILL.md").exists(), "Skill $it fehlt") }
-        assertEquals(names.toSet(), referenced.toSet())
+        // Seit R-006 folgt auf pr der Review-Ablauf (Skill review-ablauf).
+        assertEquals(names.toSet() + "review-ablauf", referenced.toSet())
         val text = Files.readString(Path.of("../../playbooks/spec-sync.yaml"))
         listOf("scope", "sources-check", "compare", "pr").forEach {
             assertTrue(!Regex("spec-sync-$it\\b").containsMatchIn(text), "Playbook verweist auf gelöschten Skill $it")

@@ -1,6 +1,7 @@
 package de.tiregelwerk.validate
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.fasterxml.jackson.databind.node.ObjectNode
 import com.networknt.schema.JsonSchema
 import com.networknt.schema.JsonSchemaFactory
 import com.networknt.schema.SpecVersion
@@ -25,6 +26,24 @@ object Review {
         if (!dir.isDirectory()) return emptyList()
         val schema = loadSchema(schemaDir)
         return entries(dir).flatMap { checkFile(it.relativeTo(root).toString(), it, schema) }
+    }
+
+    /**
+     * IDs der Befunde, die seit [before] (Review-Commit) hinzugekommen, entfallen oder außer in `status` und `nachweis`
+     * geändert sind (`rules/abnahme.md`, Zeile 2). Beide Listen sind schemagültig.
+     */
+    fun changes(
+        before: JsonNode,
+        after: JsonNode,
+    ): List<String> {
+        fun core(list: JsonNode) =
+            list["befunde"].associate { b ->
+                b["id"].asText() to
+                    (b.deepCopy<JsonNode>() as ObjectNode).apply { remove(listOf("status", "nachweis")) }
+            }
+        val old = core(before)
+        val new = core(after)
+        return (old.keys + new.keys).filter { old[it] != new[it] }.sorted()
     }
 
     private fun loadSchema(schemaDir: Path): JsonSchema =
