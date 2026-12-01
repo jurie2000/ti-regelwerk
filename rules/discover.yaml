@@ -5,5 +5,9 @@ entryPages:
   - {url: "https://gemspec.gematik.de/docs/gemSpec/", art: spezifikation}
   # Produkttypsteckbriefe: nennen die verbindlichen Dokumente je Produkttyp
   - {url: "https://gemspec.gematik.de/docs/gemProdT/", art: steckbrief}
+  # Release-Pakete je Zulassungsobjekt (z. B. ePA_27): verlinken die freigegebenen Dokumente, Entwürfe tragen das Präfix Draft_
+  - {url: "https://gemspec.gematik.de/releases/", art: release}
+# offen: FHIR-Implementation-Guides (https://gemspec.gematik.de/ig/fhir/). discover erkennt dort keine Dokumentlinks
+# (/docs/<Typ>/<Typ>_<Name>/); erst eintragen, wenn der Werkzeugteil dafür existiert.
 # offen: Anwendungsseiten im Fachportal (fachportal.gematik.de). Eine Einstiegs-URL ist noch nicht belegt;
 # erst eintragen, wenn sie an der echten Seite geprüft ist.
