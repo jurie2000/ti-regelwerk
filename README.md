@@ -99,16 +99,18 @@ flowchart LR
     class A,P5 human
 ```
 
-### Automatisch auf GitHub
+### Was automatisch passiert
 
-```mermaid
-flowchart LR
-    PRQ([Pull Request]) --> VAL[validate.yml<br/>Tests, Abdeckung, Benchmark, Validator]
-    MAIN([Push auf main]) --> PUBW[publish.yml<br/>Site bauen, GitHub Pages]
-    TAG([Tag v*]) --> REL[publish.yml<br/>MCP-JAR an Release]
-    CRON([Zeitplan]) --> SYNC[spec-sync.yml<br/>Validator, Laufstatus, monatlich Archiv-PR]
-    SYNC --> PUBW
-```
+| Wann | Was passiert |
+|---|---|
+| bei jedem Pull Request | Tests, Testabdeckung, Laufzeitvergleich mit `main` und Validator. Der PR ist erst mergebar, wenn alles grün ist |
+| nach jedem Merge auf `main` | Das Regelwerk wird gebaut und als neue Version auf GitHub Pages veröffentlicht. Ältere Versionen bleiben abrufbar |
+| bei einem Release (Tag `v*`) | Das MCP-JAR wird gebaut und an das Release gehängt |
+| jeden Montag, 05:00 UTC | Der Validator prüft `data/`. Das Ergebnis erscheint auf Pages unter `runs/latest.json` |
+| am 1. jedes Monats, 06:00 UTC | Abgelaufene Stände werden nach `archive/` verschoben. Gibt es welche, öffnet sich ein PR mit Label `archiv` |
+
+Der Pflege-Lauf selbst (`/spec-sync`) läuft nicht automatisch, er wird in
+Claude Code gestartet.
 
 ## Aufbau des Repos
 
