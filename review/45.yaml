@@ -24,8 +24,8 @@ befunde:
     regel: "OB-03 · .github/workflows/publish.yml · jobs.prepare.steps.plan; auch sicherheit S-14 (F-2)"
     befund: "Skip-Basis ist der höchste beliebige Tag, die Version kommt aus versions.json, Kollisionen mit vorhandenen Tags werden nicht erkannt und der runs-Modus fällt still auf HEAD zurück; Teilzustände (Tag ohne Veröffentlichung, Veröffentlichung ohne Tag) führen zu stillen Fehlentscheidungen."
     fix: "Skip-Basis v$latest; Zählung von N und Kollisionsprüfung über veröffentlichte Versionen und vorhandene Tags; Warnung für veröffentlichte Version ohne Tag (Rückfall sichtbar) und für Tags ohne Veröffentlichung; im Job release prüfen, dass ein vorhandener Tag auf den gebauten Commit zeigt"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-02
     sicht: clean-code
     schwere: hoch
@@ -33,8 +33,8 @@ befunde:
     regel: "R-05 · tooling/build/src/main/kotlin/de/tiregelwerk/build/Main.kt · run; auch O-01 (F-3), K-05 (F-6)"
     befund: "run hat 42 Zeilen und mischt Argument-Parsing mit Index-Arithmetik, Auswahl der Betriebsart, Build und Fehlerbehandlung; Optionen als Map, das Flag als leerer String."
     fix: "Data Class BuildArgs mit parseArgs, writeSiteOnly, buildVersion und gemeinsamer Fehlerbehandlung herauslösen; run integriert nur noch"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-03
     sicht: tests
     schwere: hoch
@@ -42,8 +42,8 @@ befunde:
     regel: "A-07 · tooling/build/src/test/kotlin/de/tiregelwerk/build/SqliteBuilderTest.kt · run rejects invalid version"
     befund: "Der Test für --version ../x bleibt grün, auch wenn die Versionsprüfung in SqliteBuilder.build fehlt."
     fix: "Meldung 'Ungültige Version: ../x' prüfen und dass site/ nicht entsteht; direkter Test auf SqliteBuilder.build mit assertFailsWith"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-04
     sicht: sicherheit
     schwere: mittel
@@ -51,8 +51,8 @@ befunde:
     regel: "S-14 · .github/workflows/publish.yml · jobs.prepare.steps.plan (Tag-Zweig); auch observability-Hinweis workflow_dispatch"
     befund: "Ein Tag auf einem beliebigen Commit und ein Hand-Start auf einem Feature-Branch veröffentlichen einen nicht gemergten Stand."
     fix: "In prepare für jede neue Version git merge-base --is-ancestor HEAD origin/main verlangen; Tag-Ruleset und Deployment-Policy für github-pages in der README als Repo-Einstellung nennen"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-05
     sicht: tests
     schwere: mittel
@@ -60,8 +60,8 @@ befunde:
     regel: "A-03 · .github/workflows/publish.yml · jobs.prepare.steps.plan"
     befund: "Versionsberechnung und -prüfung stehen nur als Bash im Workflow und haben keinen automatisierten Test."
     fix: "Reine Logik (N, Format, schon vorhanden, nicht neuer, nicht nach der aktuellen Woche) nach .github/scripts/release-version.sh auslagern, Woche und bekannte Versionen als Eingabe; JUnit-Test ruft das Skript per ProcessBuilder mit allen Fällen auf"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-06
     sicht: tests
     schwere: mittel
@@ -69,8 +69,8 @@ befunde:
     regel: "A-05 · tooling/build/src/main/kotlin/de/tiregelwerk/build/Main.kt · run"
     befund: "Fehlertests prüfen nur das Präfix, nicht den Grund; leeres site/v/ und --date bzw. --previous ohne Wert sind ungetestet."
     fix: "Test für leeres site/v/ mit 'Keine Version unter'; Sammeltest auf Paare aus Argumenten und erwarteter Meldung umstellen, inkl. --date und --previous ohne Wert; im Test ohne site/v die Meldung 'fehlt' prüfen"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-07
     sicht: observability
     schwere: mittel
@@ -78,8 +78,8 @@ befunde:
     regel: "OB-10 · .github/workflows/publish.yml · concurrency"
     befund: "Die Concurrency-Gruppe pages verwirft ältere wartende Läufe ohne Meldung; ein so verworfener Tag-Lauf bleibt unveröffentlicht."
     fix: "Unveröffentlichte Tags in prepare als Warnung melden (B-01) und den Wiederanlauf in der README beschreiben; die Gruppe bleibt auf Workflow-Ebene, weil Job-Concurrency wartende Jobs ebenso verwirft"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-08
     sicht: sicherheit
     schwere: niedrig
@@ -87,8 +87,8 @@ befunde:
     regel: "S-04 · .github/workflows/publish.yml · jobs.prepare.steps.plan (Regex)"
     befund: "Keine Obergrenze: ein Tag in der Zukunft oder mit sehr großem N wird latest und blockiert alle folgenden Wochenläufe."
     fix: "Jahr.KW der Version darf nicht nach der aktuellen Woche liegen; N höchstens zweistellig"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-09
     sicht: sicherheit
     schwere: niedrig
@@ -96,8 +96,8 @@ befunde:
     regel: "S-09 · .github/workflows/publish.yml · jobs.release"
     befund: "Gradle-Build und eine Dritt-Action auf beweglichem Tag laufen im Job mit contents: write, der Token bleibt in .git/config."
     fix: "Job jar (contents: read, persist-credentials: false) baut das JAR als Artefakt; release lädt es nur hoch; softprops/action-gh-release per Commit-SHA pinnen"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-10
     sicht: sicherheit
     schwere: niedrig
@@ -105,8 +105,8 @@ befunde:
     regel: "S-04 · .github/workflows/publish.yml · Bisherige Versionen von Pages holen; S-04 · tooling/mcp/src/main/kotlin/de/tiregelwerk/mcp/Sources.kt · Remote.source"
     befund: "Versionen aus versions.json werden ungeprüft als Pfad genutzt (site/v/$v, Cache des MCP-Servers)."
     fix: "Format an beiden Stellen prüfen (Bash-Regex im Workflow, require im Remote mit Test für ../x)"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-11
     sicht: observability
     schwere: niedrig
@@ -114,8 +114,8 @@ befunde:
     regel: "OB-08 · .github/workflows/publish.yml · jobs.prepare.steps.plan"
     befund: "curl ohne Timeout und Retry, deploy ohne Job-Timeout."
     fix: "curl mit --connect-timeout 10 --max-time 60 --retry 3 --retry-delay 5 an allen Abrufen; deploy timeout-minutes: 15"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-12
     sicht: observability
     schwere: niedrig
@@ -123,8 +123,8 @@ befunde:
     regel: "OB-02 · .github/workflows/publish.yml · jobs.prepare.steps.plan"
     befund: "Fehler ohne ::error::-Annotation, Ergebnis ohne Step-Summary."
     fix: "Fehlermeldungen als ::error::, neue Version als ::notice:: und in GITHUB_STEP_SUMMARY"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-13
     sicht: observability
     schwere: niedrig
@@ -132,8 +132,8 @@ befunde:
     regel: "OB-11 · tooling/build/src/main/kotlin/de/tiregelwerk/build/Main.kt · run"
     befund: "Unbekannte Optionen werden als Wurzelpfad gelesen."
     fix: "Argumente mit -- außer den bekannten Optionen ablehnen; Testfall --versoin"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-14
     sicht: observability
     schwere: niedrig
@@ -141,8 +141,8 @@ befunde:
     regel: "OB-12 · README.md · Versionen und wo sie liegen"
     befund: "Kein Wiederanlauf für Teilzustände dokumentiert."
     fix: "README: rot in release → im selben Lauf 'Re-run failed jobs', keinen Tag von Hand; rot in prepare/build → nichts veröffentlicht; abgebrochener Tag-Lauf → Warnung, neu starten"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-15
     sicht: clean-code
     schwere: niedrig
@@ -150,8 +150,8 @@ befunde:
     regel: "R-01 · Main.kt · run; O-04 · Main.kt · usage"
     befund: "Abbruchmeldung mit return 1 steht viermal im Code; usage gibt keine Hilfe aus, sondern bricht ab."
     fix: "usage in abort umbenennen und alle Abbruchstellen darüber führen"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-16
     sicht: clean-code
     schwere: niedrig
@@ -159,8 +159,8 @@ befunde:
     regel: "O-04 · tooling/build/src/main/kotlin/de/tiregelwerk/build/SqliteBuilder.kt · build"
     befund: "Parameter release enthält eine Version."
     fix: "Regex in versionPattern umbenennen, Parameter in version; Aufruf mit benannten Argumenten"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-17
     sicht: tests
     schwere: niedrig
@@ -168,8 +168,8 @@ befunde:
     regel: "KT-03 · tooling/build/src/main/kotlin/de/tiregelwerk/build/Main.kt · run"
     befund: "--previous ist nach dem neuen Parser nicht über run getestet."
     fix: "Test mit --previous vor dem Root, der previous in changes.json prüft"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
   - id: B-18
     sicht: tests
     schwere: niedrig
@@ -177,5 +177,5 @@ befunde:
     regel: "A-07 · SqliteBuilderTest.kt · run site-only writes site files"
     befund: "Der Test prüft llms.txt, schema/ und 'keine neue Version' nicht."
     fix: "Assertions für llms.txt, nicht leeres schema/ und dass site/v nur 2026.12.0 enthält"
-    status: offen
-    nachweis: null
+    status: behoben
+    nachweis: c2c2ab1
