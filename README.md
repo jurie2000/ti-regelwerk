@@ -76,17 +76,6 @@ nutzt und wie er belegt antwortet: Ordner
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
-**Optionen** (an `args` anhängen)
-
-| Option | Wirkung |
-|---|---|
-| `--version <v>` | feste Version statt der neuesten |
-| `--data <pfad/ti.sqlite>` | lokale Datei statt Download |
-| `--base-url <url>` | andere Adresse als GitHub Pages (auch `TI_REGELWERK_BASE_URL`) |
-
-Heruntergeladene Daten liegen in `~/.cache/ti-regelwerk`
-(änderbar mit `TI_REGELWERK_CACHE`).
-
 ## Wie die Pipeline aufgebaut ist
 
 Inhalte kommen nur über einen **Pflege-Lauf** ins Regelwerk. Er startet in
