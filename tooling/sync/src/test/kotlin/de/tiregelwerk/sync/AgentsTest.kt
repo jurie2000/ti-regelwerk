@@ -454,19 +454,23 @@ class AgentsTest {
     }
 
     @Test
-    fun `die sechs Fach-Agents haben Skill, nur lesende Werkzeuge und den Hook mit Profil reviewer`() {
+    fun `die sechs Fach-Agents haben Modell, Skill, nur lesende Werkzeuge und den Hook mit Profil reviewer`() {
+        // Security entscheidet über Blocker und bekommt Opus; die regelbasierten Sichten laufen auf Sonnet (Konzept 002, Frage 4).
         val agents =
             mapOf(
-                "security-reviewer" to "appsec-review",
-                "test-coverage-reviewer" to "test-coverage-review",
-                "clean-code-reviewer" to "clean-code-review",
-                "architecture-reviewer" to "architecture-review",
-                "performance-reviewer" to "performance-review",
-                "observability-reviewer" to "observability-review",
+                "security-reviewer" to Triple("appsec-review", "opus", "high"),
+                "test-coverage-reviewer" to Triple("test-coverage-review", "sonnet", "medium"),
+                "clean-code-reviewer" to Triple("clean-code-review", "sonnet", "medium"),
+                "architecture-reviewer" to Triple("architecture-review", "sonnet", "medium"),
+                "performance-reviewer" to Triple("performance-review", "sonnet", "medium"),
+                "observability-reviewer" to Triple("observability-review", "sonnet", "medium"),
             )
-        for ((name, skill) in agents) {
+        for ((name, e) in agents) {
+            val (skill, model, effort) = e
             val fm = frontmatter(name)
             assertEquals(name, fm["name"].asText())
+            assertEquals(model, fm["model"].asText(), "$name: Modell")
+            assertEquals(effort, fm["effort"].asText(), "$name: effort")
             assertEquals("Read, Grep, Glob, Bash", fm["tools"].asText(), "$name: Werkzeuge")
             assertEquals(listOf(skill), fm["skills"].map { it.asText() }, "$name: Skill")
             assertTrue(claude.resolve("skills/$skill/SKILL.md").exists(), "$name: Skill $skill fehlt")
@@ -474,7 +478,9 @@ class AgentsTest {
         }
         assertTrue(claude.resolve("skills/pr-review/SKILL.md").exists(), "Skill pr-review fehlt")
         assertTrue(claude.resolve("commands/pr-review.md").exists(), "Command /pr-review fehlt")
+        assertTrue(claude.resolve("skills/review-ablauf/SKILL.md").exists(), "Skill review-ablauf fehlt")
         assertFalse(claude.resolve("skills/security-review").exists(), "Projekt-Skill security-review verdeckt den eingebauten Skill")
+        assertFalse(claude.resolve("skills/review").exists(), "Projekt-Skill review verdeckt den eingebauten Befehl /review")
     }
 
     private fun assertGuardHook(

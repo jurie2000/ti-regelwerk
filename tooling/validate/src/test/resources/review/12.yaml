@@ -1,0 +1,39 @@
+# Fixture: Code-PR nach Fix und Nachprüfung.
+pr: 12
+typ: code
+art: tooling
+sichten:
+  - sicht: tests
+    ergebnis: geprueft
+  - sicht: clean-code
+    ergebnis: geprueft
+  - sicht: sicherheit
+    ergebnis: geprueft
+  - sicht: performance
+    ergebnis: nicht-betroffen
+    grund: Auslöser P fehlt, keine Schleife über Fachdaten
+  - sicht: architektur
+    ergebnis: nicht-betroffen
+    grund: Auslöser A fehlt, kein neues Modul
+  - sicht: observability
+    ergebnis: nicht-betroffen
+    grund: Auslöser O fehlt, kein externer Aufruf
+befunde:
+  - id: B-01
+    sicht: sicherheit
+    schwere: hoch
+    ort: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/Fetch.kt:fetch
+    regel: "S-10 · tooling/sync/src/main/kotlin/de/tiregelwerk/sync/Fetch.kt · fetch"
+    befund: Weiterleitungen werden ohne Prüfung des Ziel-Hosts verfolgt.
+    fix: "Redirects abschalten und jedes Ziel gegen die Host-Allowlist prüfen"
+    status: behoben
+    nachweis: abc1234
+  - id: B-02
+    sicht: tests
+    schwere: niedrig
+    ort: tooling/sync/src/test/kotlin/de/tiregelwerk/sync/FetchTest.kt
+    regel: "A-04 · FetchTest.kt · redirect"
+    befund: Kein Test für eine Weiterleitung auf einen fremden Host.
+    fix: "Test mit Weiterleitung auf example.org ergänzen, erwartet Abbruch"
+    status: widerlegt
+    nachweis: "Test FetchTest.`redirect auf fremden Host bricht ab` besteht seit abc1234"

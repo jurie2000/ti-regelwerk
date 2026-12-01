@@ -14,7 +14,7 @@ fun run(
     val root = Path.of(list.filterIndexed { i, a -> !a.startsWith("--") && (i == 0 || list[i - 1] != "--base") }.firstOrNull() ?: ".")
     // Datenlint nur, wo Regeln liegen (Repo); Test-Bäume ohne `rules/` prüft nur der Validator.
     val lint = if (root.resolve("rules/vocabulary.yaml").toFile().exists()) DataLint.check(root) else emptyList()
-    val findings = Validator.validate(root) + lint + (base?.let { PrMode.check(root, it) } ?: emptyList())
+    val findings = Validator.validate(root) + lint + Review.check(root) + (base?.let { PrMode.check(root, it) } ?: emptyList())
     findings.forEach { out.println(it) }
     return if (findings.any { it.severity == Severity.ERROR }) 1 else 0
 }

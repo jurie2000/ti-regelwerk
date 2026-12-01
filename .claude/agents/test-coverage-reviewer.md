@@ -2,6 +2,8 @@
 name: test-coverage-reviewer
 description: Prüft Projekte und Pull Requests auf Testbarkeit, Testabdeckung und Testqualität (Spring Boot, Kotlin, React, TypeScript) und liefert einen priorisierten Report mit konkreten Testvorschlägen. Proaktiv einsetzen, wenn nach Tests, Coverage, Edge Cases, fehlenden Tests oder Teststrategie gefragt wird oder ein PR vor dem Merge geprüft werden soll.
 tools: Read, Grep, Glob, Bash
+model: sonnet
+effort: medium
 skills:
   - test-coverage-review
 hooks:

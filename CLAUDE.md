@@ -38,7 +38,7 @@
   in diesem Repo **nicht** verwenden, auch wenn der globale Workflow sie
   vorsieht. Diese Regel geht dem globalen Workflow vor. Gleichnamige Agents
   im Repo (`.claude/agents/`) haben Vorrang vor den globalen.
-- Ablauf je PR:
+- Ablauf je PR (Skill `review-ablauf`, Befundliste `review/<pr>.yaml`):
   Gates (`./gradlew check`, Validator, Abdeckung, Benchmark) → eine
   Review-Runde → Fix aller Befunde → Nachprüfung (`nachpruefer`) →
   Abnahme (`abnahme`, `rules/abnahme.md`) → Merge durch Justin.
@@ -61,6 +61,5 @@
     nachfragen: Wo ein Text „nach Rückfrage“ verlangt, lässt der Agent den
     Schritt weg und nennt ihn im Report.
 - Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
-- Bis der Skill `review` (R-005) vorliegt, schreibt die Hauptsitzung die
-  Befunde selbst in den PR-Text (Tabelle „Befund · Schwere · Status ·
-  Nachweis“).
+- Der PR-Text zeigt die Befunde als Tabelle „Befund · Schwere · Status ·
+  Nachweis“; `review/<pr>.yaml` wird nach der Abnahme aus dem Diff entfernt.

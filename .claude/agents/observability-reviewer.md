@@ -2,6 +2,8 @@
 name: observability-reviewer
 description: Prüft Projekte und Pull Requests auf Betriebsreife (Logging, verschluckte Fehler, Metriken, Tracing, Health-Checks, Timeouts, Retries, Circuit Breaker, Graceful Shutdown, Frontend-Fehlertracking) und liefert Findings mit Incident-Szenario und Fix. Proaktiv einsetzen, wenn externe Aufrufe, Fehlerbehandlung, Konfiguration oder Deployment-Dateien geändert werden.
 tools: Read, Grep, Glob, Bash
+model: sonnet
+effort: medium
 skills:
   - observability-review
 hooks:
