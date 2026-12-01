@@ -1,0 +1,72 @@
+package de.tiregelwerk.gates
+
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import org.junit.jupiter.api.Test
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class BenchTest {
+    private val fixtures = Path.of("../model/src/test/resources/fixtures").toAbsolutePath().normalize()
+
+    private fun json(values: Map<String, Double>): Path =
+        Files.createTempFile("bench", ".json").also { jacksonObjectMapper().writeValue(it.toFile(), values) }
+
+    private fun compare(vararg args: String): Pair<Int, String> {
+        val out = ByteArrayOutputStream()
+        return BenchCompare.run(args.toList(), PrintStream(out)) to out.toString()
+    }
+
+    @Test
+    fun `gate is red with an artificial delay`() {
+        val fast = Bench.measure(minBatchMs = 20, rounds = 3) { Thread.sleep(1) }
+        val slow = Bench.measure(minBatchMs = 20, rounds = 3) { Thread.sleep(3) }
+        val (code, text) = compare(json(mapOf("get" to fast)).toString(), json(mapOf("get" to slow)).toString(), "--limit", "20")
+        assertEquals(1, code, text)
+        assertTrue("Langsamer als erlaubt (> 20.0 %): get" in text, text)
+    }
+
+    @Test
+    fun `limit is a strict upper bound`() {
+        val rows =
+            BenchCompare.compare(
+                mapOf("a" to 10.0, "b" to 10.0, "c" to 10.0),
+                mapOf(
+                    "a" to 12.0,
+                    "b" to 12.1,
+                    "c" to 5.0,
+                    "neu" to 99.0,
+                ),
+            )
+        assertEquals(listOf("b"), BenchCompare.regressions(rows, 20.0).map { it.name })
+        assertEquals(null, rows.single { it.name == "neu" }.change)
+    }
+
+    @Test
+    fun `equal results and missing baseline are green`() {
+        val same = json(mapOf("build" to 5.0, "search" to 0.2))
+        assertEquals(0, compare(same.toString(), same.toString()).first)
+        val (code, text) = compare("gibt-es-nicht.json", same.toString())
+        assertEquals(0, code)
+        assertTrue("Vergleich entfällt" in text)
+        assertEquals(2, compare(same.toString()).first)
+    }
+
+    @Test
+    fun `bench measures build and the five tools`() {
+        val out = Files.createTempDirectory("bench").resolve("bench.json")
+        assertEquals(
+            0,
+            run(arrayOf("bench", "--out", out.toString(), "--fixtures", fixtures.toString()), PrintStream(ByteArrayOutputStream())),
+        )
+        val result = Bench.read(out)
+        assertEquals(listOf("build", "search", "get", "getFlow", "neighbors", "changesSince"), result.keys.toList())
+        assertTrue(result.values.all { it > 0 })
+    }
+
+    @Test
+    fun `unknown command`() = assertEquals(2, run(arrayOf("nichts"), PrintStream(ByteArrayOutputStream())))
+}

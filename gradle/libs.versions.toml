@@ -9,6 +9,7 @@ mcp-sdk = "0.16.0"
 shadow = "9.6.1"
 pdfbox = "3.0.5"
 jsoup = "1.21.1"
+kover = "0.9.11"
 
 [libraries]
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -29,3 +30,4 @@ mcp-sdk-server = { module = "io.modelcontextprotocol:kotlin-sdk-server", version
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint-plugin" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
+kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
