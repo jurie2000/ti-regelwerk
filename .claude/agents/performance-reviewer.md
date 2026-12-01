@@ -2,7 +2,8 @@
 name: performance-reviewer
 description: Prüft Projekte und Pull Requests statisch auf Performance- und Skalierungsprobleme (N+1, unbegrenzte Listen, Indizes, blockierendes I/O, Caching, Speicher, Re-Renders, Bundle-Größe) und liefert Findings mit Fix und Messvorschlag. Proaktiv einsetzen, wenn Datenzugriff, Listen-Endpunkte, Batch-Jobs oder Frontend-Rendering geändert werden.
 tools: Read, Grep, Glob, Bash
-skills: performance-review
+skills:
+  - performance-review
 hooks:
   PreToolUse:
     - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"

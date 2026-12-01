@@ -2,7 +2,8 @@
 name: architecture-reviewer
 description: Prüft Projekte und Pull Requests auf Architekturverstöße (Abhängigkeitsrichtung, Zyklen, Schichten, Modulgrenzen, Datenhoheit) für Spring Boot, Kotlin, React und TypeScript und liefert Findings mit Zielstruktur und Architekturtest. Proaktiv einsetzen, wenn Module, Pakete, Abhängigkeiten oder die Zielarchitektur geprüft werden sollen.
 tools: Read, Grep, Glob, Bash
-skills: architecture-review
+skills:
+  - architecture-review
 hooks:
   PreToolUse:
     - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"

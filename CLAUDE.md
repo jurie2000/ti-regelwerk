@@ -46,6 +46,20 @@
   **Merge-Kriterien:** `rules/review-code.md`. Sie ersetzen die
   Standard-Entscheidung des Skills; jeder Befund wird behoben oder
   `widerlegt`, es gibt keine „Empfehlungen als Ticket“.
+- Grenzen der Fach-Agents (Profil `reviewer` in `.claude/hooks/agent-guard.py`).
+  Sie gehen den Agent- und Skill-Texten vor, und die Hauptsitzung gibt sie
+  jedem Fach-Agent im Auftrag mit:
+  - Read, Grep und Glob immer mit Pfad unterhalb der Projektwurzel, nie die
+    Wurzel selbst, nie `.git/` oder `archive/`.
+  - Bash nur als einzelner Befehl ohne `| ; & < > $ ( ) \` und ohne
+    `{ } * ? [ ] !`. Mehrere Suchbegriffe heißt mehrere Aufrufe.
+  - Erlaubt: `grep`, `ls`, `find` mit Pfad; `./gradlew <check|test|kover…>
+    --offline`; `git diff|log|show|blame --no-ext-diff --no-textconv …`,
+    `git merge-base|rev-parse|ls-files` ohne Optionen vor dem Unterbefehl.
+  - Kein `npm`, `npx`, `mvn`, `osv-scanner` und keine Netz-Scans. Was davon
+    fehlt, steht im Report als „nicht geprüft“. Subagents können nicht
+    nachfragen: Wo ein Text „nach Rückfrage“ verlangt, lässt der Agent den
+    Schritt weg und nennt ihn im Report.
 - Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
 - Bis der Skill `review` (R-005) vorliegt, schreibt die Hauptsitzung die
   Befunde selbst in den PR-Text (Tabelle „Befund · Schwere · Status ·

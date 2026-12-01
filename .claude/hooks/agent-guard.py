@@ -34,8 +34,9 @@ PROFILES = {
         name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
         for name in ("pruefer", "nachpruefer", "abnahme")
     },
-    # Fach-Review-Agents aus /pr-review (docs/002-review.md, 4.1): nur lesend; Bash für ./gradlew, Suche und lesendes git.
-    "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "git": True},
+    # Fach-Review-Agents aus /pr-review (docs/002-review.md, 4.1): nur lesend. Sie lesen fremden PR-Inhalt (Prompt-Injection),
+    # darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.
+    "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "strict_bash": True},
 }
 GRADLE = re.compile(r"^\./gradlew( [A-Za-z0-9_:.=/\-\"' ]*)?$")
 # Alles, was Befehle verketten, umleiten oder einbetten kann.
@@ -51,9 +52,24 @@ GREP_OPT = re.compile(r"^-[rnilcFEwHhs]+$|^-[ABC][0-9]{1,3}$|^--include=[A-Za-z0
 LS_OPT = re.compile(r"^-[la1R]+$")
 GLOB_CHARS = re.compile(r"[*?\[\]{}~]")
 FIND_TEST = re.compile(r"^(-name|-iname)$")
-GIT_READ = {"diff", "log", "show", "merge-base", "status", "rev-parse", "blame", "ls-files"}
-# Optionen, mit denen auch lesende git-Befehle schreiben oder fremde Programme starten.
-GIT_DENY = re.compile(r"^--(output|ext-diff|textconv|exec|upload-pack)(=|$)|^-o$")
+GIT_READ_SUBCOMMANDS = {"diff", "log", "show", "merge-base", "rev-parse", "blame", "ls-files"}
+# Ohne diese Optionen starten diff/log/show/blame über lokale Konfiguration externe Diff- oder textconv-Programme.
+GIT_REQUIRED_OPT = {"--no-ext-diff", "--no-textconv"}
+GIT_ALLOWED_OPT = GIT_REQUIRED_OPT | {
+    "--", "--stat", "--numstat", "--shortstat", "--name-only", "--name-status", "--summary", "--oneline",
+    "-p", "--patch", "-s", "--no-patch", "--no-color", "--cached", "--merge-base", "--follow", "--reverse",
+    "--first-parent", "--no-merges", "--decorate", "-w", "--ignore-all-space", "-M", "--find-renames",
+    "--porcelain", "-n", "-S", "-G", "--abbrev-ref", "--short", "--verify", "--is-ancestor",
+}
+GIT_ALLOWED_VALUE_OPT = re.compile(
+    r"^--(format|pretty|max-count|since|until|author|grep|abbrev|unified|diff-filter)=.+$|^-[SG].+$|^-[0-9]{1,4}$|^-U[0-9]{1,3}$"
+)
+# Die Shell expandiert nach dem Hook: Brace-, Glob- und Tilde-Expansion könnten gesperrte Optionen erst dann erzeugen.
+GIT_SAFE_CHARS = re.compile(r"^[A-Za-z0-9 _./:@^~=,%+\"'-]*$")
+GIT_EXPANDING_WORD = re.compile(r"^[~=^]|[=:]~")
+GRADLE_STRICT_TASK = re.compile(r"^(:[A-Za-z0-9-]+)*:?(check|test|koverXmlReport|koverHtmlReport|koverVerify)$")
+GRADLE_STRICT_FLAGS = {"--offline", "--console=plain", "-q", "--quiet"}
+GRADLE_TEST_FILTER = re.compile(r"^[A-Za-z0-9_.]+$")
 
 
 def search_path(root, profile, path):
@@ -116,13 +132,51 @@ def check_search(profile, root, command):
         deny(msg)
 
 
-def check_git(tokens):
-    """Nur lesende git-Unterbefehle, keine Optionen vor dem Unterbefehl (-c, -C, --git-dir …)."""
-    if len(tokens) < 2 or tokens[1] not in GIT_READ:
-        deny(f"git nur lesend: {', '.join(sorted(GIT_READ))}; keine Optionen vor dem Unterbefehl.")
-    for t in tokens[2:]:
-        if GIT_DENY.match(t):
-            deny(f"git-Option nicht erlaubt: {t}")
+def split_or_deny(command):
+    try:
+        return shlex.split(command)
+    except ValueError:
+        deny(f"Aufruf nicht lesbar (Anführungszeichen prüfen): {command}")
+
+
+def check_git(profile, root, command):
+    """Lesendes git per Allowlist für Zeichen, Unterbefehl, Optionen und Pfade.
+
+    Bewusste Grenze: `git log -p` ohne Pfad zeigt auch Änderungen in archive/; nur Pfade, die der Agent nennt, werden geprüft.
+    """
+    if not GIT_SAFE_CHARS.match(command):
+        deny("git: nur einfache Argumente, keine Shell-Expansion ({ } * ? [ ] ! # $).")
+    tokens = split_or_deny(command)
+    if len(tokens) < 2 or tokens[1] not in GIT_READ_SUBCOMMANDS:
+        deny(f"git nur lesend: {', '.join(sorted(GIT_READ_SUBCOMMANDS))}; keine Optionen vor dem Unterbefehl.")
+    args = tokens[2:]
+    if tokens[1] in ("diff", "log", "show", "blame") and not GIT_REQUIRED_OPT <= set(args):
+        deny(f"git {tokens[1]} nur mit --no-ext-diff --no-textconv.")
+    for t in args:
+        if GIT_EXPANDING_WORD.search(t):
+            deny(f"git-Argument nicht erlaubt (Shell-Expansion): {t}")
+        if t.startswith("-"):
+            if t not in GIT_ALLOWED_OPT and not GIT_ALLOWED_VALUE_OPT.match(t):
+                deny(f"git-Option nicht erlaubt: {t}")
+            continue
+        path = t.split(":", 1)[1] if ":" in t else t  # <rev>:<pfad>
+        if t.startswith(":") or os.path.isabs(path) or not inside(root, path, PROFILES[profile]["read"]):
+            deny(f"git-Pfad außerhalb des Lesebereichs: {t}")
+
+
+def check_gradle_strict(command):
+    """Nur Tests und Kover, offline; keine Init-Skripte, fremden Projekte oder Properties."""
+    tokens = split_or_deny(command)
+    if tokens[0] != "./gradlew" or "--offline" not in tokens:
+        deny("gradlew nur als './gradlew <check|test|kover…> --offline'.")
+    rest = tokens[1:]
+    while rest:
+        if rest[0] == "--tests" and len(rest) >= 2 and GRADLE_TEST_FILTER.match(rest[1]):
+            rest = rest[2:]
+        elif rest[0] in GRADLE_STRICT_FLAGS or GRADLE_STRICT_TASK.match(rest[0]):
+            rest = rest[1:]
+        else:
+            deny(f"gradlew-Argument nicht erlaubt: {rest[0]}")
 
 
 def check_bash(profile, root, command):
@@ -131,13 +185,13 @@ def check_bash(profile, root, command):
     command = command.strip()
     if METACHARS.search(command):
         deny("Bash nur als einzelner Aufruf ohne Verkettung, Umleitung oder Einbettung (kein git push, curl, gh, wget …).")
-    if GRADLE.match(command):
-        return
-    if PROFILES[profile].get("git") and command.startswith("git "):
-        try:
-            check_git(shlex.split(command))
-        except ValueError:
-            deny("git-Aufruf nicht lesbar.")
+    if PROFILES[profile].get("strict_bash"):
+        first = command.split(" ", 1)[0]
+        if first == "./gradlew":
+            return check_gradle_strict(command)
+        if first == "git":
+            return check_git(profile, root, command)
+    elif GRADLE.match(command):
         return
     check_search(profile, root, command)
 
@@ -175,6 +229,11 @@ def main():
         # Grep/Glob ohne Pfad durchsuchen das ganze Projekt: ausdrücklich verlangen.
         if not path or not inside(root, path, PROFILES[profile]["read"]):
             deny(f"{profile} darf {path or '(ohne Pfad)'} nicht lesen bzw. durchsuchen.")
+        if tool != "Read" and os.path.realpath(os.path.join(root, path)) == os.path.realpath(root):
+            deny("Die Projektwurzel darf nicht durchsucht werden (archive/ und .git/ liegen darin); Unterordner angeben.")
+        pattern = str(args.get("pattern", "")) if tool == "Glob" else ""
+        if pattern.startswith("/") or ".." in pattern.split("/"):
+            deny(f"Glob-Muster darf den Pfad nicht verlassen: {pattern}")
     else:
         deny(f"Werkzeug {tool} ist für {profile} nicht vorgesehen.")
     sys.exit(0)
