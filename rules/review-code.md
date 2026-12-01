@@ -22,9 +22,11 @@ Diese Kriterien ersetzen die Standard-Entscheidung des Skills `pr-review`
 
 ## Befunde
 
-- Format: `review/<pr-nr>.yaml` nach Abschnitt 6 in `docs/002-review.md`
-  (Felder `id`, `sicht`, `schwere`, `ort`, `regel`, `befund`, `fix`,
-  `status`, `nachweis`).
+- Format: `review/<pr-nr>.yaml` nach `schema/review.json` (Skill
+  `review-ablauf`): Kopf `pr`, `typ`, `art`, die Liste `sichten` (jede Sicht
+  mit `geprueft` oder `nicht-betroffen` und `grund`) und je Befund die Felder
+  `id`, `sicht`, `schwere`, `ort`, `regel`, `befund`, `fix`, `status`,
+  `nachweis`. Der Validator prüft die Datei.
 - Schwere aus den Fach-Reviews: Blocker und Kritisch → `hoch`; Hoch,
   Mittel, Niedrig bleiben. Info wird nur dann ein Befund (`niedrig`), wenn
   er einen konkreten Fix hat, sonst steht er nur im Report.
