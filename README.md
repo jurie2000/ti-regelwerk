@@ -97,45 +97,6 @@ nutzt und wie er belegt antwortet: Ordner
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
-## Wie die Pipeline aufgebaut ist
-
-Inhalte kommen nur über einen **Pflege-Lauf** ins Regelwerk. Er startet in
-Claude Code mit `/spec-sync <Auftrag>`, arbeitet die Schritte aus
-`playbooks/spec-sync.yaml` ab und endet als Pull Request, den ein Mensch
-mergt. Ein Lauf hat genau einen Modus: `neu` (Bereich aufnehmen), `spec`
-(Quelle hat neue Version) oder `korrektur` (Fehler berichtigen).
-
-```mermaid
-flowchart LR
-    A(["Auftrag<br/>/spec-sync"])
-    P1["<b>1 · Quellen finden</b><br/>triage<br/>discover<br/>scope<br/>sources-check<br/>sections"]
-    P2["<b>2 · Fakten gewinnen</b><br/>extract<br/>coverage<br/>locate<br/>verify"]
-    P3["<b>3 · Vorschlag</b><br/>assign-ids<br/>propose<br/>validate<br/>pr"]
-    P4["<b>4 · Review</b><br/>Gates<br/>Review<br/>Fix<br/>Nachprüfung<br/>Abnahme"]
-    P5(["<b>5 · Merge</b><br/>Mensch"])
-    P6["<b>6 · Veröffentlichung</b><br/>GitHub Pages"]
-    A --> P1 --> P2 --> P3 --> P4 --> P5 --> P6
-
-    classDef human fill:#FAECE7,stroke:#993C1D,color:#712B13
-    class A,P5 human
-```
-
-## Aufbau des Repos
-
-| Ordner | Inhalt |
-|---|---|
-| `data/` | das Regelwerk: `sources/`, `facts/`, `model/` (components, connections, flows, rules) |
-| `archive/` | abgelaufene Stände |
-| `schema/` | JSON Schemas je Eintragsart |
-| `rules/` | Datenvertrag, Mustereinträge, Vokabular, Review- und Abnahmeregeln |
-| `playbooks/` | Schritte des Pflege-Laufs |
-| `tooling/` | Kotlin: `model`, `validate`, `build`, `mcp`, `sync`, `gates` |
-| `.claude/` | Befehle, Skills und Agents der Pipeline |
-| `consumer/` | Skill für Agents, die das Regelwerk nutzen |
-| `docs/` | Konzepte |
-
-Lokal prüfen: `./gradlew check`.
-
 ## Lizenzen
 
 Code: MIT (`LICENSE`). Daten in `data/`: CC BY 4.0 (`data/LICENSE`). Wer die
