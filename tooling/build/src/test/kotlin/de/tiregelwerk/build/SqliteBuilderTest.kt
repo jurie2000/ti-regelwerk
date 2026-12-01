@@ -14,6 +14,7 @@ import kotlin.io.path.walk
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -172,18 +173,49 @@ class SqliteBuilderTest {
     }
 
     @Test
-    fun `run rejects invalid version, invalid date and missing option value`() {
+    fun `run rejects version with path segments before writing anything`() {
+        val root = repoCopy()
+        val out = ByteArrayOutputStream()
+        assertEquals(1, run(arrayOf(root.toString(), "--version", "../x"), PrintStream(out)))
+        assertTrue(out.toString().contains("Build abgebrochen: Ungültige Version: ../x"), out.toString())
+        assertFalse(root.resolve("site").exists())
+    }
+
+    @Test
+    fun `build rejects a given version outside the allowed characters`() {
+        val root = repoCopy()
+        val e = assertFailsWith<IllegalArgumentException> { SqliteBuilder.build(root, root.resolve("site"), version = "../x") }
+        assertEquals("Ungültige Version: ../x", e.message)
+        assertFalse(root.resolve("site").exists())
+    }
+
+    @Test
+    fun `run names the reason for invalid date, missing option values and unknown options`() {
         listOf(
-            arrayOf("--version", "../x"),
-            arrayOf("--date", "07.12.2026"),
-            arrayOf("--version"),
-        ).forEach { extra ->
+            arrayOf("--date", "07.12.2026") to "--date erwartet JJJJ-MM-TT: 07.12.2026",
+            arrayOf("--version") to "--version ohne Wert",
+            arrayOf("--date") to "--date ohne Wert",
+            arrayOf("--previous") to "--previous ohne Wert",
+            arrayOf("--versoin", "2026.49.0") to "unbekannte Option --versoin",
+        ).forEach { (extra, expected) ->
             val root = repoCopy()
             val out = ByteArrayOutputStream()
             assertEquals(1, run(arrayOf(root.toString()) + extra, PrintStream(out)), extra.joinToString(" "))
-            assertTrue(out.toString().contains("Build abgebrochen"), out.toString())
-            assertFalse(root.resolve("site/versions.json").exists())
+            assertTrue(out.toString().contains("Build abgebrochen: $expected"), out.toString())
+            assertFalse(root.resolve("site").exists())
         }
+    }
+
+    @Test
+    fun `run with previous before root compares against the given version folder`() {
+        val quiet = PrintStream(ByteArrayOutputStream())
+        val a = repoCopy()
+        assertEquals(0, run(arrayOf(a.toString(), "--version", "2026.48.0"), quiet))
+        val b = repoCopy()
+        val args = arrayOf("--previous", a.resolve("site/v/2026.48.0").toString(), b.toString(), "--version", "2026.49.0")
+        assertEquals(0, run(args, quiet))
+        val changes = JsonBuilder.mapper.readTree(b.resolve("site/v/2026.49.0/changes.json").toFile())
+        assertEquals("2026.48.0", changes["previous"].asText())
     }
 
     @Test
@@ -191,19 +223,46 @@ class SqliteBuilderTest {
         val root = repoCopy()
         assertEquals(0, run(arrayOf(root.toString()), PrintStream(ByteArrayOutputStream())))
         val site = root.resolve("site").toFile()
-        listOf("versions.json", "latest", "index.html", "llms.txt").forEach { site.resolve(it).deleteRecursively() }
+        listOf("versions.json", "latest", "index.html", "llms.txt", "schema").forEach { site.resolve(it).deleteRecursively() }
         root.resolve("data/model/components/bsp-zugang.yaml").writeText("id: kaputt\n")
         assertEquals(0, run(arrayOf(root.toString(), "--site-only"), PrintStream(ByteArrayOutputStream())))
         assertTrue(root.resolve("site/latest/ti.sqlite").exists())
         assertTrue(root.resolve("site/index.html").exists())
+        assertTrue(root.resolve("site/llms.txt").exists())
+        assertTrue(
+            site
+                .resolve("schema")
+                .list()
+                .orEmpty()
+                .isNotEmpty(),
+        )
+        assertEquals(
+            listOf("2026.12.0"),
+            site
+                .resolve("v")
+                .list()
+                .orEmpty()
+                .toList(),
+        )
         assertTrue(Files.readString(root.resolve("site/versions.json")).contains("2026.12.0"))
     }
 
     @Test
-    fun `run site-only fails without any version`() {
+    fun `run site-only fails without site v`() {
         val root = repoCopy()
         val out = ByteArrayOutputStream()
         assertEquals(1, run(arrayOf(root.toString(), "--site-only"), PrintStream(out)))
+        assertTrue(out.toString().contains("fehlt"), out.toString())
+        assertFalse(root.resolve("site/versions.json").exists())
+    }
+
+    @Test
+    fun `run site-only fails when site v exists but is empty`() {
+        val root = repoCopy()
+        Files.createDirectories(root.resolve("site/v"))
+        val out = ByteArrayOutputStream()
+        assertEquals(1, run(arrayOf(root.toString(), "--site-only"), PrintStream(out)))
+        assertTrue(out.toString().contains("Keine Version unter"), out.toString())
         assertFalse(root.resolve("site/versions.json").exists())
     }
 

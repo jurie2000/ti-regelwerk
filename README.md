@@ -36,8 +36,22 @@ das Format `JJJJ.KW.N`: Jahr und ISO-Kalenderwoche der Veröffentlichung,
 - Ein Merge auf `main` veröffentlicht nichts. Eine veröffentlichte Version
   wird nie überschrieben: Ein Tag mit falschem Format, einer schon
   veröffentlichten oder einer älteren Nummer lässt den Workflow rot enden.
+- Veröffentlicht wird nur ein Commit aus `main`. Ein Tag oder Hand-Start auf
+  einem anderen Branch endet rot. Ergänzend in den Repo-Einstellungen: ein
+  Tag-Ruleset für `v*` (Anlegen nur für Maintainer und GitHub Actions,
+  Ändern und Löschen gesperrt) und für das Environment `github-pages` nur
+  `main` und Tags `v*` zulassen.
 - `version` und `date` in `data/meta.yaml` gelten nur für lokale Builds. Der
   Workflow setzt beide aus dem Tag und dem Tag der Veröffentlichung.
+
+**Wenn `publish` rot endet:**
+
+- Rot in `jar` oder `release`: Pages ist schon live. Im selben Lauf „Re-run
+  failed jobs“ starten, keinen Tag von Hand setzen.
+- Rot in `prepare` oder `build`: Nichts ist veröffentlicht. Ursache beheben
+  und neu starten (Hand-Start oder Tag erneut pushen).
+- Ein Tag, dessen Lauf abgebrochen wurde, ist nicht veröffentlicht. Der
+  nächste Lauf meldet ihn als Warnung; den Lauf des Tags neu starten.
 
 Ältere Versionen bleiben abrufbar.
 

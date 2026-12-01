@@ -13,7 +13,7 @@ import java.time.LocalDate
 
 /** Schreibt `ti.sqlite` (data/) und `ti-archive.sqlite` (archive/) mit gleichen Tabellen (Abschnitt 7). */
 object SqliteBuilder {
-    private val version = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*$")
+    private val versionPattern = Regex("^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
     // Gemeinsame Spalten jedes Eintrags: Revision und letzte Änderung (5.4).
     private const val META = "revision INTEGER, change_type TEXT, change_date TEXT, change_note TEXT"
@@ -39,19 +39,19 @@ object SqliteBuilder {
 
     /**
      * Lädt `data/` und `archive/` aus [root], schreibt nach `<site>/v/<version>/` und gibt das Verzeichnis zurück.
-     * [release] und [date] ersetzen Version und Datum aus `data/meta.yaml` (Release-Workflow, Version aus dem Tag).
+     * [version] und [date] ersetzen Version und Datum aus `data/meta.yaml` (Release-Workflow, Version aus dem Tag).
      */
     fun build(
         root: Path,
         site: Path,
-        release: String? = null,
+        version: String? = null,
         date: LocalDate? = null,
     ): Path {
         val repo = CatalogLoader.load(root)
         val stored = requireNotNull(repo.data.meta) { "data/meta.yaml fehlt" }
-        val meta = stored.copy(version = release ?: stored.version, date = date ?: stored.date)
+        val meta = stored.copy(version = version ?: stored.version, date = date ?: stored.date)
         val v = meta.version
-        require(version.matches(v)) { "Ungültige Version: $v" }
+        require(versionPattern.matches(v)) { "Ungültige Version: $v" }
         val dir = site.resolve("v").resolve(v)
         Files.createDirectories(dir)
         write(dir.resolve("ti.sqlite"), repo.data, indexRetired = false, meta)

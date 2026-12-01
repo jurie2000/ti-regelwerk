@@ -13,6 +13,7 @@ import kotlin.io.path.walk
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -65,5 +66,16 @@ class RemoteTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun `rejects a version that is not JJJJ KW N before touching cache or network`() {
+        val cache = Files.createTempDirectory("cache").resolve("c")
+        listOf("../x", "2026.49", "2026.49.0/..").forEach { v ->
+            val e = assertFailsWith<IllegalArgumentException>(v) { Remote("http://127.0.0.1:1/", cache).source(v) }
+            assertEquals("Ungültige Version: $v", e.message)
+        }
+        assertFalse(cache.exists())
+        assertFalse(cache.parent.resolve("x").exists())
     }
 }
