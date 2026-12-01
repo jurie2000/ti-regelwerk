@@ -51,6 +51,9 @@ class DiscoverTest {
             <a href="/docs/gemSpec/dummy_releases/">dummy_releases</a>
             <a href="/prereleases/Draft_X/">Vorab</a>
             <a href="https://evil.example/docs/gemSpec/gemSpec_Fremd/">gemSpec_Fremd</a>
+            <a href="mailto:kontakt@example.org">Kontakt</a>
+            <a href="javascript:void(0)">Skript</a>
+            <a href="/docs/gemSpec/ung ültig/">Kaputt</a>
             </body></html>""",
         )
         serve("/docs/gemProdT/", """<html><body><a href="/docs/gemProdT/gemProdT_Kon_PTV7/">gemProdT_Kon_PTV7</a></body></html>""")
