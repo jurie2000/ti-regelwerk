@@ -76,16 +76,6 @@ nutzt und wie er belegt antwortet: Ordner
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
-**Tools**
-
-| Tool | Wofür |
-|---|---|
-| `search` | Einträge finden, wenn die ID unbekannt ist (`query`, optional `kind`) |
-| `get` | einen Eintrag holen; `include` ergänzt `facts`, `sources`, `history`, `description` |
-| `get_flow` | einen Ablauf mit allen Schritten |
-| `neighbors` | Verbindungen und Regeln einer Komponente |
-| `changes_since` | Änderungen seit einer Version |
-
 **Optionen** (an `args` anhängen)
 
 | Option | Wirkung |
