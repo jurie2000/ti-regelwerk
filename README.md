@@ -18,33 +18,6 @@ flowchart LR
     Q -- source --> F -- basedOn --> M -- Build --> O --> N
 ```
 
-| Eintragsart | Inhalt | Beispiel-ID (aus `rules/referenz/`) |
-|---|---|---|
-| Quelle | gematik-Dokument mit aufgelöster Version | `gemSpec_Beispiel` |
-| Fakt | eine belegte Aussage mit Abschnitt und Fundstelle | `F-BSP-001` |
-| Komponente | Gerät, Dienst oder Anwendung der TI | `beispielterminal` |
-| Verbindung | wer mit wem über welches Protokoll spricht | `beispielterminal-beispielzugang` |
-| Ablauf | Schritte eines Vorgangs in Reihenfolge | `karte-lesen` |
-| Regel | Bedingung, Ausschluss oder Pflicht | `beispielterminal-ein-zugang` |
-
-Jeder Modell-Eintrag nennt in `basedOn` die Fakten, auf denen er beruht, und
-trägt einen Status: `bestätigt`, `plausibel`, `offen` oder `entfallen`.
-Gültigkeit steht in `validFrom` und `validUntil`, frühere Stände bleiben unter
-`previous:` erhalten. So sieht eine Regel aus:
-
-```yaml
-id: beispielterminal-ein-zugang
-kind: constraint
-summary: Ein Beispielterminal ist gleichzeitig nur mit einem Beispielzugang gepairt.
-subjects: [beispielterminal, beispielzugang]
-basedOn: [F-BSP-001]
-status: bestätigt
-validFrom: 2020-01-01
-```
-
-Mustereinträge aller Arten liegen in `rules/referenz/`, der genaue Aufbau in
-`rules/daten.md`.
-
 ## Als MCP-Server nutzen
 
 Der Server läuft lokal (stdio) und liest eine veröffentlichte Version des
