@@ -1,0 +1,33 @@
+# Wortschatz für Texte in data/ (rules/daten.md). Liest der Datenlint (R-002).
+# Ein Begriff kommt nur mit Beleg dazu: Quelle mit aufgelöster Version, in der er so geschrieben steht.
+# Prüft: name, summary, statement, description, note. Nicht: aliases, id, message.
+# Treffer: ganzes Wort, Groß- und Kleinschreibung beachtet, sofern nicht anders angegeben.
+
+terms:
+  - term: eHealth-Kartenterminal
+    source: {id: gemSpec_KT, version: "3.17.1"}
+    # Abkürzungen nur in aliases, nie im Text
+    aliasOnly: [eHealth-KT, KT]
+    forbidden: [Kartenleser, Kartenlesegerät]
+  - term: Konnektor
+    source: {id: gemSpec_Kon, version: "5.28.0"}
+    forbidden: [Connector]
+    # Eigennamen, in denen das verbotene Wort zulässig ist
+    exceptions: [Connector Event Transport Protocol]
+  - term: Kartenterminaldienst
+    source: {id: gemSpec_Kon, version: "5.28.0"}
+
+# Wertungen, Zukunft ohne Frist, Verweise. Ohne Beachtung der Groß- und Kleinschreibung.
+forbiddenWords:
+  wertung: [wichtig, einfach, leider, natürlich, offensichtlich]
+  zukunft: [künftig, zukünftig, demnächst, bald]
+  verweis: [siehe, wie oben, wie unten, oben genannt, s. o.]
+
+# Schlüsselwörter der Spec in Großbuchstaben zeigen kopierten Spec-Text (nur statement).
+forbiddenKeywords: [MUSS, SOLL, DARF, KANN]
+
+# Verbotene Anfänge von summary und statement (Kontext nötig).
+forbiddenStarts: [Dieser, Diese, Dieses, Dort, Hier, Siehe, Wie oben]
+
+# Vorhandene IDs, die der ID-Regel nicht folgen und trotzdem bleiben (IDs ändern sich nie).
+legacyIds: []

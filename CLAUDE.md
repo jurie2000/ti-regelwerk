@@ -22,3 +22,22 @@
 - Änderungen an `data/` nur per PR, nie direkt auf `main`.
 - Vor jedem Commit: `./gradlew check` und Validator auf `data/`.
 - Daten gezielt lesen (grep nach ID), nie ganze Verzeichnisse laden.
+
+## Regeln in `rules/`
+
+- `rules/daten.md`: Aufbau aller Einträge in `data/` (Reihenfolge, Formeln,
+  Namen, Status). Mustereinträge in `rules/referenz/`, Begriffe in
+  `rules/vocabulary.yaml`.
+- `rules/review-code.md`: Merge-Kriterien und Checkliste für Code-PRs.
+- `rules/abnahme.md`: feste Checkliste der Abnahme.
+- `rules/` nur in eigenen PRs der Art `regeln` ändern, Freigabe durch Justin.
+
+## Abweichung vom globalen Workflow
+
+- Die Review-Agents und Review-Skills aus dem globalen Setup (`~/.claude`)
+  in diesem Repo **nicht** verwenden, auch wenn der globale Workflow sie
+  vorsieht. Diese Regel geht dem globalen Workflow vor.
+- Bis die eigenen Review-Regeln in `rules/` und die Agents in
+  `.claude/agents/` dieses Repos vorliegen, gilt als Prüfung nur:
+  `./gradlew check`, der Validator auf `data/` und die Abnahme durch Justin.
+- Danach gilt ausschließlich der Review- und Abnahme-Ablauf aus `rules/`.

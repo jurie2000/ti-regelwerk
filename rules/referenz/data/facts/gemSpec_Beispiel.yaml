@@ -1,0 +1,18 @@
+- id: F-BSP-001
+  source: gemSpec_Beispiel
+  section: "4.2.1"
+  statement: Ein Beispielterminal ist gleichzeitig nur mit einem Beispielzugang gepairt.
+  revision: 1
+  lastChange: {type: neu, date: 2026-11-28}
+- id: F-BSP-002
+  source: gemSpec_Beispiel
+  section: "4.3"
+  statement: Ein Beispielterminal und ein Beispielzugang kommunizieren per SICCT über das LAN.
+  revision: 1
+  lastChange: {type: neu, date: 2026-11-28}
+- id: F-BSP-003
+  source: gemSpec_Beispiel
+  section: "5.1"
+  statement: Der Beispielzugang liest Karten, indem er einen Leseauftrag an das Beispielterminal sendet.
+  revision: 1
+  lastChange: {type: neu, date: 2026-11-28}

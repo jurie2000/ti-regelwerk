@@ -1,0 +1,12 @@
+id: gemSpec_Beispiel
+factPrefix: BSP
+title: Beispiel-Spezifikation
+url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Beispiel/gemSpec_Beispiel_V1.0.0/
+version: "1.0.0"
+retrieved: 2026-11-28
+sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+deadlines:
+  - what: Pflicht für Neuzulassung
+    date: 2027-01-01
+revision: 1
+lastChange: {type: neu, date: 2026-11-28}

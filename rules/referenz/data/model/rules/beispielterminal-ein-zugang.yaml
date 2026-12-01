@@ -1,0 +1,9 @@
+id: beispielterminal-ein-zugang
+kind: constraint
+summary: Ein Beispielterminal ist gleichzeitig nur mit einem Beispielzugang gepairt.
+subjects: [beispielterminal, beispielzugang]
+basedOn: [F-BSP-001]
+status: bestätigt
+validFrom: 2020-01-01
+revision: 1
+lastChange: {type: neu, date: 2026-11-28}

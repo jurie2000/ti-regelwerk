@@ -1,0 +1,21 @@
+id: karte-lesen
+name: Karte lesen
+summary: Der Beispielzugang liest eine Karte über das Beispielterminal aus.
+steps:
+  - n: 1
+    from: beispielzugang
+    to: beispielterminal
+    via: beispielterminal-beispielzugang
+    message: Leseauftrag
+    basedOn: [F-BSP-003]
+  - n: 2
+    from: beispielterminal
+    to: beispielzugang
+    via: beispielterminal-beispielzugang
+    message: Kartendaten
+    basedOn: [F-BSP-003]
+basedOn: [F-BSP-003]
+status: bestätigt
+validFrom: 2020-01-01
+revision: 1
+lastChange: {type: neu, date: 2026-11-28}

@@ -1,0 +1,18 @@
+id: beispielterminal
+name: Beispielterminal
+kind: device
+summary: Liest Karten und ist mit genau einem Beispielzugang gepairt.
+description: >
+  Ausführliche Beschreibung des Beispielterminals.
+aliases: [BT, Beispiel-KT]
+basedOn: [F-BSP-001]
+status: bestätigt
+validFrom: 2027-01-01
+revision: 2
+lastChange: {type: spec, date: 2026-12-03, note: Ab 2027 ist das Beispielterminal nur noch mit einem Beispielzugang gepairt.}
+previous:
+  - validFrom: 2017-01-01
+    validUntil: 2026-12-31
+    summary: Liest Karten und ist mit mehreren Beispielzugängen gepairt.
+    basedOn: [F-BSP-001]
+    status: bestätigt

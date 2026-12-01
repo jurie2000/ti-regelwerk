@@ -1,0 +1,10 @@
+id: beispielterminal-beispielzugang
+a: {component: beispielterminal}
+b: {component: beispielzugang}
+protocol: SICCT
+summary: Beispielterminal und Beispielzugang sprechen SICCT über das LAN.
+basedOn: [F-BSP-002]
+status: bestätigt
+validFrom: 2020-01-01
+revision: 1
+lastChange: {type: neu, date: 2026-11-28}
