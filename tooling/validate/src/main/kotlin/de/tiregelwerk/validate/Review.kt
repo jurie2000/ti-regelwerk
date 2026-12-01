@@ -105,15 +105,19 @@ object Review {
                 val field = "befunde[${b["id"].asText()}]"
                 val sicht = b["sicht"].asText()
                 if (sicht !in checked) err("$field.sicht", "Sicht $sicht ist nicht als geprueft beantwortet")
-                val status = b["status"].asText()
-                val proof = b["nachweis"].textValue().orEmpty()
-                if (status == "offen" && proof.isNotBlank()) err("$field.nachweis", "Status offen, aber Nachweis gesetzt")
-                if (status != "offen" &&
-                    proof.isBlank()
-                ) {
-                    err("$field.nachweis", "Status $status braucht einen Nachweis (Commit, Datei oder Beleg)")
-                }
+                proof(b, "$field.nachweis")
             }
+        }
+
+        /** `offen` ohne, `behoben` und `widerlegt` mit Nachweis; nur Leerzeichen zählen als kein Nachweis. */
+        private fun proof(
+            finding: JsonNode,
+            field: String,
+        ) {
+            val status = finding["status"].asText()
+            val given = finding["nachweis"].textValue().orEmpty().isNotBlank()
+            if (status == "offen" && given) err(field, "Status offen, aber Nachweis gesetzt")
+            if (status != "offen" && !given) err(field, "Status $status braucht einen Nachweis (Commit, Datei oder Beleg)")
         }
 
         private fun duplicates(values: List<String>) =

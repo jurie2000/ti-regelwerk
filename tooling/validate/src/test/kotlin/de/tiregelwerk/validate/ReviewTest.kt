@@ -182,7 +182,9 @@ class ReviewTest {
     @Test
     fun `unreadable file is reported with line and column`() {
         val f = single("13.yaml", "pr: 13", "pr: [13")
-        assertTrue("nicht lesbar" in f.message && f.field.startsWith("Zeile "), "$f")
+        // `pr: [13` steht in Zeile 2; der Parser bemerkt die offene Klammer am Anfang von Zeile 3.
+        assertEquals("Zeile 3, Spalte 4", f.field, "$f")
+        assertTrue(f.message.startsWith("nicht lesbar: "), "$f")
     }
 
     @Test
