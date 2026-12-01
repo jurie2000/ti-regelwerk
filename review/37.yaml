@@ -1,0 +1,199 @@
+pr: 37
+typ: code
+art: tooling
+sichten:
+  - sicht: sicherheit
+    ergebnis: geprueft
+  - sicht: tests
+    ergebnis: geprueft
+  - sicht: clean-code
+    ergebnis: geprueft
+  - sicht: observability
+    ergebnis: geprueft
+  - sicht: architektur
+    ergebnis: nicht-betroffen
+    grund: Auslöser A fehlt, kein neues Modul, keine neue Abhängigkeit
+  - sicht: performance
+    ergebnis: nicht-betroffen
+    grund: Auslöser P fehlt, nur wenige kleine YAML-Dateien, keine Schleife über Fachdaten
+befunde:
+  - id: B-01
+    sicht: tests
+    schwere: mittel
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:check
+    regel: "A-04 · Review.kt · check; auch observability OB-03 · Review.kt · Review.check"
+    befund: Dateien in review/, die nicht auf .yaml enden (z. B. 37.yml), werden ohne Meldung übersprungen.
+    fix: "Jeden Eintrag in review/, der keine reguläre Datei <pr>.yaml ist, als Fehler melden; Test mit review/14.yml"
+    status: offen
+    nachweis: null
+  - id: B-02
+    sicht: tests
+    schwere: mittel
+    ort: tooling/validate/src/test/kotlin/de/tiregelwerk/validate/ReviewTest.kt:schema rejects unknown values and missing fields
+    regel: "A-07 · ReviewTest.kt · schema rejects unknown values and missing fields"
+    befund: Die Schema-Fälle pr und befunde[].sicht bleiben grün, auch wenn die Schema-Regel fehlt.
+    fix: "Helfer schemaBroken, der verlangt, dass das Feld der Meldung mit $ beginnt (Schema-Meldung); Schema-Fälle darauf umstellen"
+    status: offen
+    nachweis: null
+  - id: B-03
+    sicht: sicherheit
+    schwere: niedrig
+    ort: .claude/skills/review-ablauf/SKILL.md:4. Nachprüfung
+    regel: "S-14 · SKILL.md · Nachprüfung/Abnahme"
+    befund: Die Befundliste ist nach dem Review-Commit unbemerkt änderbar; Nachprüfung und Abnahme übernehmen sie ungeprüft.
+    fix: "Review-Commit festhalten; vor der Nachprüfung git diff <review-commit>..HEAD -- review/<pr>.yaml darf je Befund nur status und nachweis ändern, sonst anhalten und an Justin melden; Diff an nachpruefer und abnahme"
+    status: offen
+    nachweis: null
+  - id: B-04
+    sicht: sicherheit
+    schwere: niedrig
+    ort: .claude/skills/review-ablauf/SKILL.md:5. PR-Text und Abnahme
+    regel: "S-13 · SKILL.md · Abnahme Schritt 4"
+    befund: Der Commit nach der Abnahme, der review/<pr>.yaml entfernt, wird nicht mehr geprüft.
+    fix: "Abnahme-Commit festhalten; git diff --stat <abnahme-commit>..HEAD zeigt nur review/<pr>.yaml; beide Hashes in den PR-Text"
+    status: offen
+    nachweis: null
+  - id: B-05
+    sicht: sicherheit
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:check
+    regel: "S-11 · Review.kt · Review.check"
+    befund: Review.check folgt Symlinks unter review/.
+    fix: "Nur reguläre Dateien ohne Symlink-Folgen lesen (NOFOLLOW_LINKS), Symlink als Fehler melden; Test mit Symlink"
+    status: offen
+    nachweis: null
+  - id: B-06
+    sicht: observability
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:check
+    regel: "OB-04 · Review.kt · Review.check"
+    befund: Die Meldung „nicht lesbar“ verliert Zeile, Spalte und bei fehlender Meldung den Fehlertyp.
+    fix: "Gemeinsame Hilfsfunktion unreadable(file, e) in Validator.kt mit Position aus JsonProcessingException, genutzt von Review.kt und Validator.read; Test erwartet Zeile 1"
+    status: offen
+    nachweis: null
+  - id: B-07
+    sicht: tests
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:check
+    regel: "A-04 · Review.kt · check"
+    befund: Leere oder nur kommentierte Befundliste ist nicht getestet und nicht ausdrücklich behandelt.
+    fix: "Leere Datei als eine Meldung „leer“ melden; Test mit review/14.yaml nur mit Kommentar"
+    status: offen
+    nachweis: null
+  - id: B-08
+    sicht: tests
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:relations
+    regel: "A-04 · Review.kt · relations"
+    befund: Nachweis nur aus Leerzeichen wird bei offen anders gewertet als bei behoben; widerlegt ohne Beleg ist ungetestet.
+    fix: "Bei offen isNotBlank prüfen; Tests für offen mit Leerzeichen und widerlegt ohne Nachweis"
+    status: offen
+    nachweis: null
+  - id: B-09
+    sicht: tests
+    schwere: niedrig
+    ort: tooling/validate/src/test/kotlin/de/tiregelwerk/validate/ReviewTest.kt
+    regel: "A-06 · ReviewTest.kt · Sammeltests"
+    befund: Mehrere Verhalten je Testmethode; „ID doppelt“ steht unter einem unpassenden Namen.
+    fix: "Je Fall eine Testmethode mit sprechendem Namen"
+    status: offen
+    nachweis: null
+  - id: B-10
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:relations
+    regel: "R-05 · Review.kt · relations"
+    befund: relations() hat 52 Zeilen und prüft drei Themen.
+    fix: "Aufteilen in Prüfungen für Kopf, Sichten und Befunde, je unter 15 Zeilen"
+    status: offen
+    nachweis: null
+  - id: B-11
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:check
+    regel: "R-05 · Review.kt · check; O-01 · Review.kt · check"
+    befund: check() mischt Ablaufsteuerung mit Schemabau, Dateiliste und Lesen.
+    fix: "check() als reine Integration; loadSchema, Dateiliste und checkFile als eigene Funktionen"
+    status: offen
+    nachweis: null
+  - id: B-12
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:relations
+    regel: "R-02 · Review.kt · relations"
+    befund: takeUnless-Umweg für den Nachweistext.
+    fix: "b[\"nachweis\"].textValue().orEmpty()"
+    status: offen
+    nachweis: null
+  - id: B-13
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:relations
+    regel: "R-01 · Review.kt · relations"
+    befund: Duplikat-Erkennung für Sichten und IDs zweimal ausgeschrieben.
+    fix: "Funktion duplicates(values) und zweimal aufrufen"
+    status: offen
+    nachweis: null
+  - id: B-14
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/sync/src/test/kotlin/de/tiregelwerk/sync/AgentsTest.kt:die sechs Fach-Agents
+    regel: "O-04 · AgentsTest.kt · die sechs Fach-Agents"
+    befund: Schleifenvariable e und Triple ohne Namen.
+    fix: "data class Erwartet(skill, model, effort) im Test"
+    status: offen
+    nachweis: null
+  - id: B-15
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/validate/src/test/kotlin/de/tiregelwerk/validate/ReviewTest.kt:main reports review findings and fails
+    regel: "K-03 · ReviewTest.kt · main reports review findings and fails"
+    befund: Verschachteltes let/also und doppelter Schema-Pfad.
+    fix: "Zwei Zeilen mit createDirectories und Files.copy aus schemaDir"
+    status: offen
+    nachweis: null
+  - id: B-16
+    sicht: clean-code
+    schwere: niedrig
+    ort: tooling/validate/src/main/kotlin/de/tiregelwerk/validate/Review.kt:Review
+    regel: "K-05 · Review.kt · Review"
+    befund: typ als String-Schlüssel zweier paralleler Maps.
+    fix: "enum class Typ(sichten, arten) mit of(text)"
+    status: offen
+    nachweis: null
+  - id: B-17
+    sicht: clean-code
+    schwere: mittel
+    ort: .claude/skills/review-ablauf/SKILL.md:Befundliste
+    regel: "Konsistenz · SKILL.md · Befundliste (gegen rules/review-code.md, Befunde)"
+    befund: Das Objektformat der Befundliste weicht von der flachen Liste in docs/002-review.md Abschnitt 6 ab, auf die rules/review-code.md verweist.
+    fix: "docs/002-review.md Abschnitt 6 auf das Objektformat mit Verweis auf schema/review.json umstellen; SKILL.md nennt die Erweiterung; rules/review-code.md in eigenem PR der Art regeln, bis dahin offener Punkt im PR-Text"
+    status: offen
+    nachweis: null
+  - id: B-18
+    sicht: clean-code
+    schwere: mittel
+    ort: .claude/skills/review-ablauf/SKILL.md:2. Review
+    regel: "Konsistenz · SKILL.md · 2. Review (gegen rules/review-code.md, Checkliste)"
+    befund: Die Pflicht, jede Zeile der Repo-Checkliste mit ok, befund oder nicht betroffen zu beantworten, fehlt im Skill.
+    fix: "In Schritt 2 aufnehmen: Checkliste aus rules/review-code.md Zeile für Zeile beantworten und in den PR-Text unter „Checkliste“ übernehmen"
+    status: offen
+    nachweis: null
+  - id: B-19
+    sicht: clean-code
+    schwere: niedrig
+    ort: .claude/skills/review-ablauf/SKILL.md:0. Einordnen
+    regel: "Konsistenz · SKILL.md · 0. Einordnen"
+    befund: typ daten gilt nur bei reinem data/archive-Diff, dabei committet jeder PR review/<pr>.yaml.
+    fix: "Einordnung um die eigene review/<pr>.yaml ergänzen"
+    status: offen
+    nachweis: null
+  - id: B-20
+    sicht: clean-code
+    schwere: niedrig
+    ort: .claude/skills/review-ablauf/SKILL.md:2. Review, 3. Fix
+    regel: "Konsistenz · SKILL.md · 2. Review/3. Fix"
+    befund: Schwere-Abbildung aus rules/review-code.md kopiert; „Umsetzer laut CLAUDE.md“ steht nicht in CLAUDE.md.
+    fix: "Auf rules/review-code.md, Abschnitt Befunde, verweisen; Code-Fix durch die Hauptsitzung"
+    status: offen
+    nachweis: null
