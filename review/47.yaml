@@ -98,7 +98,7 @@ befunde:
     befund: "Der Test vermischt Profil-Auslesen aus der Hook-Meldung, Tabellen-Parsing und Frontmatter-Zugriff; das KDoc wiederholt den Testnamen."
     fix: "Helfer hookProfiles, documentedProfiles, hookProfileOf herauslösen (hookProfileOf auch in assertGuardHook), zwei Tests, KDoc durch das Warum am Helfer ersetzen"
     status: behoben
-    nachweis: 898bae9
+    nachweis: d4ca114
   - id: B-10
     sicht: clean-code
     schwere: niedrig
