@@ -36,8 +36,8 @@ Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, da
 
 ## 2. Review (eine Runde)
 
-**Code:** Skill `pr-review` mit Basis `origin/main` ausführen. Jedem Fach-Agent die Grenzen aus `CLAUDE.md`
-(„Grenzen der Fach-Agents“) in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
+**Code:** Skill `pr-review` mit Basis `origin/main` ausführen. Jedem Fach-Agent aus `.claude/rechte.md` den Abschnitt
+„Für alle Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
 Standard-Entscheidung des Skills.
 
 **Daten:** Agent `pruefer` mit PR-Nummer, Diff, geänderten Dateien, `art` und den Meldungen der Gates starten.
@@ -67,8 +67,9 @@ sich danach nur `status` und `nachweis`: `behoben` mit Commit oder Datei, `wider
 
 1. PR-Text: Art, Zusammenfassung, Checkliste, Tabelle „Befund · Schwere · Status · Nachweis“ aus
    `review/<pr>.yaml`, `<review-commit>`, Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`).
-2. Agent `abnahme` mit PR-Nummer, `review/<pr>.yaml`, dem Diff aus Schritt 4.1, PR-Text (alles als Text im Auftrag)
-   und den Gate-Ergebnissen.
+2. Agent `abnahme` mit PR-Nummer, PR-Text, den Gate-Ergebnissen, `review/<pr>.yaml`, dem Diff aus Schritt 4.1, dem
+   Ergebnis des `nachpruefer` und dem gesamten Diff des PR (`git diff --no-ext-diff --no-textconv origin/main...HEAD`),
+   alles als Text im Auftrag, denn sie hat kein Bash.
 3. `abgelehnt`: nur die genannten Punkte beheben, erneut Abnahme. Nach der zweiten Ablehnung entscheidet Justin.
 4. `abgenommen`: Hash als `<abnahme-commit>` festhalten. `review/<pr>.yaml` in einem letzten Commit entfernen, der
    nichts anderes ändert: `git diff --no-ext-diff --no-textconv --stat <abnahme-commit>..HEAD` zeigt nur
@@ -77,10 +78,8 @@ sich danach nur `status` und `nachweis`: `behoben` mit Commit oder Datei, `wider
 
 ## Befundliste `review/<pr>.yaml`
 
-Schema: `schema/review.json`. Es erweitert das Befundformat aus Konzept 002, Abschnitt 6, um den Kopf (`pr`, `typ`,
-`art`) und `sichten`; die Felder je Befund sind unverändert. In `review/` liegen nur Dateien `<pr>.yaml`. Der
-Validator prüft die Datei bei jedem Lauf (`review/*.yaml`), auch die Bezüge: jede
-Sicht des `typ` genau einmal, `nicht-betroffen` nur mit `grund`, Befunde nur in Sichten mit `geprueft`, IDs eindeutig,
+Schema: `schema/review.json`: Kopf (`pr`, `typ`, `art`), `sichten` und `befunde`. In `review/` liegen nur Dateien
+`<pr>.yaml`. Der Validator prüft die Datei bei jedem Lauf (`review/*.yaml`), auch die Bezüge: jede Sicht des `typ` genau einmal, `nicht-betroffen` nur mit `grund`, Befunde nur in Sichten mit `geprueft`, IDs eindeutig,
 `offen` ohne und `behoben`/`widerlegt` mit `nachweis`, Dateiname = `pr`, `art` passend zu `typ`.
 
 ```yaml

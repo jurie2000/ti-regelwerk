@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PreToolUse-Hook für die Agents des Pflege-Laufs (docs/001-pflege.md, Abschnitt 7) und für Review und Abnahme (docs/002-review.md).
+"""PreToolUse-Hook für die Agents des Pflege-Laufs und für Review und Abnahme. Beschreibung der Profile: .claude/rechte.md.
 
 Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter|pruefer|nachpruefer|abnahme|reviewer>, Hook-JSON auf stdin.
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
@@ -29,12 +29,12 @@ PROFILES = {
         "write": [r"data/.+", rf"{RUN}/proposal\.md"],
         "bash": True,
     },
-    # Review und Abnahme (docs/002-review.md, 3.2 bis 3.5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
+    # Review und Abnahme (Skill review-ablauf, Schritte 2, 4.2 und 5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
     **{
         name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
         for name in ("pruefer", "nachpruefer", "abnahme")
     },
-    # Fach-Review-Agents aus /pr-review (docs/002-review.md, 4.1): nur lesend. Sie lesen fremden PR-Inhalt (Prompt-Injection),
+    # Fach-Review-Agents aus /pr-review (Skill review-ablauf, Schritt 2): nur lesend. Sie lesen fremden PR-Inhalt (Prompt-Injection),
     # darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.
     "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "strict_bash": True},
 }
@@ -84,7 +84,7 @@ def search_path(root, profile, path):
 
 
 def check_search(profile, root, command):
-    """Eng begrenzte lesende Suche (grep, ls, find) für den bearbeiter, der kein Glob und Grep angeboten bekommt."""
+    """Eng begrenzte lesende Suche (grep, ls, find) per Bash für bearbeiter und reviewer."""
     msg = (
         "Erlaubt: einzelner './gradlew …' oder lesende Suche: grep [-rnilcFEwHhs -A/-B/-C<n> --include=<glob>] <Muster> <Pfad>…, "
         "ls [-la1R] <Pfad>…, find <Pfad> [-name|-iname <Muster>] [-type f|d] [-maxdepth <n>]. Keine Verkettung."

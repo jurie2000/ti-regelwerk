@@ -515,6 +515,39 @@ class AgentsTest {
         return YAMLMapper().readTree(text.removePrefix("---\n").substringBefore("\n---\n"))
     }
 
+    /** `.claude/rechte.md` beschreibt genau die Profile, die der Hook durchsetzt, und jeder Agent nutzt eines davon. */
+    @Test
+    fun `rechte md nennt genau die Profile des Hooks, jeder Agent nutzt eines davon`() {
+        val p = ProcessBuilder("python3", guard.toString()).start()
+        p.outputStream.close()
+        assertTrue(p.waitFor(20, TimeUnit.SECONDS))
+        val message = p.errorStream.readAllBytes().decodeToString()
+        val hookProfiles =
+            message
+                .substringAfter("(")
+                .substringBefore(")")
+                .split(", ")
+                .toSet()
+        assertTrue("reviewer" in hookProfiles, "Profile aus dem Hook nicht lesbar: $message")
+
+        val documented =
+            claude
+                .resolve("rechte.md")
+                .readText()
+                .lines()
+                .mapNotNull { Regex("^\\| `([a-z]+)` \\|").find(it)?.groupValues?.get(1) }
+                .toSet()
+        assertEquals(hookProfiles, documented, "Profile in rechte.md und im Hook")
+
+        Files.list(claude.resolve("agents")).use { files ->
+            files.filter { it.fileName.toString().endsWith(".md") }.forEach { file ->
+                val name = file.fileName.toString().removeSuffix(".md")
+                val command = frontmatter(name)["hooks"]["PreToolUse"][0]["hooks"][0]["command"].asText()
+                assertTrue(command.substringAfterLast(" ") in documented, "$name: Profil fehlt in rechte.md")
+            }
+        }
+    }
+
     @Test
     fun `die drei Agents haben Modell, Werkzeuge, Skill und den Hook mit ihrem Profil`() {
         val expected =
