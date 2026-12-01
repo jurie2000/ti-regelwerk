@@ -10,7 +10,7 @@ import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * Gate „Testabdeckung des geänderten Codes“ (docs/002-review.md, 3.1): Anteil der geänderten, ausführbaren Zeilen in
+ * Gate „Testabdeckung des geänderten Codes“: Anteil der geänderten, ausführbaren Zeilen in
  * `src/main/kotlin`, die Tests ausführen. Geändert = `git diff <merge-base>`, ausführbar und abgedeckt = Kover-XML (JaCoCo-Format).
  * Zeilen ohne Bytecode (Kommentare, Importe, Leerzeilen) stehen nicht im Bericht und zählen nicht.
  */

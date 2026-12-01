@@ -47,7 +47,7 @@ internal data class Toc(
     val sections: List<TocEntry>,
 )
 
-/** `locate` (docs/001-pflege.md, Abschnitt 5): findet das Prüfzitat im zitierten Abschnitt und baut die Fundstelle. */
+/** `locate`: findet das Prüfzitat im zitierten Abschnitt und baut die Fundstelle. */
 object Locate {
     private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")

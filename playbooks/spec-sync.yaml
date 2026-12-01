@@ -14,7 +14,7 @@ status:
   # Statusmodell je Schritt und Gesamtstatus
   werte: [pending, running, done, failed, waiting_for_human, skipped]
 
-# Schritte nach docs/001-pflege.md, Abschnitt 4.1 und 8, danach der Review-Ablauf (Skill review-ablauf, docs/002-review.md R-006). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
+# Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: tool (Kotlin, `aufruf`), skill (Hauptsitzung; ein Feld agent nennt den Subagent, den sie dabei startet) oder agent (Subagent mit Skill).
 # haltepunkt: wann der Lauf anhält.
 modi: [neu, spec, korrektur]

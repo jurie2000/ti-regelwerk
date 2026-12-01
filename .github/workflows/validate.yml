@@ -26,7 +26,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests und Lint
         run: ./gradlew check koverXmlReport
-      # Gates für Code (docs/002-review.md, 3.1). Rot = zurück an den Umsetzer.
+      # Gates für Code. Rot = zurück an den Umsetzer.
       - name: Abdeckung geänderter Code (mindestens 80 %)
         run: ./gradlew :tooling:gates:coverage -Pbase=origin/main
       # main und PR dreimal abwechselnd messen: Schwankungen des Runners treffen beide Seiten gleich, verglichen wird das Minimum.

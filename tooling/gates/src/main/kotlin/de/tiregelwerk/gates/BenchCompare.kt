@@ -5,7 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Gate „Laufzeit nicht schlechter als 20 %“ (docs/002-review.md, 3.1): vergleicht Ergebnisse von [Bench]. Je Seite dürfen
+ * Gate „Laufzeit nicht schlechter als 20 %“: vergleicht Ergebnisse von [Bench]. Je Seite dürfen
  * mehrere Läufe kommagetrennt angegeben werden; je Messung zählt das Minimum über alle Läufe.
  */
 object BenchCompare {

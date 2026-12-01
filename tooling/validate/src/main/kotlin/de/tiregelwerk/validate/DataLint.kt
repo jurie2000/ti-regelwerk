@@ -10,7 +10,7 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.relativeTo
 
 /**
- * Datenlint (docs/002-review.md, 5.2): prüft die mit [Lint] markierten Regeln aus `rules/daten.md` gegen `data/`,
+ * Datenlint: prüft die mit [Lint] markierten Regeln aus `rules/daten.md` gegen `data/`,
  * mit Wortschatz aus `rules/vocabulary.yaml`. Arbeitet auf dem rohen YAML, weil Reihenfolge, `null` und Flow-Stil beim
  * Mappen in Modellklassen verloren gehen. `archive/` wird nicht geprüft (abgeschlossene Stände).
  */

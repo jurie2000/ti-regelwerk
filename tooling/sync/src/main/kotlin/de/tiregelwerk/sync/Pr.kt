@@ -58,7 +58,7 @@ data class PrResult(
 )
 
 /**
- * `pr` (docs/001-pflege.md, Abschnitt 5): legt `sync/<modus>-<datum>-<kurzname>` an, committet die Änderungen in `data/`
+ * `pr`: legt `sync/<modus>-<datum>-<kurzname>` an, committet die Änderungen in `data/`
  * und erstellt mit `gh` einen Pull Request gegen `main` (Label = Modus, Text = `proposal.md`, danach `pruefbericht.md`,
  * falls vorhanden). Nie `--force`, nie Push auf `main`. Ohne `gh` bleibt der Branch lokal.
  */

@@ -6,7 +6,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 /**
- * Prüfbericht für die menschliche Abnahme (docs/001-pflege.md, Abschnitt 6.5), erzeugt aus `verified.yaml`, `candidates.yaml`,
+ * Prüfbericht für die menschliche Abnahme, erzeugt aus `verified.yaml`, `candidates.yaml`,
  * `located.yaml`, `sources.yaml` und dem Diff von `data/` gegen `HEAD`. Kein LLM-Text. Fakten werden den Kandidaten über `fact-ids.yaml`
  * zugeordnet, ohne diese Datei über die Aussage (bei `teilweise` über `suggestedStatement`); Neues ohne Beleg steht unter „Was prüfen?“.
  */

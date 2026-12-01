@@ -76,7 +76,7 @@ data class CoverageResult(
 )
 
 /**
- * `coverage` (docs/001-pflege.md, Abschnitt 13.7): vergleicht alle Anforderungen der gelesenen Abschnitte (`requirements.yaml`)
+ * `coverage`: vergleicht alle Anforderungen der gelesenen Abschnitte (`requirements.yaml`)
  * mit den Kandidaten (Fundstelle in `located.yaml`) und `coverage.yaml`; schreibt `coverage-result.yaml`.
  * Eine Anforderung ist aufgenommen, verworfen (mit Grund) oder offen. Verstöße stehen in [CoverageResult.violations].
  */

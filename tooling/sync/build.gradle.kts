@@ -1,4 +1,4 @@
-// Modul tooling:sync: Werkzeuge der Pflege-Pipeline spec-sync (docs/001-pflege.md, Abschnitt 5).
+// Modul tooling:sync: Werkzeuge der Pflege-Pipeline spec-sync.
 plugins {
     application
 }

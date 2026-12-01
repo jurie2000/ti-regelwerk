@@ -25,7 +25,7 @@ data class FactIds(
 )
 
 /**
- * `assign-ids` (docs/001-pflege.md, 13.7): vergibt die Fakt-IDs deterministisch, der Agent übernimmt sie nur. Reihenfolge je Quelle:
+ * `assign-ids`: vergibt die Fakt-IDs deterministisch, der Agent übernimmt sie nur. Reihenfolge je Quelle:
  * Abschnitt (Position in `toc.yaml`), Position des Prüfzitats im Abschnittstext, Kandidaten-ID. Bestehende Fakten derselben Quelle
  * mit gleicher Anforderungs-ID und gleichem Abschnitt behalten ihre ID; neue IDs beginnen hinter der höchsten vorhandenen Nummer.
  */

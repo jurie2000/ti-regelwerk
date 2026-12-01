@@ -22,7 +22,7 @@ data class Selected(
 )
 
 /**
- * `scope` (docs/001-pflege.md, Abschnitt 5): bestimmt aus `triage.yaml` die betroffenen Quellen in `data/` (id, Titel oder
+ * `scope`: bestimmt aus `triage.yaml` die betroffenen Quellen in `data/` (id, Titel oder
  * Fakten treffen ein Stichwort, `sourceHints` oder `ids`), alle Modell-Einträge, die über `basedOn` an deren Fakten hängen,
  * und bei Modus `neu` die neuen Quellen aus `selection.yaml`. Neue URLs müssen im Katalog stehen (oder wörtlich im Auftrag)
  * und auf einem erlaubten Host liegen.
