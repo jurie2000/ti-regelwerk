@@ -62,7 +62,7 @@ befunde:
     befund: "Die Assertion auf runs/latest.json ist immer grün, weil RunState.new alle Schritte als pending anlegt."
     fix: "latest.json mit Jackson lesen und Status und Notiz der vier Schritte prüfen"
     status: behoben
-    nachweis: 65760af
+    nachweis: "65760af, 566c4a7"
   - id: B-06
     sicht: tests
     schwere: mittel
