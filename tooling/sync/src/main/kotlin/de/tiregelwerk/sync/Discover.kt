@@ -55,9 +55,16 @@ class Discoverer(
         LINK
             .findAll(CONTENT_NOISE.replace(page.text(), ""))
             .mapNotNull { m ->
-                val uri = runCatching { page.finalUri.resolve(m.groupValues[1].trim()) }.getOrNull() ?: return@mapNotNull null
+                // href kann syntaktisch ungültig sein (z. B. Leerzeichen)
+                val uri =
+                    try {
+                        page.finalUri.resolve(m.groupValues[1].trim())
+                    } catch (_: IllegalArgumentException) {
+                        return@mapNotNull null
+                    }
                 // mailto:, javascript: u. ä. sind opake URIs ohne Pfad
-                val path = DOC_PATH.matchEntire(uri.path ?: return@mapNotNull null) ?: return@mapNotNull null
+                val uriPath = uri.path ?: return@mapNotNull null
+                val path = DOC_PATH.matchEntire(uriPath) ?: return@mapNotNull null
                 if (!fetcher.isAllowed(uri)) return@mapNotNull null
                 val title = TAGS.replace(m.groupValues[2], "").trim().ifEmpty { path.groupValues[2] }
                 CatalogEntry(title, uri.withoutQuery(), path.groupValues[1], null, "")
