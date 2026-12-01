@@ -20,40 +20,12 @@ flowchart LR
 
 ## Versionen und wo sie liegen
 
-Eine neue Version entsteht nur durch einen Tag `v<version>`. Die Nummer hat
-das Format `JJJJ.KW.N`: Jahr und ISO-Kalenderwoche der Veröffentlichung,
-`N` zählt ab 0 innerhalb der Woche (z. B. `2026.49.0`). Die erste Version
-`2026.12.0` stammt noch aus dem früheren Format `JJJJ.MM.N`.
-
-- **Wöchentlich:** Jeden Montag um 04:00 UTC prüft `publish.yml`, ob sich
-  `data/` oder `archive/` seit dem letzten Tag geändert hat. Wenn ja,
-  veröffentlicht er den Stand von `main` als neue Version, setzt den Tag und
-  hängt `ti-regelwerk-mcp.jar` an das Release. Ohne Änderung entsteht keine
-  Version.
-- **Von Hand:** Ein Start von `publish` unter Actions macht dasselbe sofort.
-  Ein eigener Tag (z. B. `v2026.49.1` für eine dringende Korrektur)
-  veröffentlicht genau diesen Stand.
-- Ein Merge auf `main` veröffentlicht nichts. Eine veröffentlichte Version
-  wird nie überschrieben: Ein Tag mit falschem Format, einer schon
-  veröffentlichten oder einer älteren Nummer lässt den Workflow rot enden.
-- Veröffentlicht wird nur ein Commit aus `main`. Ein Tag oder Hand-Start auf
-  einem anderen Branch endet rot. Ergänzend in den Repo-Einstellungen: ein
-  Tag-Ruleset für `v*` (Anlegen nur für Maintainer und GitHub Actions,
-  Ändern und Löschen gesperrt) und für das Environment `github-pages` nur
-  `main` und Tags `v*` zulassen.
-- `version` und `date` in `data/meta.yaml` gelten nur für lokale Builds. Der
-  Workflow setzt beide aus dem Tag und dem Tag der Veröffentlichung.
-
-**Wenn `publish` rot endet:**
-
-- Rot in `jar` oder `release`: Pages ist schon live. Im selben Lauf „Re-run
-  failed jobs“ starten, keinen Tag von Hand setzen.
-- Rot in `prepare` oder `build`: Nichts ist veröffentlicht. Ursache beheben
-  und neu starten (Hand-Start oder Tag erneut pushen).
-- Ein Tag, dessen Lauf abgebrochen wurde, ist nicht veröffentlicht. Der
-  nächste Lauf meldet ihn als Warnung; den Lauf des Tags neu starten.
-
-Ältere Versionen bleiben abrufbar.
+Jede Version hat eine Nummer im Format `JJJJ.KW.N` (Jahr, Kalenderwoche,
+laufende Nummer, z. B. `2026.49.0`). Eine neue Version entsteht jeden
+Montag, wenn sich seit der letzten Version etwas an den Daten geändert hat,
+oder sofort durch einen Tag `v<version>`. Ein Merge auf `main` allein
+veröffentlicht nichts. Ältere Versionen bleiben abrufbar und werden nie
+überschrieben.
 
 Alles liegt unter <https://jurie2000.github.io/ti-regelwerk/>:
 
@@ -68,12 +40,9 @@ Alles liegt unter <https://jurie2000.github.io/ti-regelwerk/>:
 | `…/ti.sqlite` | alles als SQLite-Datenbank |
 | `llms.txt` | Einstieg für Sprachmodelle |
 
-Der MCP-Server nimmt bei jedem Start die neueste Version aus `versions.json`
-und lädt sie einmal in den Cache (`~/.cache/ti-regelwerk/<version>/`). Eine
-neue Version kommt also mit dem nächsten Start von selbst an, ein laufender
-Server wechselt nicht. Mit `--version <v>` bleibt er auf einer festen
-Version. Die JAR aktualisiert sich nicht selbst; eine neue braucht es nur,
-wenn sich der Server geändert hat (Schritt 3 unten erneut ausführen).
+Der MCP-Server nimmt beim Start die neueste Version und lädt sie einmal in
+den Cache. Eine neue Version kommt beim nächsten Start an. Mit
+`--version <v>` bleibt er auf einer festen Version.
 
 ## Als MCP-Server nutzen
 

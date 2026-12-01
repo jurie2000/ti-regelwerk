@@ -8,6 +8,13 @@ name: publish
 # - nach spec-sync (workflow_run): nur runs/latest.json übernehmen, keine Version bauen.
 # Veröffentlicht wird nur Stand aus main. Eine veröffentlichte Version wird nie überschrieben.
 # Versionslogik: .github/scripts/release-version.sh (Test: ReleaseVersionScriptTest).
+#
+# Wenn publish rot endet:
+# - in jar oder release: Pages ist schon live. Im selben Lauf „Re-run failed jobs“, keinen Tag von Hand setzen.
+# - in prepare oder build: nichts ist veröffentlicht. Ursache beheben, neu starten (Hand-Start oder Tag neu pushen).
+# - Lauf eines Tags abgebrochen: der nächste Lauf warnt „Tag … ist nicht veröffentlicht“; den Lauf des Tags neu starten.
+# Ergänzend in den Repo-Einstellungen: Tag-Ruleset für v* (Anlegen nur Maintainer und GitHub Actions, Ändern und
+# Löschen gesperrt) und für das Environment github-pages nur main und Tags v* zulassen.
 
 on:
   schedule:
@@ -37,7 +44,6 @@ jobs:
       mode: ${{ steps.plan.outputs.mode }}
       version: ${{ steps.plan.outputs.version }}
       date: ${{ steps.plan.outputs.date }}
-      sha: ${{ steps.plan.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +78,7 @@ jobs:
           while read -r t; do
             [ "$REF_TYPE" = "tag" ] && [ "v$t" = "$REF_NAME" ] && continue
             grep -qxF "$t" "$published" \
-              || echo "::warning::Tag v$t ist nicht veröffentlicht (Lauf rot oder abgebrochen). Siehe README, Versionen."
+              || echo "::warning::Tag v$t ist nicht veröffentlicht (Lauf rot oder abgebrochen). Siehe Kopf von publish.yml."
           done < "$tags"
           base=""
           if [ -n "$latest" ]; then
@@ -84,9 +90,7 @@ jobs:
           fi
 
           if [ "$EVENT" = "workflow_run" ]; then
-            # Site-Dateien aus dem Stand der neuesten Version, damit schema/ zu latest/ passt.
-            sha=$(git rev-parse "${base:-HEAD}^{commit}")
-            printf 'mode=runs\nsha=%s\n' "$sha" >> "$GITHUB_OUTPUT"
+            echo "mode=runs" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -107,7 +111,7 @@ jobs:
           fi
 
           sha=$(git rev-parse HEAD)
-          printf 'mode=release\nversion=%s\ndate=%s\nsha=%s\n' "$version" "$(date -u +%F)" "$sha" >> "$GITHUB_OUTPUT"
+          printf 'mode=release\nversion=%s\ndate=%s\n' "$version" "$(date -u +%F)" >> "$GITHUB_OUTPUT"
           echo "::notice::Neue Version $version aus ${sha:0:7}"
           echo "Neue Version **$version** aus \`$sha\`" >> "$GITHUB_STEP_SUMMARY"
 
@@ -124,10 +128,10 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       DATE: ${{ needs.prepare.outputs.date }}
       CURL: curl -sSL --connect-timeout 10 --max-time 120 --retry 3 --retry-delay 5
+    # Ohne ref: github.sha ist der Commit, den prepare geprüft hat (bei workflow_run der Stand von main).
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -136,17 +140,6 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - uses: actions/configure-pages@v5
         id: pages
-      - name: Laufstatus aus spec-sync übernehmen
-        if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@v4
-        with:
-          name: runs-latest
-          path: site/runs
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
-      - name: Laufstatus prüfen
-        if: github.event_name == 'workflow_run'
-        run: jq -e 'type == "object"' site/runs/latest.json > /dev/null
       - name: Bisherigen Laufstatus von Pages holen
         if: github.event_name != 'workflow_run'
         env:
@@ -188,6 +181,21 @@ jobs:
       - name: Nur Site-Dateien schreiben
         if: env.MODE == 'runs'
         run: ./gradlew :tooling:build:run --args="--site-only"
+      # Das Artefakt aus spec-sync erst nach den Gradle-Schritten laden, damit es keinen Build beeinflusst.
+      - name: Laufstatus-Platzhalter entfernen
+        if: github.event_name == 'workflow_run'
+        run: rm -f site/runs/latest.json
+      - name: Laufstatus aus spec-sync übernehmen
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@v4
+        with:
+          name: runs-latest
+          path: site/runs
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Laufstatus prüfen
+        if: github.event_name == 'workflow_run'
+        run: jq -e 'type == "object"' site/runs/latest.json > /dev/null
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
@@ -215,7 +223,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
@@ -231,7 +238,6 @@ jobs:
           if-no-files-found: error
 
   # Erst nach erfolgreichem Deploy: Tag (falls noch nicht vorhanden) und Release mit MCP-JAR.
-  # Rot hier heißt: Pages ist schon live. Dann im selben Lauf „Re-run failed jobs“, keinen Tag von Hand setzen.
   release:
     needs: [prepare, jar]
     if: needs.prepare.outputs.mode == 'release'
@@ -242,13 +248,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.prepare.outputs.sha }}
           fetch-depth: 0
           persist-credentials: false
       - name: Vorhandenen Tag prüfen
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
-          SHA: ${{ needs.prepare.outputs.sha }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           if t=$(git rev-parse -q --verify "refs/tags/v$VERSION^{commit}"); then
@@ -261,6 +266,6 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: v${{ needs.prepare.outputs.version }}
-          target_commitish: ${{ needs.prepare.outputs.sha }}
+          target_commitish: ${{ github.sha }}
           name: ${{ needs.prepare.outputs.version }}
           files: ti-regelwerk-mcp.jar
