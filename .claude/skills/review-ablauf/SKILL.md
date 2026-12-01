@@ -15,8 +15,8 @@ hat einen konkreten Fix; was eine Maschine prüft, prüft kein Agent.
 
 ## 0. Einordnen
 
-- **typ:** `daten`, wenn der PR nur `data/` bzw. `archive/` ändert, sonst `code`. Beides gemischt: anhalten und den PR
-  teilen lassen.
+- **typ:** `daten`, wenn der PR nur `data/`, `archive/` und die eigene `review/<pr>.yaml` ändert, sonst `code`.
+  Daten und Code gemischt: anhalten und den PR teilen lassen.
 - **art** (genau eine): bei `daten` `spec`, `korrektur`, `neu` oder `archiv`; bei `code` `tooling` oder `regeln`
   (`regeln` = PR ändert `rules/`, Freigabe durch Justin).
 - PR-Nummer `<pr>` steht fest (PR ist erstellt).
@@ -38,33 +38,44 @@ Standard-Entscheidung des Skills.
 
 **Daten:** Agent `pruefer` mit PR-Nummer, Diff, geänderten Dateien, `art` und den Meldungen der Gates starten.
 
-Danach die Befunde nach `review/<pr>.yaml` schreiben (Format unten) und committen. Schwere aus den Fach-Reviews:
-Blocker und Kritisch → `hoch`; Hoch, Mittel, Niedrig bleiben; Info nur mit konkretem Fix als `niedrig`, sonst nicht in
-die Datei. Gleiches Problem aus mehreren Sichten → ein Befund, höchste Schwere, Schlüssel der übrigen in `regel`.
+**Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
+mit `ok`, `befund` oder `nicht betroffen` beantwortet: von den Fach-Agents im Auftrag, den Rest von der Hauptsitzung.
+Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
+
+Danach die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
+`rules/review-code.md`, Abschnitt „Befunde“. Die Datei committen und den Hash als `<review-commit>` festhalten.
 
 ## 3. Fix
 
-Alle Befunde beheben, `hoch` zuerst (Code: Hauptsitzung bzw. Umsetzer laut `CLAUDE.md`; Daten: Agent `bearbeiter`).
-Je Befund `status: behoben` mit `nachweis` (Commit oder Datei) oder `status: widerlegt` mit Beleg. Gates erneut.
+Alle Befunde beheben, `hoch` zuerst (Code: Hauptsitzung; Daten: Agent `bearbeiter`). In `review/<pr>.yaml` ändern
+sich danach nur `status` und `nachweis`: `behoben` mit Commit oder Datei, `widerlegt` mit Beleg. Gates erneut.
 
 ## 4. Nachprüfung
 
-Agent `nachpruefer` mit `review/<pr>.yaml` und dem Diff der Fix-Commits (`git diff <review-commit>..HEAD`, als Text im
-Auftrag, er hat kein Bash). Er erzeugt keine neuen Befunde. Meldet er „nicht umgesetzt“, zurück zu Schritt 3 für
-genau diese Befunde.
+1. `git diff --no-ext-diff --no-textconv <review-commit>..HEAD -- review/<pr>.yaml` darf je Befund nur `status` und
+   `nachweis` ändern. Fehlt ein Befund, kommt einer hinzu oder ändert sich ein anderes Feld: anhalten und an Justin
+   melden.
+2. Agent `nachpruefer` mit `review/<pr>.yaml`, diesem Diff und dem Diff der Fix-Commits
+   (`git diff --no-ext-diff --no-textconv <review-commit>..HEAD`), beides als Text im Auftrag, denn er hat kein Bash.
+   Er erzeugt keine neuen Befunde. Meldet er „nicht umgesetzt“, zurück zu Schritt 3 für genau diese Befunde.
 
 ## 5. PR-Text und Abnahme
 
-1. PR-Text: Art, Zusammenfassung, Tabelle „Befund · Schwere · Status · Nachweis“ aus `review/<pr>.yaml`, Annahmen,
-   Entscheidungen, offene Punkte (`.github/pull_request_template.md`).
-2. Agent `abnahme` mit PR-Nummer, `review/<pr>.yaml`, PR-Text (als Text im Auftrag) und den Gate-Ergebnissen.
+1. PR-Text: Art, Zusammenfassung, Checkliste, Tabelle „Befund · Schwere · Status · Nachweis“ aus
+   `review/<pr>.yaml`, `<review-commit>`, Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`).
+2. Agent `abnahme` mit PR-Nummer, `review/<pr>.yaml`, dem Diff aus Schritt 4.1, PR-Text (alles als Text im Auftrag)
+   und den Gate-Ergebnissen.
 3. `abgelehnt`: nur die genannten Punkte beheben, erneut Abnahme. Nach der zweiten Ablehnung entscheidet Justin.
-4. `abgenommen`: `review/<pr>.yaml` in einem letzten Commit aus dem Diff entfernen (die Tabelle bleibt im PR-Text),
-   CI abwarten. Gemergt wird durch Justin.
+4. `abgenommen`: Hash als `<abnahme-commit>` festhalten. `review/<pr>.yaml` in einem letzten Commit entfernen, der
+   nichts anderes ändert: `git diff --no-ext-diff --no-textconv --stat <abnahme-commit>..HEAD` zeigt nur
+   `review/<pr>.yaml`. Beide Hashes in den PR-Text, damit Justin beim Merge `<abnahme-commit>..HEAD` sieht. CI
+   abwarten. Gemergt wird durch Justin.
 
 ## Befundliste `review/<pr>.yaml`
 
-Schema: `schema/review.json`. Der Validator prüft die Datei bei jedem Lauf (`review/*.yaml`), auch die Bezüge: jede
+Schema: `schema/review.json`. Es erweitert das Befundformat aus Konzept 002, Abschnitt 6, um den Kopf (`pr`, `typ`,
+`art`) und `sichten`; die Felder je Befund sind unverändert. In `review/` liegen nur Dateien `<pr>.yaml`. Der
+Validator prüft die Datei bei jedem Lauf (`review/*.yaml`), auch die Bezüge: jede
 Sicht des `typ` genau einmal, `nicht-betroffen` nur mit `grund`, Befunde nur in Sichten mit `geprueft`, IDs eindeutig,
 `offen` ohne und `behoben`/`widerlegt` mit `nachweis`, Dateiname = `pr`, `art` passend zu `typ`.
 

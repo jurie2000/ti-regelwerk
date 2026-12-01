@@ -1,24 +1,21 @@
 package de.tiregelwerk.validate
 
 import com.fasterxml.jackson.databind.JsonNode
+import com.networknt.schema.JsonSchema
 import com.networknt.schema.JsonSchemaFactory
 import com.networknt.schema.SpecVersion
 import de.tiregelwerk.model.CatalogLoader
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
-import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
+import kotlin.io.path.name
 import kotlin.io.path.nameWithoutExtension
 import kotlin.io.path.relativeTo
 
 /** Befundlisten `review/<pr>.yaml` (Skill `review-ablauf`): Schema `review.json` und die Bezüge, die das Schema nicht ausdrückt. */
 object Review {
-    private val sichten =
-        mapOf(
-            "code" to setOf("tests", "performance", "clean-code", "sicherheit", "architektur", "observability"),
-            "daten" to setOf("belege", "einheitlichkeit", "vollstaendigkeit", "aenderungsart", "llm"),
-        )
-    private val arten = mapOf("code" to setOf("tooling", "regeln"), "daten" to setOf("spec", "korrektur", "neu", "archiv"))
+    private val fileName = Regex("^[0-9]+\\.yaml$")
 
     fun check(
         root: Path,
@@ -26,85 +23,104 @@ object Review {
     ): List<Finding> {
         val dir = root.resolve("review")
         if (!dir.isDirectory()) return emptyList()
-        val schema =
-            JsonSchemaFactory
-                .getInstance(
-                    SpecVersion.VersionFlag.V202012,
-                ).getSchema(Files.readString(schemaDir.resolve("review.json")))
-        val files = Files.list(dir).use { s -> s.filter { it.extension == "yaml" }.sorted().toList() }
-        return files.flatMap { file ->
-            val name = file.relativeTo(root).toString()
-            val node =
-                try {
-                    CatalogLoader.yaml.readTree(file.toFile())
-                } catch (e: Exception) {
-                    return@flatMap listOf(Finding(name, "$", "nicht lesbar: ${e.message?.lineSequence()?.first()}"))
-                }
-            val problems = schema.validate(node)
-            if (problems.isEmpty()) {
-                relations(name, file.nameWithoutExtension, node)
-            } else {
-                problems.map {
-                    Finding(name, it.instanceLocation.toString(), it.message)
-                }
-            }
-        }
+        val schema = loadSchema(schemaDir)
+        return entries(dir).flatMap { checkFile(it.relativeTo(root).toString(), it, schema) }
     }
 
-    private fun relations(
-        name: String,
-        base: String,
-        node: JsonNode,
-    ): List<Finding> {
-        val out = mutableListOf<Finding>()
+    private fun loadSchema(schemaDir: Path): JsonSchema =
+        JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(Files.readString(schemaDir.resolve("review.json")))
 
-        fun err(
+    private fun entries(dir: Path): List<Path> = Files.list(dir).use { s -> s.sorted().toList() }
+
+    private fun checkFile(
+        name: String,
+        file: Path,
+        schema: JsonSchema,
+    ): List<Finding> {
+        // review/ ist reine Ablage: alles außer regulären Dateien <pr>.yaml würde sonst unbemerkt nicht geprüft.
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || !fileName.matches(file.name)) {
+            return listOf(
+                Finding(name, "$", "in review/ sind nur Dateien <pr>.yaml erlaubt (kein Symlink, kein Ordner, keine andere Endung)"),
+            )
+        }
+        val node =
+            try {
+                CatalogLoader.yaml.readTree(file.toFile())
+            } catch (e: Exception) {
+                return listOf(unreadable(name, e))
+            }
+        if (node == null || node.isMissingNode || node.isNull) return listOf(Finding(name, "$", "leer"))
+        val problems = schema.validate(node)
+        if (problems.isNotEmpty()) return problems.map { Finding(name, it.instanceLocation.toString(), it.message) }
+        return Relations(name, node)
+            .apply {
+                header(file.nameWithoutExtension)
+                views()
+                findings()
+            }.out
+    }
+
+    private enum class Typ(
+        val sichten: Set<String>,
+        val arten: Set<String>,
+    ) {
+        CODE(setOf("tests", "performance", "clean-code", "sicherheit", "architektur", "observability"), setOf("tooling", "regeln")),
+        DATEN(setOf("belege", "einheitlichkeit", "vollstaendigkeit", "aenderungsart", "llm"), setOf("spec", "korrektur", "neu", "archiv")),
+    }
+
+    /** Prüft eine schemagültige Befundliste; Meldungen sammeln sich in [out]. */
+    private class Relations(
+        val name: String,
+        val node: JsonNode,
+    ) {
+        val out = mutableListOf<Finding>()
+        private val typ = Typ.valueOf(node["typ"].asText().uppercase())
+        private val typName = typ.name.lowercase()
+
+        private fun err(
             field: String,
             msg: String,
         ) = out.add(Finding(name, field, msg))
 
-        val typ = node["typ"].asText()
-        if (node["pr"].asText() != base) err("pr", "passt nicht zum Dateinamen $base.yaml")
-        if (node["art"].asText() !in
-            arten.getValue(typ)
-        ) {
-            err("art", "'${node["art"].asText()}' passt nicht zu typ $typ (${arten.getValue(typ).joinToString()})")
+        fun header(base: String) {
+            if (node["pr"].asText() != base) err("pr", "passt nicht zum Dateinamen $base.yaml")
+            val art = node["art"].asText()
+            if (art !in typ.arten) err("art", "'$art' passt nicht zu typ $typName (${typ.arten.joinToString()})")
         }
 
-        val given = node["sichten"].map { it["sicht"].asText() }
-        given
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-            .forEach { err("sichten", "Sicht $it doppelt") }
-        (sichten.getValue(typ) - given.toSet()).forEach { err("sichten", "Sicht $it fehlt; jede Sicht von typ $typ beantworten") }
-        (given.toSet() - sichten.getValue(typ)).forEach { err("sichten", "Sicht $it gehört nicht zu typ $typ") }
-        node["sichten"]
-            .filter { it["ergebnis"].asText() == "nicht-betroffen" && it["grund"] == null }
-            .forEach { err("sichten", "Sicht ${it["sicht"].asText()} ist nicht-betroffen ohne grund") }
-        val checked = node["sichten"].filter { it["ergebnis"].asText() == "geprueft" }.map { it["sicht"].asText() }.toSet()
+        fun views() {
+            val given = node["sichten"].map { it["sicht"].asText() }
+            duplicates(given).forEach { err("sichten", "Sicht $it doppelt") }
+            (typ.sichten - given.toSet()).forEach { err("sichten", "Sicht $it fehlt; jede Sicht von typ $typName beantworten") }
+            (given.toSet() - typ.sichten).forEach { err("sichten", "Sicht $it gehört nicht zu typ $typName") }
+            node["sichten"]
+                .filter { it["ergebnis"].asText() == "nicht-betroffen" && it["grund"] == null }
+                .forEach { err("sichten", "Sicht ${it["sicht"].asText()} ist nicht-betroffen ohne grund") }
+        }
 
-        val ids = node["befunde"].map { it["id"].asText() }
-        ids
-            .groupingBy { it }
-            .eachCount()
-            .filterValues { it > 1 }
-            .keys
-            .forEach { err("befunde", "ID $it doppelt") }
-        for (b in node["befunde"]) {
-            val field = "befunde[${b["id"].asText()}]"
-            val sicht = b["sicht"].asText()
-            if (sicht !in checked) err("$field.sicht", "Sicht $sicht ist nicht als geprueft beantwortet")
-            val status = b["status"].asText()
-            val proof = b["nachweis"].takeUnless { it.isNull }?.asText().orEmpty()
-            if (status == "offen" && proof.isNotEmpty()) err("$field.nachweis", "Status offen, aber Nachweis gesetzt")
-            if (status != "offen" &&
-                proof.isBlank()
-            ) {
-                err("$field.nachweis", "Status $status braucht einen Nachweis (Commit, Datei oder Beleg)")
+        fun findings() {
+            val checked = node["sichten"].filter { it["ergebnis"].asText() == "geprueft" }.map { it["sicht"].asText() }.toSet()
+            duplicates(node["befunde"].map { it["id"].asText() }).forEach { err("befunde", "ID $it doppelt") }
+            for (b in node["befunde"]) {
+                val field = "befunde[${b["id"].asText()}]"
+                val sicht = b["sicht"].asText()
+                if (sicht !in checked) err("$field.sicht", "Sicht $sicht ist nicht als geprueft beantwortet")
+                val status = b["status"].asText()
+                val proof = b["nachweis"].textValue().orEmpty()
+                if (status == "offen" && proof.isNotBlank()) err("$field.nachweis", "Status offen, aber Nachweis gesetzt")
+                if (status != "offen" &&
+                    proof.isBlank()
+                ) {
+                    err("$field.nachweis", "Status $status braucht einen Nachweis (Commit, Datei oder Beleg)")
+                }
             }
         }
-        return out
+
+        private fun duplicates(values: List<String>) =
+            values
+                .groupingBy { it }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
     }
 }

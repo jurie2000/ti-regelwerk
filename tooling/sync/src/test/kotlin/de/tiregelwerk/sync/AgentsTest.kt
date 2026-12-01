@@ -458,22 +458,21 @@ class AgentsTest {
         // Security entscheidet über Blocker und bekommt Opus; die regelbasierten Sichten laufen auf Sonnet (Konzept 002, Frage 4).
         val agents =
             mapOf(
-                "security-reviewer" to Triple("appsec-review", "opus", "high"),
-                "test-coverage-reviewer" to Triple("test-coverage-review", "sonnet", "medium"),
-                "clean-code-reviewer" to Triple("clean-code-review", "sonnet", "medium"),
-                "architecture-reviewer" to Triple("architecture-review", "sonnet", "medium"),
-                "performance-reviewer" to Triple("performance-review", "sonnet", "medium"),
-                "observability-reviewer" to Triple("observability-review", "sonnet", "medium"),
+                "security-reviewer" to Erwartet("appsec-review", "opus", "high"),
+                "test-coverage-reviewer" to Erwartet("test-coverage-review", "sonnet", "medium"),
+                "clean-code-reviewer" to Erwartet("clean-code-review", "sonnet", "medium"),
+                "architecture-reviewer" to Erwartet("architecture-review", "sonnet", "medium"),
+                "performance-reviewer" to Erwartet("performance-review", "sonnet", "medium"),
+                "observability-reviewer" to Erwartet("observability-review", "sonnet", "medium"),
             )
-        for ((name, e) in agents) {
-            val (skill, model, effort) = e
+        for ((name, erwartet) in agents) {
             val fm = frontmatter(name)
             assertEquals(name, fm["name"].asText())
-            assertEquals(model, fm["model"].asText(), "$name: Modell")
-            assertEquals(effort, fm["effort"].asText(), "$name: effort")
+            assertEquals(erwartet.model, fm["model"].asText(), "$name: Modell")
+            assertEquals(erwartet.effort, fm["effort"].asText(), "$name: effort")
             assertEquals("Read, Grep, Glob, Bash", fm["tools"].asText(), "$name: Werkzeuge")
-            assertEquals(listOf(skill), fm["skills"].map { it.asText() }, "$name: Skill")
-            assertTrue(claude.resolve("skills/$skill/SKILL.md").exists(), "$name: Skill $skill fehlt")
+            assertEquals(listOf(erwartet.skill), fm["skills"].map { it.asText() }, "$name: Skill")
+            assertTrue(claude.resolve("skills/${erwartet.skill}/SKILL.md").exists(), "$name: Skill ${erwartet.skill} fehlt")
             assertGuardHook(fm, "reviewer", name)
         }
         assertTrue(claude.resolve("skills/pr-review/SKILL.md").exists(), "Skill pr-review fehlt")
@@ -482,6 +481,12 @@ class AgentsTest {
         assertFalse(claude.resolve("skills/security-review").exists(), "Projekt-Skill security-review verdeckt den eingebauten Skill")
         assertFalse(claude.resolve("skills/review").exists(), "Projekt-Skill review verdeckt den eingebauten Befehl /review")
     }
+
+    private data class Erwartet(
+        val skill: String,
+        val model: String,
+        val effort: String,
+    )
 
     private fun assertGuardHook(
         fm: JsonNode,
