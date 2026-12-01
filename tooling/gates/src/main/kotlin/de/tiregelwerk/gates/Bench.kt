@@ -14,7 +14,7 @@ import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 
 /**
- * Benchmark (docs/002-review.md, 6.3): SQLite-Build über die Fixtures und die fünf MCP-Tools. Ergebnis je Messung:
+ * Benchmark: SQLite-Build über die Fixtures und die fünf MCP-Tools. Ergebnis je Messung:
  * kürzeste Zeit je Aufruf in Millisekunden (Störungen auf geteilten Runnern machen Messungen nur langsamer). Jede Runde läuft so oft, dass sie mindestens [MIN_BATCH_MS] dauert,
  * damit kurze Aufrufe nicht im Rauschen der Uhr untergehen.
  */

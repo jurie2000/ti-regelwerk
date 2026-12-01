@@ -25,7 +25,7 @@ data class CatalogEntry(
 )
 
 /**
- * `discover` (docs/001-pflege.md, Abschnitt 5): baut den Katalog möglicher Dokumente aus den Einstiegsseiten.
+ * `discover`: baut den Katalog möglicher Dokumente aus den Einstiegsseiten.
  * Es werden nur Links auf erlaubte Hosts übernommen (Allowlist des [fetcher]). Die Version wird nur für Dokumente
  * aufgelöst, deren Name oder Titel einen der [hints] enthält; sonst bleibt sie leer und die URL ist die Dokumentseite.
  */

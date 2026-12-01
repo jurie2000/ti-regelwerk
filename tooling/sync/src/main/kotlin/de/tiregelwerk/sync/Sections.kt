@@ -166,7 +166,7 @@ object Sectioner {
             .joinToString("\n")
 }
 
-/** `sections` (docs/001-pflege.md, Abschnitt 5): `runs/<id>/sources.yaml` → `text/<quelle>/<abschnitt>.txt` + `toc.yaml`. */
+/** `sections`: `runs/<id>/sources.yaml` → `text/<quelle>/<abschnitt>.txt` + `toc.yaml`. */
 object SectionsRunner {
     private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private val PROCESSED = setOf("neu", "geändert")

@@ -11,7 +11,7 @@ import java.nio.file.StandardCopyOption
 import java.time.LocalDate
 
 /**
- * Trockenlauf des Pflege-Ablaufs (docs/001-pflege.md, Abschnitt 4 und 8) ohne Netz und ohne LLM.
+ * Trockenlauf des Pflege-Ablaufs ohne Netz und ohne LLM.
  * Die Werkzeugschritte laufen echt (Quellen aus [fixtures]`/quellen`, Abruf nur für erlaubte Hosts); die LLM-Schritte
  * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf, Befundliste, Nachprüfung, Abnahme) werden durch Dateien aus
  * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch; die Befundliste des Review-Ablaufs

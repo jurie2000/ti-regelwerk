@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.shadow) apply false
-    // Testabdeckung (Gate in docs/002-review.md, 3.1); Gesamtbericht: ./gradlew koverXmlReport
+    // Testabdeckung; Gesamtbericht: ./gradlew koverXmlReport
     alias(libs.plugins.kover)
 }
 

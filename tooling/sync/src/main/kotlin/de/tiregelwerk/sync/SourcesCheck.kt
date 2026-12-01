@@ -30,7 +30,7 @@ data class SourceResult(
 )
 
 /**
- * `sources-check` (docs/001-pflege.md, Abschnitt 5): ruft Quellen ab, löst die Version auf, bildet den Hash.
+ * `sources-check`: ruft Quellen ab, löst die Version auf, bildet den Hash.
  * Abruf nur von [allowedHosts] (auch jede Weiterleitung wird geprüft); sonst `IllegalArgumentException` vor dem Abruf.
  */
 class SourcesChecker(

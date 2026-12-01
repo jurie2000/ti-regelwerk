@@ -1,4 +1,4 @@
-// Modul tooling:gates: Gates für Code-PRs (docs/002-review.md, 3.1 und 6.3).
+// Modul tooling:gates: Gates für Code-PRs.
 // - `./gradlew :tooling:gates:coverage [-Pbase=origin/main] [-Pmin=80]`: Abdeckung der geänderten Zeilen (braucht koverXmlReport).
 // - `./gradlew :tooling:gates:bench [-Pout=build/bench.json]`: Build über die Fixtures und die fünf MCP-Tools messen.
 // - `./gradlew :tooling:gates:benchCompare -Pbaseline=<json> -Pcurrent=<json> [-Plimit=20]`: höchstens 20 % langsamer.
