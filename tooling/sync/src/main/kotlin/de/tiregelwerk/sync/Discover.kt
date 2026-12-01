@@ -32,10 +32,16 @@ data class CatalogEntry(
 class Discoverer(
     private val fetcher: Fetcher = Fetcher(),
 ) {
+    private val _skippedLinks = mutableListOf<String>()
+
+    /** Syntaktisch ungültige Links des letzten [discover]-Aufrufs (`<href> auf <Seite>`), damit sie sichtbar bleiben. */
+    val skippedLinks: List<String> get() = _skippedLinks
+
     fun discover(
         entryPages: List<EntryPage>,
         hints: List<String>,
     ): List<CatalogEntry> {
+        _skippedLinks.clear()
         entryPages.forEach { fetcher.requireAllowed(URI.create(it.url), "Einstiegsseite") }
         val found = linkedMapOf<String, CatalogEntry>()
         for (entry in entryPages) {
@@ -55,7 +61,7 @@ class Discoverer(
         LINK
             .findAll(CONTENT_NOISE.replace(page.text(), ""))
             .mapNotNull { m ->
-                val uri = page.finalUri.resolveOrNull(m.groupValues[1]) ?: return@mapNotNull null
+                val uri = resolveOrNull(page, m.groupValues[1]) ?: return@mapNotNull null
                 // mailto:, javascript: u. ä. sind opake URIs ohne Pfad
                 val uriPath = uri.path ?: return@mapNotNull null
                 val path = DOC_PATH.matchEntire(uriPath) ?: return@mapNotNull null
@@ -72,17 +78,21 @@ class Discoverer(
         val best =
             versioned
                 .findAll(page.text())
-                .mapNotNull { m -> page.finalUri.resolveOrNull(m.groupValues[1])?.let { it to m.groupValues[2] } }
+                .mapNotNull { m -> resolveOrNull(page, m.groupValues[1])?.let { it to m.groupValues[2] } }
                 .filter { (uri, _) -> fetcher.isAllowed(uri) }
                 .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return doc
         return doc.copy(url = best.first.withoutQuery(), version = best.second)
     }
 
-    /** `null`, wenn [href] syntaktisch ungültig ist (z. B. Leerzeichen); solche Links gelten als Nicht-Dokument. */
-    private fun URI.resolveOrNull(href: String): URI? =
+    /** `null`, wenn [href] syntaktisch ungültig ist (z. B. Leerzeichen); der Link wird in [skippedLinks] vermerkt. */
+    private fun resolveOrNull(
+        page: Page,
+        href: String,
+    ): URI? =
         try {
-            resolve(href.trim())
+            page.finalUri.resolve(href.trim())
         } catch (_: IllegalArgumentException) {
+            _skippedLinks += "${href.trim()} auf ${page.finalUri}"
             null
         }
 

@@ -50,9 +50,11 @@ internal val COMMANDS =
             },
         "discover" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
-                Discover.run(root(o), o.getValue("run"), Discoverer(Fetcher(fixtures = fixtures(o)))).forEach {
+                val discoverer = Discoverer(Fetcher(fixtures = fixtures(o)))
+                Discover.run(root(o), o.getValue("run"), discoverer).forEach {
                     out.println("${it.docType}: ${it.title} ${it.version ?: "-"}")
                 }
+                discoverer.skippedLinks.forEach { out.println("Warnung: ungültiger Link übersprungen: $it") }
             },
         "scope" to
             Command(listOf("run"), listOf("root")) { o, out ->

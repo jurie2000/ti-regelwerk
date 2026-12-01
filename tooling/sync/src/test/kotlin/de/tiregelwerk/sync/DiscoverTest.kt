@@ -136,6 +136,19 @@ class DiscoverTest {
     }
 
     @Test
+    fun `ungültige Links werden übersprungen und in skippedLinks gemeldet, opake Links nicht`() {
+        val d = discoverer()
+        d.discover(pages(), listOf("gemSpec_KT"))
+        assertEquals(
+            listOf(
+                "/docs/gemSpec/ung ültig/ auf $base/docs/gemSpec/",
+                "/docs/gem Spec/gemSpec_KT/gemSpec_KT_V9.9.9/ auf $base/docs/gemSpec/gemSpec_KT/",
+            ),
+            d.skippedLinks,
+        )
+    }
+
+    @Test
     fun `fetch lehnt die Start-URL auf nicht erlaubtem Host ohne Abruf ab`() {
         val fetcher = Fetcher(setOf("localhost"), setOf("http"), Duration.ofSeconds(5))
         assertThrows<IllegalArgumentException> { fetcher.fetch(java.net.URI.create("http://127.0.0.1:${server.address.port}/docs/"), "x") }
