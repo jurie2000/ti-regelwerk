@@ -63,7 +63,7 @@ Richte den MCP-Server ti-regelwerk für mich ein (Repo: github.com/jurie2000/ti-
 4. Binde den Server für alle Projekte ein:
    `claude mcp add --scope user ti-regelwerk -- java -jar ~/.ti-regelwerk/ti-regelwerk-mcp.jar`
    (den Pfad ausgeschrieben, ohne ~).
-5. Kopiere den Ordner consumer/skills/ti-verstehen aus dem Klon nach ~/.claude/skills/.
+5. Kopiere die Ordner consumer/skills/ti-verstehen und consumer/skills/ti-luecke-melden aus dem Klon nach ~/.claude/skills/.
 6. Prüfe mit `claude mcp list`, dass ti-regelwerk verbunden ist, und nenne mir das Ergebnis.
 ```
 
@@ -96,9 +96,15 @@ Oder als `.mcp.json` im Projekt:
 }
 ```
 
-**3. Optional den Skill einbinden.** Er sagt dem Agenten, wann er welches Tool
-nutzt und wie er belegt antwortet: Ordner
-[`consumer/skills/ti-verstehen`](consumer/skills/ti-verstehen/SKILL.md) nach
+**3. Optional die Skills einbinden.** `ti-verstehen` sagt dem Agenten, wann er
+welches Tool nutzt und wie er belegt antwortet. Jede Antwort beginnt mit einer
+Zeile `Ergebnis: …`, die zeigt, ob das Regelwerk die Frage belegt, nur teilweise
+oder gar nicht beantwortet. `ti-luecke-melden` schreibt aus einer unbeantworteten
+Frage einen Issue-Text für dieses öffentliche Repo. Er zeigt Text und `gh`-Befehl und
+führt nichts ohne deine Bestätigung aus. Wer ihn nicht in jedem Projekt will,
+kopiert ihn nur nach `.claude/skills/` des Projekts. Die Ordner
+[`consumer/skills/ti-verstehen`](consumer/skills/ti-verstehen/SKILL.md) und
+[`consumer/skills/ti-luecke-melden`](consumer/skills/ti-luecke-melden/SKILL.md) nach
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
