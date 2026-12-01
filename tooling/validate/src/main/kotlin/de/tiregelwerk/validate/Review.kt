@@ -28,22 +28,30 @@ object Review {
         return entries(dir).flatMap { checkFile(it.relativeTo(root).toString(), it, schema) }
     }
 
+    private const val FINDINGS = "befunde"
+    private val head = listOf("pr", "typ", "art", "sichten")
+    private val fixFields = listOf("status", "nachweis")
+
+    /** Die Befunde einer Befundliste. */
+    fun findings(list: JsonNode): JsonNode = list[FINDINGS]
+
+    /** Anzahl der Befunde mit Status `offen`. */
+    fun openCount(list: JsonNode): Int = findings(list).count { it["status"].asText() == "offen" }
+
     /**
-     * IDs der Befunde, die seit [before] (Review-Commit) hinzugekommen, entfallen oder außer in `status` und `nachweis`
-     * geändert sind (`rules/abnahme.md`, Zeile 2). Beide Listen sind schemagültig.
+     * Was sich seit [before] (Review-Commit) außer `status` und `nachweis` geändert hat (`rules/abnahme.md`, Zeile 2):
+     * Kopffelder und `sichten` mit ihrem Namen, danach die IDs der Befunde, die hinzugekommen, entfallen oder geändert
+     * sind. Beide Listen sind schemagültig.
      */
     fun changes(
         before: JsonNode,
         after: JsonNode,
     ): List<String> {
-        fun core(list: JsonNode) =
-            list["befunde"].associate { b ->
-                b["id"].asText() to
-                    (b.deepCopy<JsonNode>() as ObjectNode).apply { remove(listOf("status", "nachweis")) }
-            }
-        val old = core(before)
-        val new = core(after)
-        return (old.keys + new.keys).filter { old[it] != new[it] }.sorted()
+        fun findingsWithoutFixFields(list: JsonNode) =
+            findings(list).associate { b -> b["id"].asText() to b.deepCopy<ObjectNode>().apply { remove(fixFields) } }
+        val old = findingsWithoutFixFields(before)
+        val new = findingsWithoutFixFields(after)
+        return head.filter { before[it] != after[it] } + (old.keys + new.keys).filter { old[it] != new[it] }.sorted()
     }
 
     private fun loadSchema(schemaDir: Path): JsonSchema =
@@ -119,8 +127,8 @@ object Review {
 
         fun findings() {
             val checked = node["sichten"].filter { it["ergebnis"].asText() == "geprueft" }.map { it["sicht"].asText() }.toSet()
-            duplicates(node["befunde"].map { it["id"].asText() }).forEach { err("befunde", "ID $it doppelt") }
-            for (b in node["befunde"]) {
+            duplicates(Review.findings(node).map { it["id"].asText() }).forEach { err("befunde", "ID $it doppelt") }
+            for (b in Review.findings(node)) {
                 val field = "befunde[${b["id"].asText()}]"
                 val sicht = b["sicht"].asText()
                 if (sicht !in checked) err("$field.sicht", "Sicht $sicht ist nicht als geprueft beantwortet")

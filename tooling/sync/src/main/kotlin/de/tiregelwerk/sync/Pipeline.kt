@@ -82,152 +82,194 @@ class Pipeline(
 
     private fun exec(step: String): Outcome =
         when (step) {
-            "triage" -> {
-                copy("triage.yaml")
-                val question = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())["question"]
-                if (question != null && !question.isNull) Outcome.Stop("Frage: ${question.asText()}") else Outcome.Done(mode())
-            }
-            "discover" -> {
-                val rules = fixtures.resolve("rules/discover.yaml").takeIf { Files.exists(it) } ?: root.resolve("rules/discover.yaml")
-                val catalog = Discover.run(root, runId, Discoverer(Fetcher(fixtures = site)), rules)
-                if (mode() != "neu") {
-                    Outcome.Done("${catalog.size} Dokumente im Katalog")
-                } else {
-                    copy("selection.yaml")
-                    val selected = RunFiles.yaml.readTree(dir.resolve("selection.yaml").toFile())["selected"]
-                    if (selected == null ||
-                        selected.isEmpty
-                    ) {
-                        Outcome.Stop("Kein passendes Dokument im Katalog")
-                    } else {
-                        Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt")
-                    }
-                }
-            }
-            "scope" -> {
-                val r = Scope.run(root, runId)
-                if (r.sources.isEmpty()) {
-                    Outcome.SkipRest(
-                        "Keine betroffenen Quellen",
-                    )
-                } else {
-                    Outcome.Done("${r.sources.size} Quellen, ${r.entries.size} Einträge")
-                }
-            }
-            "sources-check" -> {
-                val results = SourcesCheck.run(root, runId, SourcesChecker(fixtures = site))
-                val unchanged = results.count { it.status == "unverändert" }
-                val usable = results.count { it.status in setOf("neu", "geändert") }
-                when {
-                    usable == 0 && unchanged > 0 && results.none { it.status == "unklar" } -> Outcome.SkipRest("Alle Quellen unverändert")
-                    usable == 0 -> Outcome.Stop("Keine Quelle lesbar: ${results.joinToString { "${it.id} ${it.status}" }}")
-                    else -> Outcome.Done(results.joinToString { "${it.id} ${it.status}" })
-                }
-            }
+            "triage" -> triage()
+            "discover" -> discover()
+            "scope" -> scope()
+            "sources-check" -> sourcesCheck()
             "sections" ->
                 Outcome.Done(
                     SectionsRunner.run(root, runId, Fetcher(fixtures = site)).entries.joinToString { "${it.key}: ${it.value}" },
                 )
-            "extract" -> {
-                copy("candidates.yaml")
-                val tree = RunFiles.yaml.readTree(dir.resolve("candidates.yaml").toFile())
-                val list = if (tree.isArray) tree else tree["candidates"]
-                if (list == null || list.isEmpty) {
-                    Outcome.SkipRest("Keine Kandidaten")
-                } else {
-                    copy("coverage.yaml")
-                    val c = Coverage.run(root, runId)
-                    if (c.violations.isEmpty()) {
-                        Outcome.Done("${list.size()} Kandidaten, Abdeckung vollständig")
-                    } else {
-                        Outcome.Stop("Abdeckung: ${c.violations.joinToString("; ")}")
-                    }
-                }
-            }
-            "verify" -> {
-                val located = Locate.run(root, runId)
-                copy("verified.yaml")
-                val tree = RunFiles.yaml.readTree(dir.resolve("verified.yaml").toFile())
-                val items = if (tree.isArray) tree.toList() else tree["verified"]?.toList().orEmpty()
-                val blocked =
-                    items.filter { v ->
-                        v["verdict"]?.asText() == "widersprüchlich" ||
-                            v["questions"]?.any { it["blocking"]?.asText() in setOf("ja", "true") } == true
-                    }
-                if (blocked.isNotEmpty()) {
-                    Outcome.Stop("Haltepunkt bei ${blocked.joinToString { it["candidate"].asText() }}")
-                } else {
-                    Outcome.Done(
-                        "${located.count {
-                            it.status == "gefunden"
-                        }} gefunden, ${located.count { it.status != "gefunden" }} nicht auffindbar",
-                    )
-                }
-            }
-            "propose" -> {
-                val ids = AssignIds.run(root, runId)
-                copyTree(llm.resolve("data"), root.resolve("data"))
-                copy("proposal.md")
-                Outcome.Done("Entwurf aus Fixture übernommen, ${ids.ids.size} Fakt-IDs vergeben")
-            }
-            "validate" -> {
-                val errors = Validator.validate(root, schemaDir, today).filter { it.severity == Severity.ERROR }
-                if (errors.isNotEmpty()) throw IllegalArgumentException("Validator: ${errors.size} Fehler, erster: ${errors.first()}")
-                Outcome.Done("Validator ohne Fehler (./gradlew check läuft im Trockenlauf nicht)")
-            }
-            "pr" -> {
-                val r = Pr.run(root, runId, NoGhRunner, today)
-                Outcome.Done(r.url ?: "${r.branch} (lokal): ${r.note}")
-            }
-            "review" -> Outcome.Done("${reviewList("review.yaml")["befunde"].size()} Befunde, alle Sichten beantwortet")
+            "extract" -> extract()
+            "verify" -> verify()
+            "propose" -> propose()
+            "validate" -> validate()
+            "pr" -> pr()
+            "review" -> review()
             "fix" -> fix()
-            "nachpruefung" -> {
-                val tree = fixtureTree("nachpruefung.yaml")
-                val missing = tree["befunde"]?.filter { it["umgesetzt"]?.asText() != "ja" }?.map { it["id"].asText() }.orEmpty()
-                val outside = tree["ausserhalb"]?.size() ?: 0
-                if (missing.isEmpty() && outside == 0) {
-                    Outcome.Done("alle Befunde umgesetzt")
-                } else {
-                    Outcome.Stop("Zurück zu fix: nicht umgesetzt ${missing.joinToString()}; Änderungen außerhalb: $outside")
-                }
-            }
-            "abnahme" -> {
-                val tree = fixtureTree("abnahme.yaml")
-                if (tree["ergebnis"]?.asText() == "abgenommen") {
-                    Outcome.Stop("abgenommen, Merge durch Justin")
-                } else {
-                    Outcome.Stop("abgelehnt, Zeilen ${tree["punkte"]?.joinToString { it["zeile"].asText() }.orEmpty()}")
-                }
-            }
+            "nachpruefung" -> nachpruefung()
+            "abnahme" -> abnahme()
             else -> throw IllegalArgumentException("Unbekannter Schritt: $step")
         }
 
-    /** Befunde bleiben bis auf `status` und `nachweis` wie im Review; keiner darf offen bleiben. */
-    private fun fix(): Outcome {
-        val before = RunFiles.yaml.readTree(reviewFile().toFile())
-        val after = reviewList("review-fix.yaml")
-        val changed = Review.changes(before, after)
-        val open = after["befunde"].count { it["status"].asText() == "offen" }
-        return when {
-            changed.isNotEmpty() -> Outcome.Stop("Befundliste über status und nachweis hinaus geändert: ${changed.joinToString()}")
-            open > 0 -> Outcome.Stop("$open Befunde offen")
-            else -> Outcome.Done("${after["befunde"].size()} Befunde behoben oder widerlegt")
+    private fun triage(): Outcome {
+        val question = fixtureTree("triage.yaml")["question"]
+        return if (question != null && !question.isNull) Outcome.Stop("Frage: ${question.asText()}") else Outcome.Done(mode())
+    }
+
+    private fun discover(): Outcome {
+        val rules = fixtures.resolve("rules/discover.yaml").takeIf { Files.exists(it) } ?: root.resolve("rules/discover.yaml")
+        val catalog = Discover.run(root, runId, Discoverer(Fetcher(fixtures = site)), rules)
+        if (mode() != "neu") return Outcome.Done("${catalog.size} Dokumente im Katalog")
+        val selected = fixtureTree("selection.yaml")["selected"]
+        if (selected == null || selected.isEmpty) return Outcome.Stop("Kein passendes Dokument im Katalog")
+        return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt")
+    }
+
+    private fun scope(): Outcome {
+        val r = Scope.run(root, runId)
+        return if (r.sources.isEmpty()) {
+            Outcome.SkipRest(
+                "Keine betroffenen Quellen",
+            )
+        } else {
+            Outcome.Done("${r.sources.size} Quellen, ${r.entries.size} Einträge")
         }
     }
 
-    /** Kopiert die Befundliste aus der Fixture [name] nach `runs/<id>/review/<pr>.yaml` und prüft sie mit dem Validator. */
-    private fun reviewList(name: String): JsonNode {
+    private fun sourcesCheck(): Outcome {
+        val results = SourcesCheck.run(root, runId, SourcesChecker(fixtures = site))
+        val unchanged = results.count { it.status == "unverändert" }
+        val usable = results.count { it.status in setOf("neu", "geändert") }
+        return when {
+            usable == 0 && unchanged > 0 && results.none { it.status == "unklar" } -> Outcome.SkipRest("Alle Quellen unverändert")
+            usable == 0 -> Outcome.Stop("Keine Quelle lesbar: ${results.joinToString { "${it.id} ${it.status}" }}")
+            else -> Outcome.Done(results.joinToString { "${it.id} ${it.status}" })
+        }
+    }
+
+    private fun extract(): Outcome {
+        val tree = fixtureTree("candidates.yaml")
+        val list = if (tree.isArray) tree else tree["candidates"]
+        if (list == null || list.isEmpty) return Outcome.SkipRest("Keine Kandidaten")
+        copy("coverage.yaml")
+        val c = Coverage.run(root, runId)
+        return if (c.violations.isEmpty()) {
+            Outcome.Done("${list.size()} Kandidaten, Abdeckung vollständig")
+        } else {
+            Outcome.Stop("Abdeckung: ${c.violations.joinToString("; ")}")
+        }
+    }
+
+    private fun verify(): Outcome {
+        val located = Locate.run(root, runId)
+        val tree = fixtureTree("verified.yaml")
+        val items = if (tree.isArray) tree.toList() else tree["verified"]?.toList().orEmpty()
+        val blocked =
+            items.filter { v ->
+                v["verdict"]?.asText() == "widersprüchlich" ||
+                    v["questions"]?.any { it["blocking"]?.asText() in setOf("ja", "true") } == true
+            }
+        if (blocked.isNotEmpty()) return Outcome.Stop("Haltepunkt bei ${blocked.joinToString { it["candidate"].asText() }}")
+        val found = located.count { it.status == "gefunden" }
+        return Outcome.Done("$found gefunden, ${located.size - found} nicht auffindbar")
+    }
+
+    private fun propose(): Outcome {
+        val ids = AssignIds.run(root, runId)
+        copyTree(llm.resolve("data"), root.resolve("data"))
+        copy("proposal.md")
+        return Outcome.Done("Entwurf aus Fixture übernommen, ${ids.ids.size} Fakt-IDs vergeben")
+    }
+
+    private fun validate(): Outcome {
+        val errors = Validator.validate(root, schemaDir, today).filter { it.severity == Severity.ERROR }
+        require(errors.isEmpty()) { "Validator: ${errors.size} Fehler, erster: ${errors.first()}" }
+        return Outcome.Done("Validator ohne Fehler (./gradlew check läuft im Trockenlauf nicht)")
+    }
+
+    private fun pr(): Outcome {
+        val r = Pr.run(root, runId, NoGhRunner, today)
+        return Outcome.Done(r.url ?: "${r.branch} (lokal): ${r.note}")
+    }
+
+    private fun review(): Outcome {
+        val list = installReviewList("review.yaml", expectedPr = null)
+        requireValidReviewList()
+        return Outcome.Done("${Review.findings(list).size()} Befunde, alle Sichten beantwortet")
+    }
+
+    /** Befundliste bleibt bis auf `status` und `nachweis` wie im Review (`rules/abnahme.md`, Zeile 2); keiner darf offen bleiben. */
+    private fun fix(): Outcome {
+        val before = currentReviewList()
+        val after = installReviewList("review-fix.yaml", expectedPr = before["pr"].asText())
+        requireValidReviewList()
+        return fixOutcome(Review.changes(before, after), Review.openCount(after), Review.findings(after).size())
+    }
+
+    private fun fixOutcome(
+        changed: List<String>,
+        open: Int,
+        total: Int,
+    ): Outcome =
+        when {
+            changed.isNotEmpty() -> Outcome.Stop("Befundliste über status und nachweis hinaus geändert: ${changed.joinToString()}")
+            open > 0 -> Outcome.Stop("$open Befunde offen")
+            else -> Outcome.Done("$total Befunde behoben oder widerlegt")
+        }
+
+    /** Jeder Befund der Befundliste genau einmal mit `umgesetzt: ja`, keine fremden IDs, keine Änderung außerhalb. */
+    private fun nachpruefung(): Outcome {
+        val tree = fixtureTree("nachpruefung.yaml")
+        val entries = tree["befunde"]
+        val outside = tree["ausserhalb"]
+        require(entries != null && entries.isArray && outside != null && outside.isArray) {
+            "llm/nachpruefung.yaml: befunde und ausserhalb müssen Listen sein"
+        }
+        val given =
+            entries.associate {
+                requireNotNull(it["id"]?.textValue()) { "llm/nachpruefung.yaml: Eintrag ohne id" } to it["umgesetzt"]?.asText()
+            }
+        val expected = Review.findings(currentReviewList()).map { it["id"].asText() }.toSet()
+        val missing = ((expected - given.keys) + given.filterValues { it != "ja" }.keys.intersect(expected)).sorted()
+        val unknown = (given.keys - expected).sorted()
+        if (missing.isEmpty() && unknown.isEmpty() && outside.isEmpty) return Outcome.Done("alle Befunde umgesetzt")
+        return Outcome.Stop(
+            "Zurück zu fix: nicht umgesetzt ${missing.joinToString()}; unbekannt ${unknown.joinToString()}; Änderungen außerhalb: ${outside.size()}",
+        )
+    }
+
+    /** Das Ergebnis folgt aus den Zeilen der Checkliste: abgenommen nur, wenn alle `ja` sind. Immer Haltepunkt, Merge durch Justin. */
+    private fun abnahme(): Outcome {
+        val tree = fixtureTree("abnahme.yaml")
+        val lines = tree["zeilen"]
+        require(lines != null && lines.isObject && !lines.isEmpty) { "llm/abnahme.yaml: zeilen fehlt" }
+        val no = lines.properties().filter { it.value.asText() != "ja" }.map { it.key }
+        val accepted = tree["ergebnis"]?.asText() == "abgenommen"
+        require(accepted || no.isNotEmpty()) { "llm/abnahme.yaml: abgelehnt, aber keine Zeile nein" }
+        return if (accepted &&
+            no.isEmpty()
+        ) {
+            Outcome.Stop("abgenommen, Merge durch Justin")
+        } else {
+            Outcome.Stop("abgelehnt, Zeilen ${no.joinToString()}")
+        }
+    }
+
+    /**
+     * Verschiebt die Fixture [name] nach `runs/<id>/review/<pr>.yaml` und liefert sie. Mit [expectedPr] muss sie zur
+     * Befundliste des Reviews gehören; die PR-Nummer wird geprüft, bevor sie in den Pfad geht.
+     */
+    private fun installReviewList(
+        name: String,
+        expectedPr: String?,
+    ): JsonNode {
         val node = fixtureTree(name)
         val pr = node["pr"]?.asText().orEmpty()
-        if (!PR_NUMBER.matches(pr)) throw IllegalArgumentException("Befundliste llm/$name: pr fehlt oder ist keine Zahl")
+        require(PR_NUMBER.matches(pr)) { "Befundliste llm/$name: pr fehlt oder ist keine Zahl" }
+        require(expectedPr == null || pr == expectedPr) { "Befundliste llm/$name: pr $pr weicht von $expectedPr ab" }
         Files.createDirectories(dir.resolve("review"))
         Files.move(dir.resolve(name), dir.resolve("review/$pr.yaml"), StandardCopyOption.REPLACE_EXISTING)
-        val errors = Review.check(dir, schemaDir)
-        if (errors.isNotEmpty()) throw IllegalArgumentException("Befundliste: ${errors.size} Fehler, erster: ${errors.first()}")
         return node
     }
 
-    private fun reviewFile(): Path = Files.list(dir.resolve("review")).use { s -> s.toList().single() }
+    private fun requireValidReviewList() {
+        val errors = Review.check(dir, schemaDir)
+        require(errors.isEmpty()) { "Befundliste: ${errors.size} Fehler, erster: ${errors.first()}" }
+    }
+
+    private fun currentReviewList(): JsonNode =
+        RunFiles.yaml.readTree(Files.list(dir.resolve("review")).use { s -> s.toList().single() }.toFile())
 
     /** Kopiert die Fixture [name] in den Lauf und liest sie. */
     private fun fixtureTree(name: String): JsonNode {

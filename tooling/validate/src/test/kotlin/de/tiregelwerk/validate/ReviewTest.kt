@@ -225,13 +225,40 @@ class ReviewTest {
             ),
         )
 
+    private val b2 = "  - {id: B-02, sicht: llm, schwere: niedrig, ort: x, regel: x, befund: x, fix: x, status: offen, nachweis: null}\n"
+
     @Test
-    fun `changes reports changed field, added and removed finding`() {
+    fun `changes reports changed field`() =
         assertEquals(listOf("B-01"), Review.changes(tree(before), tree(before.replace("schwere: niedrig", "schwere: mittel"))))
-        val added =
-            before + "  - {id: B-02, sicht: llm, schwere: niedrig, ort: x, regel: x, befund: x, fix: x, status: offen, nachweis: null}\n"
-        assertEquals(listOf("B-02"), Review.changes(tree(before), tree(added)))
-        assertEquals(listOf("B-02"), Review.changes(tree(added), tree(before)))
+
+    @Test
+    fun `changes reports added finding`() = assertEquals(listOf("B-02"), Review.changes(tree(before), tree(before + b2)))
+
+    @Test
+    fun `changes reports removed finding`() = assertEquals(listOf("B-02"), Review.changes(tree(before + b2), tree(before)))
+
+    @Test
+    fun `changes lists several changed findings sorted by id`() {
+        val after = before.replace("schwere: niedrig", "schwere: mittel") + b2.replace("fix: x", "fix: y")
+        assertEquals(listOf("B-01", "B-02"), Review.changes(tree(before + b2), tree(after)))
+    }
+
+    @Test
+    fun `changes reports changed header and views before findings`() {
+        val after = before.replace("art: neu", "art: korrektur").replace("schwere: niedrig", "schwere: mittel")
+        assertEquals(listOf("art", "B-01"), Review.changes(tree(before), tree(after)))
+        val views =
+            before.replace(
+                "  - sicht: llm\n    ergebnis: geprueft\n",
+                "  - sicht: llm\n    ergebnis: nicht-betroffen\n    grund: x\n",
+            )
+        assertEquals(listOf("sichten"), Review.changes(tree(before), tree(views)))
+    }
+
+    @Test
+    fun `open count counts only open findings`() {
+        assertEquals(1, Review.openCount(tree(before)))
+        assertEquals(0, Review.openCount(tree(before.replace("status: offen", "status: behoben"))))
     }
 
     @Test

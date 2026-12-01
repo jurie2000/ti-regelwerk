@@ -1,5 +1,5 @@
 ---
-description: Startet einen Pflege-Lauf des Playbooks spec-sync (neu, spec oder korrektur) und endet als Pull Request.
+description: Startet einen Pflege-Lauf des Playbooks spec-sync (neu, spec oder korrektur) und endet mit der Abnahme des Pull Request (Merge durch Justin).
 argument-hint: "[Auftrag] [--stop-after <schritt>]"
 ---
 
@@ -38,10 +38,10 @@ Status: `done`, `failed`, `waiting_for_human` oder `skipped`. Tool-Schritte: `./
 | `propose` | Tool `assign-ids` (schreibt `fact-ids.yaml`: Fakt-IDs und `factPrefix`), dann Subagent `bearbeiter` (Lauf-ID und Modus nennen). Der Agent übernimmt die IDs unverändert |
 | `validate` | `./gradlew check` und der Validator auf `data/`. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
 | `pr` | Tool `pr`. PR-Link mit `--pr <url>` an `run-state`, Status `done`. Ohne PR (nur Branch lokal): `waiting_for_human` |
-| `review` | Skill `review-ablauf`, Schritte 1 und 2 mit `typ: daten`: Agent `pruefer`, Befundliste `review/<pr>.yaml` im PR-Branch, Review-Commit festhalten |
-| `fix` | Agent `bearbeiter` behebt alle Befunde (Skill `review-ablauf`, Schritt 3); in der Befundliste ändern sich nur `status` und `nachweis` |
-| `nachpruefung` | Agent `nachpruefer` (Skill `review-ablauf`, Schritt 4). Nicht umgesetzt: `waiting_for_human`, zurück zu `fix` |
-| `abnahme` | Agent `abnahme` (Skill `review-ablauf`, Schritt 5). Immer `waiting_for_human`: abgenommen heißt Merge durch Justin |
+| `review` | Skill `review-ablauf`, Schritte 1 und 2 mit `typ: daten`: Gates, Agent `pruefer`, Befundliste `review/<pr>.yaml` im PR-Branch, Review-Commit festhalten. Gate rot: zurück an `bearbeiter`, zählt nicht als Review-Runde |
+| `fix` | Skill `review-ablauf`, Schritt 3: Agent `bearbeiter` behebt alle Befunde in `data/` und schreibt nie in `review/`. `status` und `nachweis` in `review/<pr>.yaml` sowie Commit und Push setzt die Hauptsitzung. Danach Gates erneut und Prüfung aus Schritt 4.1 (nur `status` und `nachweis` geändert); sonst `waiting_for_human` |
+| `nachpruefung` | Skill `review-ablauf`, Schritt 4.2: Agent `nachpruefer`. Nicht umgesetzt, unbekannt oder Änderung außerhalb: `waiting_for_human`, zurück zu `fix` |
+| `abnahme` | Skill `review-ablauf`, Schritt 5: Agent `abnahme`. Immer `waiting_for_human`. Nur bei abgenommen entfernt die Hauptsitzung `review/<pr>.yaml` in einem eigenen Commit (Abnahme-Commit festhalten), Merge durch Justin. Nach der zweiten Ablehnung entscheidet Justin |
 
 ## Klärungsrunde
 

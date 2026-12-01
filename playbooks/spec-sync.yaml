@@ -15,7 +15,8 @@ status:
   werte: [pending, running, done, failed, waiting_for_human, skipped]
 
 # Schritte nach docs/001-pflege.md, Abschnitt 4.1 und 8, danach der Review-Ablauf (Skill review-ablauf, docs/002-review.md R-006). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
-# art: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). haltepunkt: wann der Lauf anhält.
+# art: tool (Kotlin, `aufruf`), skill (Hauptsitzung; ein Feld agent nennt den Subagent, den sie dabei startet) oder agent (Subagent mit Skill).
+# haltepunkt: wann der Lauf anhält.
 modi: [neu, spec, korrektur]
 aufruf: './gradlew -q :tooling:sync:run --args="<befehl> --run <id>"'
 optionen:
@@ -31,10 +32,10 @@ schritte:
   - {id: propose, art: agent, agent: bearbeiter, skill: spec-sync-propose, befehl: assign-ids, zweck: "Fakt-IDs und factPrefix vom Werkzeug vergeben lassen (fact-ids.yaml), dann belegte Kandidaten mit data/ abgleichen und als Entwurf einarbeiten", haltepunkt: "offene Punkte erst aus den Quellen beantworten (Klärungsrunde, einmal); kein Kandidat weicht vom Bestand ab -> done, kein PR", status: pending}
   - {id: validate, art: tool, befehl: "./gradlew check", zweck: "Validator und ./gradlew check auf dem Lauf-Stand", haltepunkt: "rot -> propose darf einmal nachbessern, sonst failed", status: pending}
   - {id: pr, art: tool, befehl: pr, zweck: "Branch, Pull Request mit Prüfbericht", haltepunkt: "kein PR erstellt (nur Branch lokal) -> waiting_for_human; der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter", status: pending}
-  - {id: review, art: skill, skill: review-ablauf, zweck: "Eine Review-Runde (Daten-PR: Agent pruefer); Befundliste review/<pr>.yaml im PR-Branch, Review-Commit festhalten", haltepunkt: "Befundliste ungültig (Validator) -> failed", status: pending}
-  - {id: fix, art: agent, agent: bearbeiter, skill: review-ablauf, zweck: "Alle Befunde beheben; in der Befundliste ändern sich nur status und nachweis", haltepunkt: "Befund offen oder Befundliste über status und nachweis hinaus geändert -> waiting_for_human", status: pending}
-  - {id: nachpruefung, art: agent, agent: nachpruefer, skill: review-ablauf, zweck: "Je Befund prüfen, ob der Fix umgesetzt ist und nichts außerhalb ändert; keine neuen Befunde", haltepunkt: "Befund nicht umgesetzt oder Änderung außerhalb -> waiting_for_human, zurück zu fix", status: pending}
-  - {id: abnahme, art: agent, agent: abnahme, skill: review-ablauf, zweck: "Feste Checkliste rules/abnahme.md; danach Befundliste aus dem Diff entfernen", haltepunkt: "immer waiting_for_human: abgenommen -> Merge durch Justin; abgelehnt -> nur die genannten Punkte beheben, erneut abnahme", status: pending}
+  - {id: review, art: skill, skill: review-ablauf, agent: pruefer, zweck: "Skill-Schritte 1 und 2: Gates, eine Review-Runde (Agent pruefer); Befundliste review/<pr>.yaml im PR-Branch, Review-Commit festhalten", haltepunkt: "Gate rot -> zurück an bearbeiter, zählt nicht als Review-Runde; Befundliste ungültig (Validator) -> failed", status: pending}
+  - {id: fix, art: skill, skill: review-ablauf, agent: bearbeiter, zweck: "Skill-Schritt 3: bearbeiter behebt alle Befunde in data/; status und nachweis in review/<pr>.yaml sowie Commit und Push setzt die Hauptsitzung; danach Gates erneut (./gradlew check, Validator mit PR-Modus) und Prüfung aus Skill-Schritt 4.1 (nur status und nachweis geändert)", haltepunkt: "Gate rot, Befund offen oder Befundliste über status und nachweis hinaus geändert -> waiting_for_human", status: pending}
+  - {id: nachpruefung, art: skill, skill: review-ablauf, agent: nachpruefer, zweck: "Skill-Schritt 4.2: je Befund prüfen, ob der Fix umgesetzt ist und nichts außerhalb ändert; keine neuen Befunde", haltepunkt: "Befund nicht umgesetzt, unbekannt oder Änderung außerhalb -> waiting_for_human, zurück zu fix", status: pending}
+  - {id: abnahme, art: skill, skill: review-ablauf, agent: abnahme, zweck: "Skill-Schritt 5: feste Checkliste rules/abnahme.md; nur bei abgenommen entfernt die Hauptsitzung review/<pr>.yaml in einem eigenen Commit (Abnahme-Commit festhalten)", haltepunkt: "immer waiting_for_human: abgenommen -> Merge durch Justin; abgelehnt -> nur die genannten Punkte beheben, erneut abnahme; nach der zweiten Ablehnung entscheidet Justin", status: pending}
 
 # Format von runs/latest.json (erscheint auf Pages unter runs/latest.json).
 # Vor dem ersten Lauf ist die Datei ein leeres Objekt {}.
