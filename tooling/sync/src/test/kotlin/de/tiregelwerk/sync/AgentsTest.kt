@@ -16,7 +16,7 @@ import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** P-007: Hook `agent-guard.py` (blockt git push, curl, gh, Pfade außerhalb der Rolle) und die drei Agent-Dateien. */
+/** P-007 und R-004: Hook `agent-guard.py` (blockt git push, curl, gh, Pfade außerhalb der Rolle) und die Agent-Dateien. */
 class AgentsTest {
     @TempDir
     lateinit var tmp: Path
@@ -263,6 +263,65 @@ class AgentsTest {
         q.outputStream.close()
         q.waitFor(20, TimeUnit.SECONDS)
         assertEquals(2, q.exitValue())
+    }
+
+    private val readOnly = listOf("pruefer", "nachpruefer", "abnahme")
+
+    @Test
+    fun `pruefer, nachpruefer und abnahme schreiben nichts und haben kein Bash`() {
+        for (name in readOnly) {
+            listOf(
+                "data/facts/gemSpec_KT.yaml",
+                "data/model/components/kt.yaml",
+                "review/31.yaml",
+                "rules/daten.md",
+                "runs/r1/proposal.md",
+                "CLAUDE.md",
+                "README.md",
+                "data/aussen/x.yaml",
+                "/tmp/x",
+            ).forEach { path ->
+                blocked(name, "Write", file(path))
+                blocked(name, "Edit", file(path))
+            }
+            blocked(name, "NotebookEdit", mapOf("notebook_path" to "data/x.ipynb"))
+            listOf("./gradlew check", "grep -rn KT data", "ls data", "git diff", "git push", "curl https://x").forEach {
+                blocked(name, "Bash", bash(it))
+            }
+        }
+    }
+
+    @Test
+    fun `pruefer, nachpruefer und abnahme lesen im Projekt, aber nicht in git oder archive`() {
+        for (name in readOnly) {
+            listOf("data/facts", "CLAUDE.md", "rules/daten.md", "runs/r1/text/gemSpec_KT/1.1.txt").forEach {
+                allowed(name, "Read", file(it))
+            }
+            allowed(name, "Grep", mapOf("pattern" to "KT", "path" to "data"))
+            allowed(name, "Glob", mapOf("pattern" to "*.yaml", "path" to "data/facts"))
+            listOf(".git/config", "archive/2020/x.yaml", "data/aussen/x.yaml", "../x").forEach { blocked(name, "Read", file(it)) }
+            blocked(name, "Grep", mapOf("pattern" to "KT"))
+            blocked(name, "Glob", mapOf("pattern" to "**/*.yaml"))
+            blocked(name, "WebFetch", mapOf("url" to "https://x"))
+        }
+    }
+
+    @Test
+    fun `die drei Review-Agents haben Modell, nur lesende Werkzeuge und den Hook mit ihrem Profil`() {
+        val expected = mapOf("pruefer" to ("opus" to "high"), "nachpruefer" to ("sonnet" to "medium"), "abnahme" to ("opus" to "high"))
+        for ((name, e) in expected) {
+            val fm = frontmatter(name)
+            assertEquals(name, fm["name"].asText())
+            assertEquals(e.first, fm["model"].asText(), "$name: Modell")
+            assertEquals(e.second, fm["effort"].asText(), "$name: effort")
+            assertEquals("Read, Glob, Grep", fm["tools"].asText(), "$name: Werkzeuge")
+            val hook = fm["hooks"]["PreToolUse"][0]
+            assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText())
+            assertEquals(
+                "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" $name",
+                hook["hooks"][0]["command"].asText(),
+            )
+        }
     }
 
     private fun frontmatter(name: String): com.fasterxml.jackson.databind.JsonNode {

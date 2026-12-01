@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""PreToolUse-Hook für die Agents des Pflege-Laufs (docs/001-pflege.md, Abschnitt 7).
+"""PreToolUse-Hook für die Agents des Pflege-Laufs (docs/001-pflege.md, Abschnitt 7) und für Review und Abnahme (docs/002-review.md).
 
-Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter>, Hook-JSON auf stdin.
+Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter|pruefer|nachpruefer|abnahme>, Hook-JSON auf stdin.
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
 """
@@ -28,6 +28,11 @@ PROFILES = {
         "read": [r"(?!\.git(/|$)|archive(/|$)).*"],
         "write": [r"data/.+", rf"{RUN}/proposal\.md"],
         "bash": True,
+    },
+    # Review und Abnahme (docs/002-review.md, 3.2 bis 3.5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
+    **{
+        name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
+        for name in ("pruefer", "nachpruefer", "abnahme")
     },
 }
 GRADLE = re.compile(r"^\./gradlew( [A-Za-z0-9_:.=/\-\"' ]*)?$")
@@ -129,7 +134,7 @@ def inside(root, path, patterns):
 def main():
     raw = sys.stdin.read()  # immer zuerst lesen, sonst bekommt der Aufrufer beim Schreiben einen Broken pipe
     if len(sys.argv) != 2 or sys.argv[1] not in PROFILES:
-        deny("Profil fehlt oder unbekannt (extractor, gegenpruefer, bearbeiter).")
+        deny(f"Profil fehlt oder unbekannt ({', '.join(PROFILES)}).")
     profile = sys.argv[1]
     try:
         data = json.loads(raw)
