@@ -53,6 +53,7 @@ class Fetcher(
         start: URI,
         label: String,
     ): Page {
+        requireAllowed(start, label)
         if (fixtures != null) return fromFixture(start, label)
         var uri = start
         repeat(MAX_REDIRECTS + 1) {
@@ -85,7 +86,6 @@ class Fetcher(
         uri: URI,
         label: String,
     ): Page {
-        requireAllowed(uri, label)
         val rel = uri.path.trimStart('/').let { if (it.isEmpty() || it.endsWith("/")) it + "index.html" else it }
         val base = fixtures!!.resolve(uri.host.lowercase()).normalize()
         val file = base.resolve(rel).normalize()

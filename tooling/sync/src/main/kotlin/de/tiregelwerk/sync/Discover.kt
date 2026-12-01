@@ -55,13 +55,7 @@ class Discoverer(
         LINK
             .findAll(CONTENT_NOISE.replace(page.text(), ""))
             .mapNotNull { m ->
-                // href kann syntaktisch ungültig sein (z. B. Leerzeichen)
-                val uri =
-                    try {
-                        page.finalUri.resolve(m.groupValues[1].trim())
-                    } catch (_: IllegalArgumentException) {
-                        return@mapNotNull null
-                    }
+                val uri = page.finalUri.resolveOrNull(m.groupValues[1]) ?: return@mapNotNull null
                 // mailto:, javascript: u. ä. sind opake URIs ohne Pfad
                 val uriPath = uri.path ?: return@mapNotNull null
                 val path = DOC_PATH.matchEntire(uriPath) ?: return@mapNotNull null
@@ -78,11 +72,19 @@ class Discoverer(
         val best =
             versioned
                 .findAll(page.text())
-                .map { it.groupValues[1] to it.groupValues[2] }
-                .filter { (href, _) -> fetcher.isAllowed(page.finalUri.resolve(href)) }
+                .mapNotNull { m -> page.finalUri.resolveOrNull(m.groupValues[1])?.let { it to m.groupValues[2] } }
+                .filter { (uri, _) -> fetcher.isAllowed(uri) }
                 .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return doc
-        return doc.copy(url = page.finalUri.resolve(best.first).withoutQuery(), version = best.second)
+        return doc.copy(url = best.first.withoutQuery(), version = best.second)
     }
+
+    /** `null`, wenn [href] syntaktisch ungültig ist (z. B. Leerzeichen); solche Links gelten als Nicht-Dokument. */
+    private fun URI.resolveOrNull(href: String): URI? =
+        try {
+            resolve(href.trim())
+        } catch (_: IllegalArgumentException) {
+            null
+        }
 
     private fun URI.withoutQuery() = URI(scheme, authority, path, null, null).toString()
 
