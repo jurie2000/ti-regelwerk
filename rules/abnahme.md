@@ -23,8 +23,8 @@ prüft nur diese Liste.
 6. Daten: Keine neuen Felder, Enum-Werte oder Formeln ohne eigenen PR der
    Art `regeln`.
 7. Nichts außerhalb des Umfangs des PR ist geändert.
-8. Der PR-Text ist vollständig: Art, Tabelle „Befund · Schwere · Status ·
-   Nachweis“, offene Punkte.
+8. Der PR-Text ist vollständig: Art, Anzahl der Befunde je Schwere und
+   Status (keine Einzelbefunde), offene Punkte.
 
 ## Ergebnis
 
