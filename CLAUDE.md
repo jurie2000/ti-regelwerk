@@ -36,8 +36,17 @@
 
 - Die Review-Agents und Review-Skills aus dem globalen Setup (`~/.claude`)
   in diesem Repo **nicht** verwenden, auch wenn der globale Workflow sie
-  vorsieht. Diese Regel geht dem globalen Workflow vor.
-- Bis die eigenen Review-Regeln in `rules/` und die Agents in
-  `.claude/agents/` dieses Repos vorliegen, gilt als Prüfung nur:
-  `./gradlew check`, der Validator auf `data/` und die Abnahme durch Justin.
-- Danach gilt ausschließlich der Review- und Abnahme-Ablauf aus `rules/`.
+  vorsieht. Diese Regel geht dem globalen Workflow vor. Gleichnamige Agents
+  im Repo (`.claude/agents/`) haben Vorrang vor den globalen.
+- Ablauf je PR:
+  Gates (`./gradlew check`, Validator, Abdeckung, Benchmark) → eine
+  Review-Runde → Fix aller Befunde → Nachprüfung (`nachpruefer`) →
+  Abnahme (`abnahme`, `rules/abnahme.md`) → Merge durch Justin.
+- Review für Code-PRs: `/pr-review` (Skill `pr-review` mit den Fach-Agents).
+  **Merge-Kriterien:** `rules/review-code.md`. Sie ersetzen die
+  Standard-Entscheidung des Skills; jeder Befund wird behoben oder
+  `widerlegt`, es gibt keine „Empfehlungen als Ticket“.
+- Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
+- Bis der Skill `review` (R-005) vorliegt, schreibt die Hauptsitzung die
+  Befunde selbst in den PR-Text (Tabelle „Befund · Schwere · Status ·
+  Nachweis“).

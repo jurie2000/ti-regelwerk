@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse-Hook für die Agents des Pflege-Laufs (docs/001-pflege.md, Abschnitt 7) und für Review und Abnahme (docs/002-review.md).
 
-Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter|pruefer|nachpruefer|abnahme>, Hook-JSON auf stdin.
+Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter|pruefer|nachpruefer|abnahme|reviewer>, Hook-JSON auf stdin.
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
 """
@@ -34,6 +34,8 @@ PROFILES = {
         name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
         for name in ("pruefer", "nachpruefer", "abnahme")
     },
+    # Fach-Review-Agents aus /pr-review (docs/002-review.md, 4.1): nur lesend; Bash für ./gradlew, Suche und lesendes git.
+    "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "git": True},
 }
 GRADLE = re.compile(r"^\./gradlew( [A-Za-z0-9_:.=/\-\"' ]*)?$")
 # Alles, was Befehle verketten, umleiten oder einbetten kann.
@@ -49,6 +51,9 @@ GREP_OPT = re.compile(r"^-[rnilcFEwHhs]+$|^-[ABC][0-9]{1,3}$|^--include=[A-Za-z0
 LS_OPT = re.compile(r"^-[la1R]+$")
 GLOB_CHARS = re.compile(r"[*?\[\]{}~]")
 FIND_TEST = re.compile(r"^(-name|-iname)$")
+GIT_READ = {"diff", "log", "show", "merge-base", "status", "rev-parse", "blame", "ls-files"}
+# Optionen, mit denen auch lesende git-Befehle schreiben oder fremde Programme starten.
+GIT_DENY = re.compile(r"^--(output|ext-diff|textconv|exec|upload-pack)(=|$)|^-o$")
 
 
 def search_path(root, profile, path):
@@ -111,6 +116,15 @@ def check_search(profile, root, command):
         deny(msg)
 
 
+def check_git(tokens):
+    """Nur lesende git-Unterbefehle, keine Optionen vor dem Unterbefehl (-c, -C, --git-dir …)."""
+    if len(tokens) < 2 or tokens[1] not in GIT_READ:
+        deny(f"git nur lesend: {', '.join(sorted(GIT_READ))}; keine Optionen vor dem Unterbefehl.")
+    for t in tokens[2:]:
+        if GIT_DENY.match(t):
+            deny(f"git-Option nicht erlaubt: {t}")
+
+
 def check_bash(profile, root, command):
     if not PROFILES[profile]["bash"]:
         deny(f"Bash ist für {profile} nicht erlaubt.")
@@ -118,6 +132,12 @@ def check_bash(profile, root, command):
     if METACHARS.search(command):
         deny("Bash nur als einzelner Aufruf ohne Verkettung, Umleitung oder Einbettung (kein git push, curl, gh, wget …).")
     if GRADLE.match(command):
+        return
+    if PROFILES[profile].get("git") and command.startswith("git "):
+        try:
+            check_git(shlex.split(command))
+        except ValueError:
+            deny("git-Aufruf nicht lesbar.")
         return
     check_search(profile, root, command)
 

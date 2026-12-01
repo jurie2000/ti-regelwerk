@@ -324,6 +324,79 @@ class AgentsTest {
         }
     }
 
+    @Test
+    fun `reviewer darf gradlew, Suche und lesendes git, aber nichts schreiben`() {
+        listOf(
+            "./gradlew test koverXmlReport",
+            "grep -rn KT data",
+            "git diff main...HEAD",
+            "git diff --stat main...HEAD",
+            "git diff --name-status main...HEAD",
+            "git log -p -S 'muster'",
+            "git merge-base main HEAD",
+            "git show HEAD:CLAUDE.md",
+            "git blame CLAUDE.md",
+        ).forEach { allowed("reviewer", "Bash", bash(it)) }
+        listOf(
+            "git push",
+            "git commit -m x",
+            "git checkout main",
+            "git -C /tmp diff",
+            "git -c core.pager=x diff",
+            "git diff --output=x.txt",
+            "git diff -o x.txt",
+            "git diff --ext-diff",
+            "git log --textconv",
+            "git",
+            "git diff | tee x",
+            "curl https://x",
+            "npm audit",
+            "osv-scanner -r data",
+        ).forEach { blocked("reviewer", "Bash", bash(it)) }
+        listOf("data/facts/x.yaml", "CLAUDE.md", "tooling/x.kt", ".claude/agents/x.md").forEach {
+            blocked("reviewer", "Write", file(it))
+            blocked("reviewer", "Edit", file(it))
+        }
+        allowed("reviewer", "Read", file("CLAUDE.md"))
+        blocked("reviewer", "Read", file(".git/config"))
+        blocked("reviewer", "Read", file("archive/2020/x.yaml"))
+    }
+
+    @Test
+    fun `andere Profile bekommen kein git`() {
+        blocked("bearbeiter", "Bash", bash("git diff"))
+        blocked("pruefer", "Bash", bash("git diff"))
+    }
+
+    @Test
+    fun `die sechs Fach-Agents haben Skill und den Hook mit Profil reviewer`() {
+        val agents =
+            mapOf(
+                "security-reviewer" to "appsec-review",
+                "test-coverage-reviewer" to "test-coverage-review",
+                "clean-code-reviewer" to "clean-code-review",
+                "architecture-reviewer" to "architecture-review",
+                "performance-reviewer" to "performance-review",
+                "observability-reviewer" to "observability-review",
+            )
+        for ((name, skill) in agents) {
+            val fm = frontmatter(name)
+            assertEquals(name, fm["name"].asText())
+            assertEquals(skill, fm["skills"].asText(), "$name: Skill")
+            assertTrue(claude.resolve("skills/$skill/SKILL.md").exists(), "$name: Skill fehlt")
+            val hook = fm["hooks"]["PreToolUse"][0]
+            assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText())
+            assertEquals(
+                "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" reviewer",
+                hook["hooks"][0]["command"].asText(),
+            )
+        }
+        assertTrue(claude.resolve("skills/pr-review/SKILL.md").exists())
+        assertTrue(claude.resolve("commands/pr-review.md").exists())
+        // Kein Projekt-Skill darf wie der eingebaute Skill security-review heißen.
+        assertTrue(!claude.resolve("skills/security-review").exists())
+    }
+
     private fun frontmatter(name: String): com.fasterxml.jackson.databind.JsonNode {
         val text = claude.resolve("agents/$name.md").readText()
         assertTrue(text.startsWith("---\n"), "$name: Frontmatter fehlt")
