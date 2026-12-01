@@ -25,7 +25,7 @@ befunde:
     befund: "Skip-Basis ist der höchste beliebige Tag, die Version kommt aus versions.json, Kollisionen mit vorhandenen Tags werden nicht erkannt und der runs-Modus fällt still auf HEAD zurück; Teilzustände (Tag ohne Veröffentlichung, Veröffentlichung ohne Tag) führen zu stillen Fehlentscheidungen."
     fix: "Skip-Basis v$latest; Zählung von N und Kollisionsprüfung über veröffentlichte Versionen und vorhandene Tags; Warnung für veröffentlichte Version ohne Tag (Rückfall sichtbar) und für Tags ohne Veröffentlichung; im Job release prüfen, dass ein vorhandener Tag auf den gebauten Commit zeigt"
     status: behoben
-    nachweis: c2c2ab1
+    nachweis: "c2c2ab1, dbbf5ad"
   - id: B-02
     sicht: clean-code
     schwere: hoch
@@ -52,7 +52,7 @@ befunde:
     befund: "Ein Tag auf einem beliebigen Commit und ein Hand-Start auf einem Feature-Branch veröffentlichen einen nicht gemergten Stand."
     fix: "In prepare für jede neue Version git merge-base --is-ancestor HEAD origin/main verlangen; Tag-Ruleset und Deployment-Policy für github-pages in der README als Repo-Einstellung nennen"
     status: behoben
-    nachweis: c2c2ab1
+    nachweis: "c2c2ab1, dbbf5ad"
   - id: B-05
     sicht: tests
     schwere: mittel
@@ -142,7 +142,7 @@ befunde:
     befund: "Kein Wiederanlauf für Teilzustände dokumentiert."
     fix: "README: rot in release → im selben Lauf 'Re-run failed jobs', keinen Tag von Hand; rot in prepare/build → nichts veröffentlicht; abgebrochener Tag-Lauf → Warnung, neu starten"
     status: behoben
-    nachweis: c2c2ab1
+    nachweis: "c2c2ab1, dbbf5ad"
   - id: B-15
     sicht: clean-code
     schwere: niedrig
