@@ -173,6 +173,46 @@ class AgentsTest {
     }
 
     @Test
+    fun `registrierter Worktree des Projekts gilt als Projektwurzel, fremde Pfade bleiben gesperrt`() {
+        fun git(
+            dir: Path,
+            vararg args: String,
+        ) = assertEquals(
+            0,
+            ProcessBuilder("git", "-C", dir.toString(), *args)
+                .redirectErrorStream(true)
+                .start()
+                .also {
+                    it.inputStream.readAllBytes()
+                }.waitFor(),
+        )
+        assumeTrue(runCatching { ProcessBuilder("git", "--version").start().waitFor() == 0 }.getOrDefault(false), "git fehlt")
+        val repo = tmp.resolve("repo").createDirectories()
+        git(repo, "init", "-q")
+        repo.resolve("x.txt").writeText("x\n")
+        git(repo, "add", "x.txt")
+        git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
+        val wt = tmp.resolve("repo-sync-1")
+        git(repo, "worktree", "add", "-q", "--detach", wt.toString())
+        wt
+            .resolve("runs/r1/text/gemSpec_KT")
+            .createDirectories()
+            .resolve("1.1.txt")
+            .writeText("Text\n")
+        val other = tmp.resolve("fremd/runs/r1").createDirectories()
+        other.resolve("candidates.yaml").writeText("x\n")
+        root = repo
+        allowed("extractor", "Read", file("$wt/runs/r1/text/gemSpec_KT/1.1.txt"))
+        allowed("extractor", "Write", file("$wt/runs/r1/candidates.yaml"))
+        blocked("extractor", "Write", file("$wt/data/x.yaml"))
+        blocked("extractor", "Read", file("$wt/.git"))
+        blocked("extractor", "Write", file("$other/candidates.yaml"))
+        blocked("extractor", "Read", file("${tmp.resolve("fremd")}/runs/r1/candidates.yaml"))
+        allowed("gegenpruefer", "Read", file("$wt/runs/r1/text/gemSpec_KT/1.1.txt"))
+        blocked("gegenpruefer", "Write", file("$wt/runs/r1/candidates.yaml"))
+    }
+
+    @Test
     fun `extractor schreibt nur candidates yaml und coverage yaml und liest nicht in git oder archive`() {
         allowed("extractor", "Write", file("runs/r1/candidates.yaml"))
         allowed("extractor", "Write", file("$root/runs/r1/candidates.yaml"))
