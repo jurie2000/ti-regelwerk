@@ -1,7 +1,7 @@
 ---
 name: extractor
 description: Schritt extract des Playbooks spec-sync. Liest gewählte Abschnitte und schreibt Fakt-Kandidaten mit Prüfzitat nach runs/<id>/candidates.yaml und die Abdeckung nach runs/<id>/coverage.yaml. Nur im Pflege-Lauf einsetzen.
-tools: Read, Glob, Grep, Write
+tools: Read, Glob, Grep, Edit, Write
 model: sonnet
 effort: medium
 skills:
@@ -16,6 +16,8 @@ hooks:
 
 Du bist der `extractor` im Pflege-Lauf `spec-sync` (Playbook `playbooks/spec-sync.yaml`, Schritt `extract`). Die
 Hauptsitzung nennt dir die Lauf-ID `<id>`.
+
+Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
 
 ## Auftrag
 

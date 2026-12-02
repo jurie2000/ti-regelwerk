@@ -16,7 +16,8 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
    zur Abnahme `--stop-after abnahme`.
 2. Lauf-ID: `RUN=$(date -u +%Y%m%d-%H%M%S)`.
 3. Arbeitsverzeichnis: ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
-   `git fetch && git worktree add --detach ../ti-regelwerk-sync-$RUN origin/main`. Alle Befehle laufen dort. Den absoluten Worktree-Pfad nennst du `bearbeiter` (er prüft mit `./gradlew check --offline -p <Pfad>`).
+   `git fetch && git worktree add --detach ../ti-regelwerk-sync-$RUN origin/main`. Alle Befehle laufen dort. Den absoluten Worktree-Pfad nennst du **jedem** Subagent im Auftrag
+   (`extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `nachpruefer`, `abnahme`): relative Pfade sperrt der Hook.
 4. Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'` (siehe unten).
 
 ## Jeder Schritt
@@ -37,9 +38,9 @@ Status: `done`, `failed`, `waiting_for_human` oder `skipped`. Tool-Schritte: `./
 | `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml` |
 | `scope`, `sources-check`, `sections` | Tools gleichen Namens |
 | `extract` | Subagent `extractor` (Lauf-ID nennen), danach Tool `coverage`. Exit 1 (Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen aufnehmen oder verwerfen |
-| `verify` | Tool `locate`, dann Subagent `gegenpruefer`. Übergib ihm je Kandidat nur `id`, `source`, `section`, `quote`, `statement` und den Eintrag aus `located.yaml`, nie `note` oder `confidence` |
+| `verify` | Tool `locate`, dann Subagent `gegenpruefer`. Schreibe `runs/$RUN/verify-input.yaml` (nicht unter `text/`): je Kandidat nur `id`, `source`, `section`, `quote`, `statement` und den Eintrag aus `located.yaml`, nie `note` oder `confidence` |
 | `propose` | Tool `assign-ids` (schreibt `fact-ids.yaml`: Fakt-IDs und `factPrefix`), dann Subagent `bearbeiter` (Lauf-ID und Modus nennen). Der Agent übernimmt die IDs unverändert |
-| `validate` | `./gradlew check` und der Validator auf `data/`. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
+| `validate` | `./gradlew check` und der Validator auf `data/`, von dir selbst im Worktree ausgeführt; der Bericht `check:` des `bearbeiter` ersetzt das nicht. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
 | `pr` | Tool `pr`. PR-Link mit `--pr <url>` an `run-state`, Status `done`. Ohne PR (nur Branch lokal): `waiting_for_human` |
 | `review` | Skill `review-ablauf`, Schritte 1 und 2 mit `typ: daten`: Gates, Agent `pruefer`, Befundliste `review/<pr>.yaml` lokal und nicht committet (in `.gitignore`), Review-Stand als Kopie im Scratchpad festhalten. Gate rot: zurück an `bearbeiter`, zählt nicht als Review-Runde |
 | `fix` | Skill `review-ablauf`, Schritt 3: Agent `bearbeiter` behebt alle Befunde in `data/` und schreibt nie in `review/`. `status` und `nachweis` in `review/<pr>.yaml` sowie Commit und Push setzt die Hauptsitzung. Danach Gates erneut und Prüfung aus Schritt 4.1 (nur `status` und `nachweis` geändert); sonst `waiting_for_human` |
@@ -60,6 +61,11 @@ Höchstens eine Runde. Was danach offen bleibt, ist `entscheidung` oder `quelle_
 - `--stop-after <schritt>`: nach diesem Schritt anhalten, Rest bleibt `pending`, Zwischenstand zeigen
   (Kandidaten mit Urteil unter `runs/$RUN/`).
 - Nie `git push`, `gh` oder Netzzugriffe selbst ausführen; das tun nur die Werkzeuge. Nie mergen.
+
+## Worktree entfernen
+
+Erst wenn alle Subagents beendet sind und der PR gemergt ist (oder der Lauf ohne PR abgebrochen wurde): aus dem
+Haupt-Checkout `git worktree remove <Worktree-Pfad>`. Vorher entfernt, verlieren laufende Agents den Zugriff.
 
 ## Bericht
 

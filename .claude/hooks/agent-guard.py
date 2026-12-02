@@ -5,6 +5,7 @@ Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter|pruefer|nachpruefer|ab
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
 """
+import functools
 import json
 import os
 import re
@@ -21,7 +22,7 @@ PROFILES = {
         "bash": False,
     },
     "gegenpruefer": {
-        "read": [rf"{RUN}/text(/.*)?"],
+        "read": [rf"{RUN}/text(/.*)?", rf"{RUN}/verify-input\.yaml"],
         "write": [rf"{RUN}/verified\.yaml"],
         "bash": False,
     },
@@ -68,6 +69,7 @@ GIT_ALLOWED_VALUE_OPT = re.compile(
 GIT_SAFE_CHARS = re.compile(r"^[A-Za-z0-9 _./:@^~=,%+\"'-]*$")
 GIT_EXPANDING_WORD = re.compile(r"^[~=^]|[=:]~")
 GRADLE_STRICT_TASK = re.compile(r"^(:[A-Za-z0-9-]+)*:?(check|test|koverXmlReport|koverHtmlReport|koverVerify)$")
+PROJECT_DIR_OPTS = ("-p", "--project-dir")
 GRADLE_STRICT_FLAGS = {"--offline", "--console=plain", "-q", "--quiet"}
 GRADLE_TEST_FILTER = re.compile(r"^[A-Za-z0-9_.]+$")
 BEARBEITER_TASK = re.compile(r"^(check|:tooling:validate:run)$")
@@ -80,6 +82,7 @@ def search_path(root, profile, path):
     """Pfad eines Suchbefehls: im Lesebereich, ohne Glob-Zeichen, nie die Projektwurzel selbst (sie enthält archive/ und .git/)."""
     if path.startswith("-") or GLOB_CHARS.search(path):
         deny(f"Ungültiger Pfad im Suchbefehl: {path}")
+    require_absolute(root, path)
     root = pick_root(root, path)
     if not inside(root, path, PROFILES[profile]["read"]):
         deny(f"{profile} darf {path} nicht durchsuchen.")
@@ -164,7 +167,7 @@ def split_or_deny(command):
         deny(f"Aufruf nicht lesbar (Anführungszeichen prüfen): {command}")
 
 
-def check_git(profile, root, command):
+def check_git(profile, project, command):
     """Lesendes git per Allowlist für Zeichen, Unterbefehl, Optionen und Pfade.
 
     Bewusste Grenze: `git log -p` ohne Pfad zeigt auch Änderungen in archive/; nur Pfade, die der Agent nennt, werden geprüft.
@@ -172,8 +175,13 @@ def check_git(profile, root, command):
     if not GIT_SAFE_CHARS.match(command):
         deny("git: nur einfache Argumente, keine Shell-Expansion ({ } * ? [ ] ! # $).")
     tokens = split_or_deny(command)
+    root = project
+    if len(tokens) >= 3 and tokens[1] == "-C" and is_root(project, tokens[2]):
+        root, tokens = tokens[2], [tokens[0], *tokens[3:]]
+    else:
+        require_root_option(project, "git -C <Pfad> <Unterbefehl> …")
     if len(tokens) < 2 or tokens[1] not in GIT_READ_SUBCOMMANDS:
-        deny(f"git nur lesend: {', '.join(sorted(GIT_READ_SUBCOMMANDS))}; keine Optionen vor dem Unterbefehl.")
+        deny(f"git nur lesend: {', '.join(sorted(GIT_READ_SUBCOMMANDS))}; keine Optionen vor dem Unterbefehl außer -C <Projektwurzel oder Worktree>.")
     args = tokens[2:]
     if tokens[1] in ("diff", "log", "show", "blame") and not GIT_REQUIRED_OPT <= set(args):
         deny(f"git {tokens[1]} nur mit --no-ext-diff --no-textconv.")
@@ -189,41 +197,52 @@ def check_git(profile, root, command):
             deny(f"git-Pfad außerhalb des Lesebereichs: {t}")
 
 
-def check_gradle_strict(command):
+def project_dir(profile, project, rest):
+    """Prüft `-p <Pfad>` am Anfang von `rest`: nur Projektwurzel oder Worktree des Projekts, absolut."""
+    if len(rest) < 2 or not is_root(project, rest[1]):
+        deny(f"gradlew-Argument nicht erlaubt: {rest[0]}. {profile}: nur mit der Projektwurzel oder einem Worktree des Projekts (absoluter Pfad).{worktree_hint(project)}")
+    return rest[2:]
+
+
+def check_gradle_strict(project, command):
     """Nur Tests und Kover, offline; keine Init-Skripte, fremden Projekte oder Properties."""
     tokens = split_or_deny(command)
     if tokens[0] != "./gradlew" or "--offline" not in tokens:
         deny("gradlew nur als './gradlew <check|test|kover…> --offline'.")
-    rest = tokens[1:]
+    rest, has_dir = tokens[1:], False
     while rest:
-        if rest[0] == "--tests" and len(rest) >= 2 and GRADLE_TEST_FILTER.match(rest[1]):
+        if rest[0] in PROJECT_DIR_OPTS:
+            rest, has_dir = project_dir("reviewer", project, rest), True
+        elif rest[0] == "--tests" and len(rest) >= 2 and GRADLE_TEST_FILTER.match(rest[1]):
             rest = rest[2:]
         elif rest[0] in GRADLE_STRICT_FLAGS or GRADLE_STRICT_TASK.match(rest[0]):
             rest = rest[1:]
         else:
             deny(f"gradlew-Argument nicht erlaubt: {rest[0]}")
+    if not has_dir:
+        require_root_option(project, "./gradlew … -p <Pfad>")
 
 
 def check_gradle_bearbeiter(project, command):
     """Nur check und Validator, offline: kein :tooling:sync:run (pr, sources-check), keine Init-Skripte, fremden Projekte.
 
-    `-p <Pfad>` nur mit der Projektwurzel oder einem Worktree des Projekts: Die Sitzung läuft im Haupt-Checkout, der Pflege-Lauf im Worktree.
+    `-p <Pfad>` nur mit der Projektwurzel oder einem Worktree des Projekts; gibt es Worktrees, ist es Pflicht: Die Sitzung
+    läuft im Haupt-Checkout, der Pflege-Lauf im Worktree.
     """
     tokens = split_or_deny(command)
     if "--offline" not in tokens:
         deny("bearbeiter: gradlew nur mit --offline, z. B. './gradlew check --offline'.")
-    rest = tokens[1:]
+    rest, has_dir = tokens[1:], False
     while rest:
         t = rest[0]
-        if t in ("-p", "--project-dir"):
-            allowed_roots = {os.path.realpath(project), *worktrees(project)}
-            if len(rest) < 2 or not os.path.isabs(rest[1]) or os.path.realpath(rest[1]) not in allowed_roots:
-                deny(f"bearbeiter: {t} nur mit der Projektwurzel oder einem Worktree des Projekts (absoluter Pfad).")
-            rest = rest[2:]
+        if t in PROJECT_DIR_OPTS:
+            rest, has_dir = project_dir("bearbeiter", project, rest), True
             continue
         if not (t in GRADLE_STRICT_FLAGS or BEARBEITER_TASK.match(t) or BEARBEITER_ARGS.match(t)):
             deny(f"gradlew-Argument nicht erlaubt: {t}. Erlaubt: check, :tooling:validate:run [--args=…], --offline, -p <Worktree>, -q, --console=plain.")
         rest = rest[1:]
+    if not has_dir:
+        require_root_option(project, "./gradlew … -p <Pfad>")
 
 
 def check_bash(profile, project, command):
@@ -235,7 +254,7 @@ def check_bash(profile, project, command):
     strict = PROFILES[profile].get("strict_bash")
     first = command.split(" ", 1)[0]
     if first == "./gradlew":
-        return check_gradle_strict(command) if strict else check_gradle_bearbeiter(project, command)
+        return check_gradle_strict(project, command) if strict else check_gradle_bearbeiter(project, command)
     if first == "git" and strict:
         return check_git(profile, project, command)
     check_search(profile, project, command)
@@ -250,16 +269,55 @@ def inside(root, path, patterns):
     return any(re.fullmatch(p, rel) for p in patterns)
 
 
-def worktrees(project):
-    """Wurzeln der Git-Worktrees dieses Projekts (Pflege-Läufe arbeiten in ../ti-regelwerk-sync-<id>). Fehler: keine."""
+@functools.lru_cache(maxsize=None)
+def git_worktrees(project):
+    """(Wurzeln der vorhandenen Git-Worktrees, Fehlertext oder None). Je Hook-Aufruf nur einmal gelesen."""
     try:
         out = subprocess.run(
             ["git", "-C", project, "worktree", "list", "--porcelain"],
             capture_output=True, text=True, timeout=10, check=True,
         ).stdout
-    except Exception:  # noqa: BLE001 - ohne Liste gilt nur die Projektwurzel
-        return []
-    return [os.path.realpath(line[9:]) for line in out.splitlines() if line.startswith("worktree ")]
+    except Exception as e:  # noqa: BLE001 - ohne Liste gilt nur die Projektwurzel, die Meldung nennt die Ursache
+        return (), f"'git worktree list' fehlgeschlagen ({type(e).__name__})"
+    roots = (os.path.realpath(line[9:]) for line in out.splitlines() if line.startswith("worktree "))
+    return tuple(r for r in roots if os.path.isdir(r)), None
+
+
+def worktrees(project):
+    return git_worktrees(project)[0]
+
+
+def other_worktrees(project):
+    return [w for w in worktrees(project) if w != os.path.realpath(project)]
+
+
+def worktree_hint(project):
+    error = git_worktrees(project)[1]
+    return f" Hinweis: {error}; Worktrees sind deshalb nicht bekannt." if error else ""
+
+
+def is_root(project, path):
+    return os.path.isabs(path) and os.path.realpath(path) in {os.path.realpath(project), *worktrees(project)}
+
+
+def require_absolute(project, path):
+    """Gibt es Worktrees (oder ist das unbekannt), läse ein relativer Pfad still den Haupt-Checkout."""
+    if os.path.isabs(path):
+        return
+    others = other_worktrees(project)
+    if others:
+        expected = " oder ".join(os.path.normpath(os.path.join(r, path)) for r in [*others, os.path.realpath(project)])
+        deny(f"Relativer Pfad {path} ist bei vorhandenen Worktrees nicht eindeutig. Absolut angeben: {expected}")
+    if git_worktrees(project)[1]:
+        deny(f"Relativer Pfad {path} nicht prüfbar.{worktree_hint(project)} Absoluten Pfad angeben.")
+
+
+def require_root_option(project, form):
+    """Ein Aufruf ohne Angabe des Stands liefe im Haupt-Checkout."""
+    others = other_worktrees(project)
+    if others or git_worktrees(project)[1]:
+        roots = " oder ".join([*others, os.path.realpath(project)])
+        deny(f"Bei vorhandenen Worktrees den Stand nennen: {form} mit {roots}.{worktree_hint(project)}")
 
 
 def pick_root(project, hint):
@@ -289,15 +347,19 @@ def main():
         check_bash(profile, root, str(args.get("command", "")))
     elif tool in ("Write", "Edit", "NotebookEdit"):
         path = args.get("file_path") or args.get("notebook_path")
-        root = pick_root(root, path)
+        if path:
+            require_absolute(root, path)
+        project, root = root, pick_root(root, path)
         if not path or not inside(root, path, PROFILES[profile]["write"]):
-            deny(f"{profile} darf {path or '(kein Pfad)'} nicht schreiben.")
+            deny(f"{profile} darf {path or '(kein Pfad)'} nicht schreiben.{worktree_hint(project)}")
     elif tool in ("Read", "Grep", "Glob"):
         path = args.get("file_path") if tool == "Read" else args.get("path")
-        root = pick_root(root, path)
+        if path:
+            require_absolute(root, path)
+        project, root = root, pick_root(root, path)
         # Grep/Glob ohne Pfad durchsuchen das ganze Projekt: ausdrücklich verlangen.
         if not path or not inside(root, path, PROFILES[profile]["read"]):
-            deny(f"{profile} darf {path or '(ohne Pfad)'} nicht lesen bzw. durchsuchen.")
+            deny(f"{profile} darf {path or '(ohne Pfad)'} nicht lesen bzw. durchsuchen.{worktree_hint(project)}")
         if tool != "Read" and os.path.realpath(os.path.join(root, path)) == os.path.realpath(root):
             deny("Die Projektwurzel darf nicht durchsucht werden (archive/ und .git/ liegen darin); Unterordner angeben.")
         pattern = str(args.get("pattern", "")) if tool == "Glob" else ""
