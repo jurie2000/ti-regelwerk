@@ -1,0 +1,9 @@
+id: konnektor-aktiv-nur-gueltige-version
+kind: constraint
+summary: Der Konnektor setzt ein gepairtes eHealth-Kartenterminal nur bei CT.VALID_VERSION=True auf aktiv.
+subjects: [konnektor, ehealth-kartenterminal]
+basedOn: [F-KON-233]
+status: bestätigt
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

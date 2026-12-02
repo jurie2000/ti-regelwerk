@@ -1,0 +1,11 @@
+id: konnektor-ehealth-kartenterminal
+a: {component: konnektor}
+b: {component: ehealth-kartenterminal}
+protocol: SICCT
+summary: Konnektor und eHealth-Kartenterminal sprechen SICCT über das LAN.
+description: Der Konnektor baut die TLS-Verbindung zum eHealth-Kartenterminal auf und beginnt darüber eine SICCT-Sitzung.
+basedOn: [F-KON-053, F-KON-054, F-KT-001, F-KT-089]
+status: plausibel
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

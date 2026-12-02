@@ -1,0 +1,9 @@
+id: konnektor-kommandos-nur-verbunden
+kind: constraint
+summary: Der Konnektor sendet an ein eHealth-Kartenterminal mit CT.CONNECTED=Nein nur die Kommandos aus TAB_KON_785.
+subjects: [konnektor, ehealth-kartenterminal]
+basedOn: [F-KON-020, F-KON-021, F-KON-001]
+status: plausibel
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

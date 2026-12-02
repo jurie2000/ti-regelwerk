@@ -1,0 +1,9 @@
+id: konnektor-kartenziehen-ohne-blockade
+kind: constraint
+summary: Der Konnektor kann ein eHealth-Kartenterminal weiter nutzen, wenn während einer Kartenaktion eine Karte gezogen wird.
+subjects: [konnektor, ehealth-kartenterminal]
+basedOn: [F-KON-022]
+status: bestätigt
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

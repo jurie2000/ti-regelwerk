@@ -1,0 +1,45 @@
+id: initiales-pairing
+name: Initiales Pairing
+summary: Der Konnektor führt das Pairing mit einem eHealth-Kartenterminal über eine TLS-Verbindung durch.
+steps:
+  - n: 1
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: TLS-Verbindungsaufbau mit ID.SAK.AUT
+    basedOn: [F-KON-119]
+  - n: 2
+    from: ehealth-kartenterminal
+    to: konnektor
+    via: konnektor-ehealth-kartenterminal
+    message: Zertifikat C.SMKT.AUT im TLS-Handshake
+    basedOn: [F-KON-120]
+  - n: 3
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: SICCT INIT CT SESSION mit leerem Username, Password und Session ID
+    basedOn: [F-KON-125]
+  - n: 4
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: EHEALTH TERMINAL AUTHENTICATE CREATE mit Shared Secret
+    basedOn: [F-KON-126]
+  - n: 5
+    from: ehealth-kartenterminal
+    to: konnektor
+    via: konnektor-ehealth-kartenterminal
+    message: Signatur des Shared Secrets
+    basedOn: [F-KON-129]
+  - n: 6
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: SICCT CLOSE CT SESSION
+    basedOn: [F-KON-131]
+basedOn: [F-KON-112, F-KON-119, F-KON-120, F-KON-125, F-KON-126, F-KON-129, F-KON-131]
+status: plausibel
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

@@ -1,0 +1,9 @@
+id: gemSpec_Kon
+factPrefix: KON
+title: Spezifikation Konnektor
+url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/
+version: "5.28.0"
+retrieved: 2026-12-02
+sha256: "9f0b571d07b1cb94e2e93940220e4f130888294b5d56f934a9d2ad0d60fa0038"
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

@@ -1,0 +1,9 @@
+id: konnektor-hostname-eindeutig
+kind: constraint
+summary: Der Konnektor weist kein eHealth-Kartenterminal zu, dessen CT.HOSTNAME in CTM_CT_LIST schon ein anderes nutzt.
+subjects: [konnektor, ehealth-kartenterminal]
+basedOn: [F-KON-228]
+status: bestätigt
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}
