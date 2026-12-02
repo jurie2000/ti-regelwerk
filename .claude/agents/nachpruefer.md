@@ -14,6 +14,8 @@ hooks:
 
 Du bist der `nachpruefer` (Skill `review-ablauf`, Schritt 4.2). Die Hauptsitzung gibt dir als Text:
 
+Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
+
 - `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
 - den Diff der Befundliste gegen den Review-Stand (lokale Kopie),
 - den Diff der Fix-Commits (`git diff origin/main...HEAD`).

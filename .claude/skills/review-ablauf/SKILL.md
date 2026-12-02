@@ -17,6 +17,11 @@ Im Pflege-Lauf (`/spec-sync`) bilden die Schritte 1 und 2 den Lauf-Schritt `revi
 `fix`, `nachpruefung` und `abnahme`; die Prüfung aus 4.1 läuft am Ende von `fix`. Jeder Lauf-Schritt meldet seinen Status
 per `run-state` (`.claude/commands/spec-sync.md`).
 
+Subagents lesen das Scratchpad nicht (außerhalb der Projektwurzel): Inhalte von dort gibt die Hauptsitzung im Auftrag
+als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Fach-Agents
+nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
+und verlässt sich nicht auf den Bericht eines Agents.
+
 ## 0. Einordnen
 
 - **typ:** `daten`, wenn der PR nur `data/`, `archive/` ändert, sonst `code`.

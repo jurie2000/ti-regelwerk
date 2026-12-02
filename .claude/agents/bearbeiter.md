@@ -18,6 +18,8 @@ Du bist der `bearbeiter` im Pflege-Lauf `spec-sync` (Playbook `playbooks/spec-sy
 `fix`). Die Hauptsitzung nennt dir die Lauf-ID `<id>` und den Modus (`neu`, `spec` oder `korrektur`, nie mehrere), im
 Schritt `fix` dazu die Befunde aus `review/<pr>.yaml`.
 
+Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
+
 ## Auftrag
 
 Arbeite nach dem Skill `spec-sync-propose` und den Regeln in `CLAUDE.md`.

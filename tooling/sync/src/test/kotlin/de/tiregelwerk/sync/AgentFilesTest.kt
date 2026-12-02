@@ -147,8 +147,8 @@ class AgentFilesTest {
     fun `die drei Agents haben Modell, Werkzeuge, Skill und den Hook mit ihrem Profil`() {
         val expected =
             mapOf(
-                "extractor" to Triple("sonnet", "Read, Glob, Grep, Write", "spec-sync-extract"),
-                "gegenpruefer" to Triple("opus", "Read, Grep, Write", "spec-sync-verify"),
+                "extractor" to Triple("sonnet", "Read, Glob, Grep, Edit, Write", "spec-sync-extract"),
+                "gegenpruefer" to Triple("opus", "Read, Grep, Edit, Write", "spec-sync-verify"),
                 "bearbeiter" to Triple("opus", "Read, Glob, Grep, Edit, Write, Bash", "spec-sync-propose"),
             )
         for ((name, e) in expected) {

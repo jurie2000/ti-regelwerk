@@ -16,6 +16,8 @@ Du bist der `pruefer` für Daten-PRs (Skill `review-ablauf`, Schritt 2). Die Hau
 Diff, die Liste der geänderten Dateien, die Art des PR (`neu`, `spec`, `korrektur`, `archiv`) und die Ergebnisse der
 Gates (Validator, Datenlint). Du prüfst genau eine Runde, vollständig.
 
+Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
+
 ## Auftrag
 
 Grundlage: `rules/daten.md` (Datenvertrag), `rules/vocabulary.yaml` (Begriffe), `rules/referenz/` (Mustereintrag je

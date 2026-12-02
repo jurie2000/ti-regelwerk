@@ -28,7 +28,9 @@ class AgentsTest {
     fun setup() {
         assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")
         root = tmp.resolve("projekt").createDirectories()
-        listOf("runs/r1/text/gemSpec_KT", "data/facts", "archive/2020", ".git", "schema").forEach { root.resolve(it).createDirectories() }
+        listOf("runs/r1/text/gemSpec_KT", "data/facts", "archive/2020", "schema").forEach { root.resolve(it).createDirectories() }
+        assumeTrue(runCatching { ProcessBuilder("git", "--version").start().waitFor() == 0 }.getOrDefault(false), "git fehlt")
+        git(root, "init", "-q")
         root.resolve("runs/r1/text/gemSpec_KT/1.1.txt").writeText("Text\n")
         Files.createSymbolicLink(root.resolve("data/aussen"), tmp.resolve("aussen").createDirectories())
     }
@@ -67,6 +69,143 @@ class AgentsTest {
         val (code, err) = run(profile, "Bash", input)
         assertEquals(2, code, "$profile $input sollte blockiert sein")
         assertTrue(err.startsWith("agent-guard: $message"), "$input: $err")
+    }
+
+    private fun git(
+        dir: Path,
+        vararg args: String,
+    ) = assertEquals(
+        0,
+        ProcessBuilder("git", "-C", dir.toString(), *args)
+            .redirectErrorStream(true)
+            .start()
+            .also { it.inputStream.readAllBytes() }
+            .waitFor(),
+    )
+
+    /** Commit in `repo` anlegen und daneben einen Worktree wie im Pflege-Lauf. */
+    private fun worktree(
+        repo: Path,
+        wt: Path = tmp.resolve("repo-sync-1"),
+    ): Path {
+        git(repo, "init", "-q")
+        repo.resolve("x.txt").writeText("x\n")
+        git(repo, "add", "x.txt")
+        git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
+        git(repo, "worktree", "add", "-q", "--detach", wt.toString())
+        return wt.toRealPath()
+    }
+
+    @Test
+    fun `mit Worktree sind relative Pfade und Aufrufe ohne Stand gesperrt, die Meldung nennt den Pfad`() {
+        val wt = worktree(root)
+        listOf(
+            "bearbeiter" to "grep -rn F-KT data",
+            "bearbeiter" to "./gradlew check --offline",
+            "reviewer" to "./gradlew test --offline",
+            "reviewer" to "git rev-parse HEAD",
+        ).forEach { (profile, cmd) ->
+            val (code, err) = run(profile, "Bash", bash(cmd))
+            assertEquals(2, code, cmd)
+            assertTrue(wt.toString() in err, "$cmd: $err")
+        }
+        for (profile in listOf("bearbeiter", "pruefer", "nachpruefer", "abnahme")) {
+            val (code, err) = run(profile, "Grep", mapOf("path" to "data", "pattern" to "x"))
+            assertEquals(2, code, profile)
+            assertTrue("$wt/data" in err, err)
+            allowed(profile, "Grep", mapOf("path" to "$wt/data", "pattern" to "x"))
+        }
+        blocked("extractor", "Write", file("runs/r1/candidates.yaml"))
+        blocked("extractor", "Edit", file("runs/r1/candidates.yaml"))
+        allowed("extractor", "Edit", file("$wt/runs/r1/candidates.yaml"))
+        allowed("bearbeiter", "Bash", bash("grep -rn F-KT $wt/data"))
+        allowed("bearbeiter", "Bash", bash("./gradlew check --offline -p $wt"))
+        allowed("reviewer", "Bash", bash("./gradlew test --offline -p $wt"))
+        allowed("reviewer", "Bash", bash("git -C $wt rev-parse HEAD"))
+        allowed("reviewer", "Bash", bash("git -C $wt diff --no-ext-diff --no-textconv HEAD -- x.txt"))
+        listOf(
+            "git -C ${tmp.resolve("aussen")} rev-parse HEAD",
+            "git -C $wt push",
+            "git -C $wt ls-files archive",
+            "git -C $wt -c core.pager=x diff",
+            "./gradlew test --offline -p ${tmp.resolve("aussen")}",
+        ).forEach { blocked("reviewer", "Bash", bash(it)) }
+    }
+
+    @Test
+    fun `ohne git worktree list sind relative Pfade gesperrt und die Meldung nennt die Ursache`() {
+        root.resolve(".git").toFile().deleteRecursively()
+        listOf(
+            run("pruefer", "Read", file("data/meta.yaml")),
+            run("bearbeiter", "Bash", bash("./gradlew check --offline")),
+            run("pruefer", "Read", file("/etc/passwd")),
+            run("bearbeiter", "Bash", bash("grep -rn x /etc")),
+        ).forEach { (code, err) ->
+            assertEquals(2, code)
+            assertTrue("git worktree list" in err, err)
+        }
+        allowed("pruefer", "Read", file("$root/CLAUDE.md"))
+    }
+
+    @Test
+    fun `gegenpruefer liest verify-input yaml, ändert nur verified yaml`() {
+        allowed("gegenpruefer", "Read", file("runs/r1/verify-input.yaml"))
+        blocked("gegenpruefer", "Edit", file("runs/r1/verify-input.yaml"))
+        allowed("gegenpruefer", "Edit", file("runs/r1/verified.yaml"))
+        blocked("gegenpruefer", "Edit", file("runs/r1/candidates.yaml"))
+        listOf(
+            "runs/r1/verify-input.yaml.bak",
+            "runs/r1/verify-inputXyaml",
+            "runs/r1/x/verify-input.yaml",
+            "verify-input.yaml",
+        ).forEach { blocked("gegenpruefer", "Read", file(it)) }
+        blocked("gegenpruefer", "Write", file("runs/r1/verify-input.yaml"))
+    }
+
+    @Test
+    fun `git -C prüft Pfade gegen den genannten Worktree und nimmt genau eine Wurzel`() {
+        val wt = worktree(root)
+        Files.createSymbolicLink(wt.resolve("raus"), tmp.resolve("aussen"))
+        blockedWith("reviewer", bash("git -C $wt log --no-ext-diff --no-textconv -- raus"), "git-Pfad außerhalb")
+        blockedWith("reviewer", bash("git -C $wt ls-files $wt/x.txt"), "git-Pfad außerhalb")
+        allowed("reviewer", "Bash", bash("git -C $root rev-parse HEAD"))
+        listOf(
+            "git -C $wt/runs rev-parse HEAD",
+            "git -C . rev-parse HEAD",
+            "git -C $wt -C ${tmp.resolve("aussen")} rev-parse HEAD",
+            "git -C $wt",
+            "git -C",
+        ).forEach { blocked("reviewer", "Bash", bash(it)) }
+    }
+
+    @Test
+    fun `ein gelöschter, nicht geprunter Worktree zählt nicht`() {
+        val wt = worktree(root)
+        wt.toFile().deleteRecursively()
+        allowed("pruefer", "Read", file("data/meta.yaml"))
+        allowed("bearbeiter", "Bash", bash("./gradlew check --offline"))
+        blocked("reviewer", "Bash", bash("./gradlew test --offline -p $wt"))
+    }
+
+    @Test
+    fun `verschachtelter Worktree unter der Projektwurzel nutzt seine eigene Wurzel`() {
+        val wt = worktree(root, root.resolve(".claude/worktrees/x").toAbsolutePath())
+        wt
+            .resolve("archive/2020")
+            .createDirectories()
+            .resolve("a.txt")
+            .writeText("x\n")
+        blocked("pruefer", "Read", file("$wt/archive/2020/a.txt"))
+        blocked("pruefer", "Read", file("$wt/.git"))
+        blocked("reviewer", "Bash", bash("ls -R $wt"))
+        allowed("extractor", "Write", file("$wt/runs/r1/candidates.yaml"))
+    }
+
+    @Test
+    fun `unerwarteter Fehler in der Prüfung sperrt mit Exit 2`() {
+        val (code, err) = run("pruefer", "Read", mapOf("file_path" to 1))
+        assertEquals(2, code, err)
+        assertTrue("Prüfung fehlgeschlagen" in err, err)
     }
 
     private fun bash(cmd: String) = mapOf("command" to cmd)
@@ -174,26 +313,8 @@ class AgentsTest {
 
     @Test
     fun `registrierter Worktree des Projekts gilt als Projektwurzel, fremde Pfade bleiben gesperrt`() {
-        fun git(
-            dir: Path,
-            vararg args: String,
-        ) = assertEquals(
-            0,
-            ProcessBuilder("git", "-C", dir.toString(), *args)
-                .redirectErrorStream(true)
-                .start()
-                .also {
-                    it.inputStream.readAllBytes()
-                }.waitFor(),
-        )
-        assumeTrue(runCatching { ProcessBuilder("git", "--version").start().waitFor() == 0 }.getOrDefault(false), "git fehlt")
         val repo = tmp.resolve("repo").createDirectories()
-        git(repo, "init", "-q")
-        repo.resolve("x.txt").writeText("x\n")
-        git(repo, "add", "x.txt")
-        git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
-        val wt = tmp.resolve("repo-sync-1")
-        git(repo, "worktree", "add", "-q", "--detach", wt.toString())
+        val wt = worktree(repo)
         wt
             .resolve("runs/r1/text/gemSpec_KT")
             .createDirectories()
