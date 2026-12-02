@@ -9,7 +9,7 @@
   source: gemSpec_Kon
   section: "4.1.4.1"
   statement: Zur Unterstützung von HSM-Bs benötigt der Konnektor virtuelle Kartenterminals mit CT.IS_PHYSICAL=Nein, in denen virtuelle SMC-Bs stecken können.
-  locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_4534, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4534"}
+  locator: {section: "4.1.4.1", anchor: "4.1.4.1"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-003
@@ -72,21 +72,21 @@
   source: gemSpec_Kon
   section: "4.1.4.1"
   statement: Nachrichten, deren Anwendungskontext mit einem Event endet, müssen am Kartenterminal sofort gelöscht werden, wenn das Event eintritt.
-  locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_6725, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_6725"}
+  locator: {section: "4.1.4.1", anchor: "4.1.4.1"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-012
   source: gemSpec_Kon
   section: "4.1.4.1"
   statement: Nachrichten am Kartenterminal, deren Lebensdauer nicht durch ein natürliches Event endet, müssen eine vordefinierte Lebensdauer erhalten.
-  locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_6725, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_6725"}
+  locator: {section: "4.1.4.1", anchor: "4.1.4.1"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-013
   source: gemSpec_Kon
   section: "4.1.4.1"
   statement: Die vordefinierte Lebensdauer von Textanzeigen am Kartenterminal sollte per Konfiguration an die Bedürfnisse der Leistungserbringer anpassbar sein.
-  locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_6725, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_6725"}
+  locator: {section: "4.1.4.1", anchor: "4.1.4.1"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-014
@@ -120,7 +120,7 @@
 - id: F-KON-018
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: "Für Konnektoren, für die nicht TIP1-A_4538-02 (ab PTV4) gilt: Bei unverbundenen KTs mit CT.VALID_VERSION=True, CT.CORRELATION=aktiv und CTM_SERVICE_DISCOVERY_CYCLE>0 muss der Konnektor alle CTM_SERVICE_DISCOVERY_CYCLE Minuten Service Discovery per Broadcast oder Unicast senden."
+  statement: Gibt es in CTM_CT_LIST Kartenterminals mit CT.CONNECTED=Nein, CT.VALID_VERSION=True und CT.CORRELATION=aktiv, sendet der Konnektor nach TIP1-A_4538 alle CTM_SERVICE_DISCOVERY_CYCLE Minuten eine Service-Discovery-Nachricht als Broadcast oder als Unicast an jedes dieser Kartenterminals.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_4538, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4538"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -177,62 +177,62 @@
   source: gemSpec_Kon
   section: "4.1.4.1"
   statement: Der Verweis auf den Kartenterminal-Slot soll in der Display-Nachricht entfallen, wenn es am Kartenterminal keine Slot-Auswahl gibt.
-  locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
+  locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, keyword: SOLL, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-027
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Fordert der Konnektor ohne übergebene Display-Nachricht eine eGK an, zeigt er am Kartenterminal „Bitte eGK in SLOT X stecken“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Fordert der Konnektor ohne übergebene Display-Nachricht eine eGK an, zeigt er am Kartenterminal „Bitte eGK in SLOT X stecken“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-028
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Fordert der Konnektor ohne übergebene Display-Nachricht einen HBA, HBAx oder HBA-qSig an, zeigt er am Kartenterminal „Bitte HBA in SLOT X stecken“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Fordert der Konnektor ohne übergebene Display-Nachricht einen HBA, HBAx oder HBA-qSig an, zeigt er am Kartenterminal „Bitte HBA in SLOT X stecken“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-029
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Fordert der Konnektor ohne übergebene Display-Nachricht eine SMC-B an, zeigt er am Kartenterminal „Bitte SMC-B in SLOT X stecken“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Fordert der Konnektor ohne übergebene Display-Nachricht eine SMC-B an, zeigt er am Kartenterminal „Bitte SMC-B in SLOT X stecken“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-030
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Fordert der Konnektor ohne übergebene Display-Nachricht eine Karte sonstigen oder nicht angegebenen Typs an, zeigt er am Kartenterminal „Bitte Karte in SLOT X stecken“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Fordert der Konnektor ohne übergebene Display-Nachricht eine Karte sonstigen oder nicht angegebenen Typs an, zeigt er am Kartenterminal „Bitte Karte in SLOT X stecken“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-031
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Wirft der Konnektor ohne übergebene Display-Nachricht eine eGK aus, zeigt er am Kartenterminal „Bitte eGK aus SLOT X entnehmen“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Wirft der Konnektor ohne übergebene Display-Nachricht eine eGK aus, zeigt er am Kartenterminal „Bitte eGK aus SLOT X entnehmen“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-032
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Wirft der Konnektor ohne übergebene Display-Nachricht einen HBA, HBAx oder HBA-qSig aus, zeigt er am Kartenterminal „Bitte HBA aus SLOT X entnehmen“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Wirft der Konnektor ohne übergebene Display-Nachricht einen HBA, HBAx oder HBA-qSig aus, zeigt er am Kartenterminal „Bitte HBA aus SLOT X entnehmen“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-033
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Wirft der Konnektor ohne übergebene Display-Nachricht eine SMC-B aus, zeigt er am Kartenterminal „Bitte SMC-B aus SLOT X entnehmen“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Wirft der Konnektor ohne übergebene Display-Nachricht eine SMC-B aus, zeigt er am Kartenterminal „Bitte SMC-B aus SLOT X entnehmen“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ und „X“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-034
   source: gemSpec_Kon
   section: "4.1.4.1"
-  statement: Wirft der Konnektor ohne übergebene Display-Nachricht eine Karte sonstigen oder nicht angegebenen Typs aus, zeigt er am Kartenterminal „Bitte Karte entnehmen“ an, mit 0x0B als erlaubter Zeilenumbruch-Position nach jedem Leerzeichen.
+  statement: Wirft der Konnektor ohne übergebene Display-Nachricht eine Karte sonstigen oder nicht angegebenen Typs aus, zeigt er am Kartenterminal „Bitte Karte entnehmen“ an, wobei laut TAB_KON_727 vor jedem Wort außer „Bitte“ das Steuerzeichen 0x0B steht.
   locator: {section: "4.1.4.1", anchor: "4.1.4.1", requirement: TIP1-A_5408, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5408"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -268,7 +268,7 @@
   source: gemSpec_Kon
   section: "4.1.4.2"
   statement: Mit Option_CL signalisiert das Kartenterminal dem Konnektor abweichend von SICCT einen kontaktlosen Slot mit Functional Unit Type 0x00 und FU-Index (Anzahl kontaktbehafteter Slots plus x).
-  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4540, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4540"}
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-040
@@ -311,6 +311,48 @@
   section: "4.1.4.2"
   statement: Auf das Slot-Ereignis Karte entfernt muss der Kartenterminaldienst intern das Ereignis CT/SLOT_FREE mit CtID und SlotNo auslösen.
   locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4542-02, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4542-02"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-046
+  source: gemSpec_Kon
+  section: "4.1.4.2"
+  statement: Tritt das Ereignis KSR/UPDATE/START für ein Kartenterminal als Update-Ziel ein, merkt sich der Konnektor CT.CORRELATION dieses Kartenterminals und setzt CT.CORRELATION auf aktualisierend.
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4543, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4543"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-047
+  source: gemSpec_Kon
+  section: "4.1.4.2"
+  statement: Tritt das Ereignis KSR/UPDATE/START für ein Kartenterminal als Update-Ziel ein, ruft der Konnektor für jeden Slot in CT.SLOTS_USED des Kartenterminals TUC_KON_256 mit Topic CT/SLOT_FREE auf.
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4543, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4543"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-048
+  source: gemSpec_Kon
+  section: "4.1.4.2"
+  statement: Tritt das Ereignis KSR/UPDATE/END für ein Kartenterminal als Update-Ziel ein, setzt der Konnektor CT.CORRELATION des Kartenterminals auf den beim Ereignis KSR/UPDATE/START gemerkten Wert.
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4544, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4544"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-049
+  source: gemSpec_Kon
+  section: "4.1.4.2"
+  statement: Tritt das Ereignis KSR/UPDATE/END für ein Kartenterminal als Update-Ziel ein, aktualisiert der Konnektor die Gerätedaten des Kartenterminals mit TUC_KON_055.
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4544, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4544"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-050
+  source: gemSpec_Kon
+  section: "4.1.4.2"
+  statement: Ist nach dem Ereignis KSR/UPDATE/END für ein Kartenterminal CT.VALID_VERSION=true, ruft der Konnektor TUC_KON_050 mit role User auf.
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4544, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4544"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-051
+  source: gemSpec_Kon
+  section: "4.1.4.2"
+  statement: Ist nach dem Ereignis KSR/UPDATE/END für ein Kartenterminal CT.VALID_VERSION=false und CT.CORRELATION=aktiv, setzt der Konnektor CT.CORRELATION auf gepairt.
+  locator: {section: "4.1.4.2", anchor: "4.1.4.2", requirement: TIP1-A_4544, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4544"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-052
@@ -383,13 +425,6 @@
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
-- id: F-KON-062
-  source: gemSpec_Kon
-  section: "4.1.4.3.1"
-  statement: Nach TUC_KON_050 sind TLS-Kanal und SICCT-Session mit leerem Username, Password und Session ID aufgebaut, wenn CT.CORRELATION höchstens zugewiesen ist.
-  locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
-  revision: 1
-  lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-063
   source: gemSpec_Kon
   section: "4.1.4.3.1"
@@ -400,70 +435,70 @@
 - id: F-KON-064
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Bei einem logischen Kartenterminal (CT.IS_PHYSICAL=Nein) mit CT.CONNECTED=Nein baut TUC_KON_050 die Verbindung zum HSM in Slot 1 auf.
+  statement: Bei einem logischen Kartenterminal (CT.IS_PHYSICAL=Nein) mit CT.CONNECTED=Nein baut der Konnektor in TUC_KON_050 die Verbindung zum HSM in Slot 1 auf.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-065
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Ist CT.CONNECTED=Ja und weicht CT.ACTIVEROLE von role ab, schließt TUC_KON_050 die Cardterminal Session mit SICCT CLOSE CT SESSION und hält die TLS-Verbindung zum Wechsel der Session.
+  statement: Ist CT.CONNECTED=Ja und weicht CT.ACTIVEROLE von role ab, schließt der Konnektor in TUC_KON_050 die Cardterminal Session mit SICCT CLOSE CT SESSION und hält die TLS-Verbindung zum Wechsel der Session.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-066
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: TUC_KON_050 baut die TLS-Verbindung mit dem Kartenterminal unter Verwendung von ID.SAK.AUT auf.
+  statement: In TUC_KON_050 baut der Konnektor die TLS-Verbindung mit dem Kartenterminal unter Verwendung von ID.SAK.AUT auf.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-067
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Der Konnektor muss im Client-Hello genau die Ciphersuiten aus gemSpec_Krypt anbieten, zu denen er für ID.SAK.AUT Schlüsselmaterial hat (ECC bzw. RSA).
+  statement: Beim Aufbau der TLS-Verbindung in TUC_KON_050 muss der Konnektor im Client-Hello genau die Ciphersuiten aus gemSpec_Krypt anbieten, zu denen er für ID.SAK.AUT Schlüsselmaterial hat (ECC bzw. RSA).
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-068
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Der Konnektor prüft das KT-Zertifikat C.SMKT.AUT mit TUC_KON_037 mit policyList oid_smkt_aut, qualifiedCheck not_required, offlineAllowNoCheck true und validationMode NONE.
+  statement: In TUC_KON_050 prüft der Konnektor das Zertifikat C.SMKT.AUT des Kartenterminals mit TUC_KON_037 mit policyList oid_smkt_aut, qualifiedCheck not_required, offlineAllowNoCheck true und validationMode NONE.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-069
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Bei der Prüfung des KT-Zertifikats mit TUC_KON_037 wird als intendedExtendedKeyUsage id-kp-serverAuth gesetzt.
+  statement: In TUC_KON_050 setzt der Konnektor bei der Prüfung des Zertifikats C.SMKT.AUT mit TUC_KON_037 intendedExtendedKeyUsage auf id-kp-serverAuth.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-070
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Ist CT.CORRELATION höchstens zugewiesen, öffnet TUC_KON_050 eine Session mit leerem Username, Password und Session ID, setzt CT.CONNECTED auf Nein und endet erfolgreich.
+  statement: Ist CT.CORRELATION höchstens zugewiesen, öffnet der Konnektor in TUC_KON_050 eine Session mit leerem Username, Password und Session ID, setzt CT.CONNECTED auf Nein und beendet TUC_KON_050 erfolgreich.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-071
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: TUC_KON_050 prüft, ob das Server-Zertifikat der TLS-Verbindung mit den zum Kartenterminal gespeicherten Referenzdaten CT.SMKT_AUT übereinstimmt.
+  statement: In TUC_KON_050 prüft der Konnektor, ob das Server-Zertifikat der TLS-Verbindung mit den zum Kartenterminal gespeicherten Referenzdaten CT.SMKT_AUT übereinstimmt.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-072
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Stimmt das Zertifikat nicht überein, die ICCSN aber doch, speichert TUC_KON_050 das Server-Zertifikat als neues Referenzdatum CT.SMKT_AUT.
+  statement: Stimmt in TUC_KON_050 das Server-Zertifikat nicht mit CT.SMKT_AUT überein, wohl aber die ICCSN, speichert der Konnektor das Server-Zertifikat als neues Referenzdatum CT.SMKT_AUT.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-073
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Bei gleicher ICCSN trotz abweichendem Zertifikat führt TUC_KON_050 ein Wartungspairing mit dem Kartenterminal durch.
+  statement: Stimmt in TUC_KON_050 das Server-Zertifikat nicht mit CT.SMKT_AUT überein, wohl aber die ICCSN, führt der Konnektor ein Wartungspairing mit dem Kartenterminal durch.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -477,105 +512,105 @@
 - id: F-KON-075
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: TUC_KON_050 generiert eine zufällige Challenge mit mindestens 16 Byte Länge gemäß gemSpec_Krypt.
+  statement: In TUC_KON_050 generiert der Konnektor eine zufällige Challenge mit mindestens 16 Byte Länge gemäß gemSpec_Krypt.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-076
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Bei role=Admin öffnet TUC_KON_050 die Cardterminal Session mit SICCT INIT CT SESSION mit CT.ADMIN_USERNAME und CT.ADMIN_PASSWORD und leerer Session ID.
+  statement: Bei role=Admin öffnet der Konnektor in TUC_KON_050 die Cardterminal Session mit SICCT INIT CT SESSION mit CT.ADMIN_USERNAME und CT.ADMIN_PASSWORD und leerer Session ID.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-077
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: TUC_KON_050 sendet die Challenge mit EHEALTH TERMINAL AUTHENTICATE in der Ausprägung VALIDATE im Shared Secret Challenge DO an das Kartenterminal.
+  statement: In TUC_KON_050 sendet der Konnektor die Challenge mit EHEALTH TERMINAL AUTHENTICATE in der Ausprägung VALIDATE im Shared Secret Challenge DO an das Kartenterminal.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-078
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: TUC_KON_050 prüft, ob die Antwort des Kartenterminals einen korrekten Hashwert über Challenge und angehängtes CT.SHARED_SECRET gemäß SEQ_KT_0002 enthält.
+  statement: In TUC_KON_050 prüft der Konnektor, ob die Antwort des Kartenterminals einen korrekten Hashwert über Challenge und angehängtes CT.SHARED_SECRET gemäß SEQ_KT_0002 enthält.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-079
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Nach erfolgreicher Prüfung setzt TUC_KON_050 CT.ACTIVEROLE auf die angefragte Rolle und CT.CONNECTED auf Ja.
+  statement: Nach erfolgreicher Prüfung setzt der Konnektor in TUC_KON_050 CT.ACTIVEROLE auf die angefragte Rolle und CT.CONNECTED auf Ja.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-080
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Musste die TLS-Verbindung neu aufgebaut werden, löst TUC_KON_050 das Ereignis CT/CONNECTED mit CtID und Hostname aus.
+  statement: Musste die TLS-Verbindung neu aufgebaut werden, löst der Konnektor in TUC_KON_050 das Ereignis CT/CONNECTED mit CtID und Hostname aus.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-081
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: TUC_KON_050 ermittelt alle im Kartenterminal gesteckten Karten, befüllt CT.SLOTS_USED und löst für jeden Slot das Ereignis CT/SLOT_IN_USE aus.
+  statement: In TUC_KON_050 ermittelt der Konnektor alle im Kartenterminal gesteckten Karten, befüllt CT.SLOTS_USED und löst für jeden Slot das Ereignis CT/SLOT_IN_USE aus.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-082
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Fehler in TUC_KON_050 führen zum Aufruf von TUC_KON_256 mit dem Topic CT/TLS_ESTABLISHMENT_FAILURE und zum Abbruch mit den ausgewiesenen Fehlercodes.
+  statement: Bei Fehlern in TUC_KON_050 ruft der Konnektor TUC_KON_256 mit dem Topic CT/TLS_ESTABLISHMENT_FAILURE auf und bricht TUC_KON_050 mit den ausgewiesenen Fehlercodes ab.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-083
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Fordert TUC_KON_050 die Admin-Rolle für ein logisches Kartenterminal an, bricht es mit Fehlercode 4032 ab.
+  statement: Wird in TUC_KON_050 die Admin-Rolle für ein logisches Kartenterminal angefordert, bricht der Konnektor TUC_KON_050 mit Fehlercode 4032 ab.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-084
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Schlägt der Verbindungsaufbau zum HSM fehl, bricht TUC_KON_050 mit Fehlercode 4032 ab.
+  statement: Schlägt der Verbindungsaufbau zum HSM fehl, bricht der Konnektor TUC_KON_050 mit Fehlercode 4032 ab.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-085
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Bei Fehler im TLS-Verbindungsaufbau oder in der Zertifikatsprüfung bricht TUC_KON_050 mit Fehlercode 4028 ab und setzt CT.CONNECTED auf Nein.
+  statement: Bei Fehler im TLS-Verbindungsaufbau oder in der Zertifikatsprüfung bricht der Konnektor TUC_KON_050 mit Fehlercode 4028 ab und setzt CT.CONNECTED auf Nein.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-086
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Kann die TLS-Verbindung nicht innerhalb von CTM_TLS_HS_TIMEOUT Sekunden aufgebaut werden, bricht TUC_KON_050 mit Fehlercode 4028 ab und setzt CT.CONNECTED auf Nein.
+  statement: Kann die TLS-Verbindung nicht innerhalb von CTM_TLS_HS_TIMEOUT Sekunden aufgebaut werden, bricht der Konnektor TUC_KON_050 mit Fehlercode 4028 ab und setzt CT.CONNECTED auf Nein.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-087
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Schlägt der ICCSN-Vergleich fehl, bricht TUC_KON_050 mit Fehlercode 4029 ab, setzt CT.CORRELATION auf gepairt und CT.CONNECTED auf Nein und terminiert die TLS-Verbindung.
+  statement: Schlägt der ICCSN-Vergleich fehl, bricht der Konnektor TUC_KON_050 mit Fehlercode 4029 ab, setzt CT.CORRELATION auf gepairt und CT.CONNECTED auf Nein und terminiert die TLS-Verbindung.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-088
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Sind die hinterlegten KT-Admin-Credentials fehlerhaft, bricht TUC_KON_050 mit Fehlercode 4030 ab und wechselt in die User-Session zurück.
+  statement: Sind die hinterlegten Admin-Zugangsdaten des Kartenterminals (CT.ADMIN_USERNAME, CT.ADMIN_PASSWORD) fehlerhaft, bricht der Konnektor TUC_KON_050 mit Fehlercode 4030 ab und wechselt in die User-Session zurück.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-089
   source: gemSpec_Kon
   section: "4.1.4.3.1"
-  statement: Schlägt die Prüfung auf Nachweis des Shared Secrets fehl, bricht TUC_KON_050 mit Fehlercode 4029 ab, setzt CT.CORRELATION auf gepairt und CT.CONNECTED auf Nein und terminiert die TLS-Verbindung.
+  statement: Schlägt die Prüfung auf Nachweis des Shared Secrets fehl, bricht der Konnektor TUC_KON_050 mit Fehlercode 4029 ab, setzt CT.CORRELATION auf gepairt und CT.CONNECTED auf Nein und terminiert die TLS-Verbindung.
   locator: {section: "4.1.4.3.1", anchor: "4.1.4.3.1", requirement: TIP1-A_4545-04, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4545-04"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -610,7 +645,7 @@
 - id: F-KON-094
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Das manuelle Hinzufügen eines KT-Eintrags löst TUC_KON_054 aus.
+  statement: Das manuelle Hinzufügen eines Kartenterminal-Eintrags löst TUC_KON_054 aus.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -638,91 +673,91 @@
 - id: F-KON-098
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Fehlen optionale Parameter oder ist Mode nicht AutoAdded, ermittelt TUC_KON_054 Port, MAC und Hostname per Service Discovery als UDP/IP-Unicast an IP-Adresse und CTM_SERVICE_DISCOVERY_PORT.
+  statement: Fehlen optionale Parameter oder ist Mode nicht AutoAdded, ermittelt der Konnektor in TUC_KON_054 Port, MAC und Hostname per Service Discovery als UDP/IP-Unicast an IP-Adresse und CTM_SERVICE_DISCOVERY_PORT.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-099
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: TUC_KON_054 sucht das Kartenterminal in CTM_CT_LIST über die MAC-Adresse.
+  statement: In TUC_KON_054 sucht der Konnektor das Kartenterminal in CTM_CT_LIST über die MAC-Adresse.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-100
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Ist die MAC-Adresse nicht in CTM_CT_LIST, erzeugt TUC_KON_054 einen neuen CT-Object-Eintrag mit eindeutiger CT.CTID, gesetzter MAC-Adresse, CT.CORRELATION bekannt und CT.CONNECTED Nein.
+  statement: Ist die MAC-Adresse nicht in CTM_CT_LIST, erzeugt der Konnektor in TUC_KON_054 einen neuen CT-Object-Eintrag mit eindeutiger CT.CTID, gesetzter MAC-Adresse, CT.CORRELATION bekannt und CT.CONNECTED Nein.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-101
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Bei Mode=ManuallyAdded und neuem Eintrag setzt TUC_KON_054 CT.CORRELATION auf zugewiesen.
+  statement: Bei Mode=ManuallyAdded und neuem Eintrag setzt der Konnektor in TUC_KON_054 CT.CORRELATION auf zugewiesen.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-102
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Ist CT.CONNECTED=Ja und weichen IP-Adresse oder TCP-Port ab, beendet TUC_KON_054 die TLS-Verbindung und setzt CT.CONNECTED auf Nein.
+  statement: Ist CT.CONNECTED=Ja und weichen IP-Adresse oder TCP-Port ab, beendet der Konnektor in TUC_KON_054 die TLS-Verbindung und setzt CT.CONNECTED auf Nein.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-103
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: TUC_KON_054 befüllt CT.IP_ADRESS, CT.Hostname und CT.TCP_PORT.
+  statement: In TUC_KON_054 befüllt der Konnektor CT.IP_ADRESS, CT.Hostname und CT.TCP_PORT.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-104
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Ist CT.CORRELATION mindestens zugewiesen, ruft TUC_KON_054 den TUC_KON_055 Befülle CT-Object auf.
+  statement: Ist CT.CORRELATION mindestens zugewiesen, ruft der Konnektor in TUC_KON_054 den TUC_KON_055 Befülle CT-Object auf.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-105
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Antwortet das Kartenterminal nicht innerhalb CTM_SERVICE_DISCOVERY_TIMEOUT, bricht TUC_KON_054 mit Fehlercode 4033 ab.
+  statement: Antwortet das Kartenterminal nicht innerhalb CTM_SERVICE_DISCOVERY_TIMEOUT, bricht der Konnektor TUC_KON_054 mit Fehlercode 4033 ab.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-106
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Weicht die ermittelte MAC-Adresse von der übergebenen ab, bricht TUC_KON_054 mit Fehlercode 4035 ab.
+  statement: Weicht die ermittelte MAC-Adresse von der übergebenen ab, bricht der Konnektor TUC_KON_054 mit Fehlercode 4035 ab.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-107
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Weicht der ermittelte Hostname vom übergebenen ab, bricht TUC_KON_054 mit Fehlercode 4036 ab.
+  statement: Weicht der ermittelte Hostname vom übergebenen ab, bricht der Konnektor TUC_KON_054 mit Fehlercode 4036 ab.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-108
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Wird bei Mode=ManuallyModified das Kartenterminal in CTM_CT_LIST nicht gefunden, bricht TUC_KON_054 mit Fehlercode 4037 ab.
+  statement: Wird bei Mode=ManuallyModified das Kartenterminal in CTM_CT_LIST nicht gefunden, bricht der Konnektor TUC_KON_054 mit Fehlercode 4037 ab.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-109
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Im Abbruchfall ruft TUC_KON_054 TUC_KON_256 mit dem Topic CT/CT_ADDING_ERROR auf.
+  statement: Bricht der Konnektor TUC_KON_054 ab, ruft er TUC_KON_256 mit dem Topic CT/CT_ADDING_ERROR auf.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-110
   source: gemSpec_Kon
   section: "4.1.4.3.2"
-  statement: Im Abbruchfall verändert TUC_KON_054 CTM_CT_LIST nicht.
+  statement: Bricht der Konnektor TUC_KON_054 ab, verändert er CTM_CT_LIST nicht.
   locator: {section: "4.1.4.3.2", anchor: "4.1.4.3.2", requirement: TIP1-A_4546, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4546"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -743,7 +778,7 @@
 - id: F-KON-113
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: TUC_KON_053 wird ausgelöst, wenn der Administrator im Dialog der Managementschnittstelle ein Kartenterminal auswählt und das Pairing aufruft.
+  statement: TUC_KON_053 wird ausgelöst, wenn der Administrator im Dialog der Managementschnittstelle des Konnektors ein Kartenterminal auswählt und das Pairing aufruft.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -751,13 +786,6 @@
   source: gemSpec_Kon
   section: "4.1.4.3.3"
   statement: Vorbedingung für TUC_KON_053 ist, dass das Kartenterminal in CTM_CT_LIST steht, CT.CORRELATION zugewiesen ist und CT.IS_PHYSICAL Ja ist.
-  locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
-  revision: 1
-  lastChange: {type: neu, date: 2026-12-02}
-- id: F-KON-115
-  source: gemSpec_Kon
-  section: "4.1.4.3.3"
-  statement: Nach erfolgreichem Pairing durch TUC_KON_053 ist CT.CORRELATION aktiv.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -778,91 +806,98 @@
 - id: F-KON-118
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: TUC_KON_053 prüft zuerst, ob CT.VALID_VERSION true ist.
+  statement: In TUC_KON_053 prüft der Konnektor zuerst, ob CT.VALID_VERSION true ist.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-119
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Beim Pairing muss der Konnektor im Client-Hello genau die Ciphersuiten aus gemSpec_Krypt anbieten, zu denen er für ID.SAK.AUT Schlüsselmaterial hat (RSA bzw. ECC).
+  statement: Beim Aufbau der TLS-Verbindung in TUC_KON_053 muss der Konnektor im Client-Hello genau die Ciphersuiten aus gemSpec_Krypt anbieten, zu denen er für ID.SAK.AUT Schlüsselmaterial hat (RSA bzw. ECC).
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-120
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Beim Pairing speichert TUC_KON_053 das vom Kartenterminal präsentierte KT-Zertifikat in CT.SMKT_AUT.
+  statement: Beim Pairing speichert der Konnektor in TUC_KON_053 das vom Kartenterminal präsentierte Zertifikat C.SMKT.AUT in CT.SMKT_AUT.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-121
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Beim Pairing prüft der Konnektor das KT-Zertifikat C.SMKT.AUT mit TUC_KON_037 mit policyList oid_smkt_aut, qualifiedCheck not_required und validationMode NONE.
+  statement: Beim Pairing in TUC_KON_053 prüft der Konnektor das Zertifikat C.SMKT.AUT des Kartenterminals mit TUC_KON_037 mit policyList oid_smkt_aut, qualifiedCheck not_required, offlineAllowNoCheck true und validationMode NONE.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-122
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Der Konnektor entnimmt den Fingerprint dem KT-Zertifikat und stellt ihn dem Administrator im Dialog der Managementschnittstelle dar.
+  statement: Beim Pairing in TUC_KON_053 entnimmt der Konnektor den Fingerprint dem Zertifikat C.SMKT.AUT des Kartenterminals und stellt ihn dem Administrator im Dialog der Managementschnittstelle des Konnektors dar.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-123
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Der Konnektor fordert den Administrator auf, den Fingerprint zu akzeptieren oder zurückzuweisen.
+  statement: Beim Pairing in TUC_KON_053 fordert der Konnektor den Administrator auf, den Fingerprint des Zertifikats C.SMKT.AUT zu akzeptieren oder zurückzuweisen.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-124
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Bestätigt der Administrator den Fingerprint, generiert der Konnektor einen neuen Schlüssel, das Shared Secret ShS.KT.AUT, gemäß gemSpec_Krypt und speichert es in CT.SHARED_SECRET.
+  statement: Bestätigt der Administrator beim Pairing in TUC_KON_053 den Fingerprint, generiert der Konnektor einen neuen Schlüssel, das Shared Secret ShS.KT.AUT, gemäß gemSpec_Krypt und speichert es in CT.SHARED_SECRET.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-125
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Bestätigt der Administrator den Fingerprint, eröffnet der Konnektor mit SICCT INIT CT SESSION und leerem Username, Password und Session ID eine Cardterminal Session.
+  statement: Bestätigt der Administrator beim Pairing in TUC_KON_053 den Fingerprint, eröffnet der Konnektor mit SICCT INIT CT SESSION und leerem Username, Password und Session ID eine Cardterminal Session.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-126
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Der Konnektor sendet das Shared Secret mit EHEALTH TERMINAL AUTHENTICATE in der Ausprägung CREATE an das Kartenterminal.
+  statement: Beim Pairing in TUC_KON_053 sendet der Konnektor das Shared Secret mit EHEALTH TERMINAL AUTHENTICATE in der Ausprägung CREATE an das Kartenterminal.
+  locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-127
+  source: gemSpec_Kon
+  section: "4.1.4.3.3"
+  statement: Beim Pairing in TUC_KON_053 sendet der Konnektor mit EHEALTH TERMINAL AUTHENTICATE CREATE eine Display Message, die die MAC-Adresse des Kartenterminals und den Hostname des Konnektors (MGM_KONN_HOSTNAME) nennt und nach der Bestätigung des Pairings fragt.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-128
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Die MAC-Adresse muss in der Display Message mit Trenner im Format AABBCC:DDEEFF dargestellt werden.
+  statement: Beim Pairing in TUC_KON_053 muss der Konnektor die MAC-Adresse des Kartenterminals in der Display Message von EHEALTH TERMINAL AUTHENTICATE CREATE mit Trenner im Format AABBCC:DDEEFF darstellen.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-129
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Der Konnektor prüft, ob die Antwort des Kartenterminals eine korrekte Signatur des Shared Secrets gemäß SEQ_KT_0001 Schritt 7 enthält, ausgeführt mit dem Schlüssel zum Zertifikat CT.SMKT_AUT.
+  statement: Beim Pairing in TUC_KON_053 prüft der Konnektor, ob die Antwort des Kartenterminals auf EHEALTH TERMINAL AUTHENTICATE CREATE eine korrekte Signatur des Shared Secrets gemäß SEQ_KT_0001 Schritt 7 mit dem Schlüssel zu CT.SMKT_AUT enthält.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-130
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Nach erfolgreicher Signaturprüfung setzt TUC_KON_053 CT.CORRELATION auf gepairt.
+  statement: Nach erfolgreicher Signaturprüfung setzt der Konnektor in TUC_KON_053 CT.CORRELATION auf gepairt.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-131
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: TUC_KON_053 beendet die zum Pairen genutzte TLS-Verbindung und sendet zuvor SICCT CLOSE CT SESSION an das Kartenterminal.
+  statement: In TUC_KON_053 beendet der Konnektor die zum Pairen genutzte TLS-Verbindung und sendet zuvor SICCT CLOSE CT SESSION an das Kartenterminal.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -876,14 +911,14 @@
 - id: F-KON-133
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Zum Abschluss baut TUC_KON_053 die Arbeits-TLS-Verbindung durch Aufruf von TUC_KON_050 mit role User neu auf.
+  statement: Zum Abschluss von TUC_KON_053 baut der Konnektor die Arbeits-TLS-Verbindung durch Aufruf von TUC_KON_050 mit role User neu auf.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-134
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Weist der Administrator den Fingerprint ab, löscht TUC_KON_053 CT.SMKT_AUT, baut die TLS-Verbindung ab, setzt CT.CONNECTED auf Nein und endet.
+  statement: Weist der Administrator den Fingerprint ab, löscht der Konnektor in TUC_KON_053 CT.SMKT_AUT, baut die TLS-Verbindung ab, setzt CT.CONNECTED auf Nein und beendet TUC_KON_053.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -911,42 +946,42 @@
 - id: F-KON-138
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Wird die Version des Kartenterminals nicht unterstützt, bricht TUC_KON_053 mit Fehlercode 4042 ab.
+  statement: Wird die Version des Kartenterminals nicht unterstützt, bricht der Konnektor TUC_KON_053 mit Fehlercode 4042 ab.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-139
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Ist das KT-Zertifikat zeitlich nicht gültig, bricht TUC_KON_053 mit Fehlercode 1021 (CERTIFICATE_NOT_VALID_TIME) ab.
+  statement: Ist das Zertifikat C.SMKT.AUT des Kartenterminals zeitlich nicht gültig, bricht der Konnektor TUC_KON_053 mit Fehlercode 1021 (CERTIFICATE_NOT_VALID_TIME) ab.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-140
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Bei Fehler im TLS-Verbindungsaufbau oder in der Zertifikatsprüfung bricht TUC_KON_053 mit Fehlercode 4040 ab.
+  statement: Bei Fehler im TLS-Verbindungsaufbau oder in der Zertifikatsprüfung bricht der Konnektor TUC_KON_053 mit Fehlercode 4040 ab.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-141
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Bei Fehler in SICCT INIT CT SESSION bricht TUC_KON_053 mit Fehlercode 4041 unter Angabe des SICCT-Fehlers ab.
+  statement: Bei Fehler in SICCT INIT CT SESSION bricht der Konnektor TUC_KON_053 mit Fehlercode 4041 unter Angabe des SICCT-Fehlers ab.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-142
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Bei Fehler in EHEALTH TERMINAL AUTHENTICATE bricht TUC_KON_053 mit Fehlercode 4041 unter Angabe des SICCT-Fehlers ab.
+  statement: Bei Fehler in EHEALTH TERMINAL AUTHENTICATE bricht der Konnektor TUC_KON_053 mit Fehlercode 4041 unter Angabe des SICCT-Fehlers ab.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-143
   source: gemSpec_Kon
   section: "4.1.4.3.3"
-  statement: Schlägt die Signaturprüfung fehl, bricht TUC_KON_053 mit Fehlercode 4041 ab.
+  statement: Schlägt die Signaturprüfung fehl, bricht der Konnektor TUC_KON_053 mit Fehlercode 4041 ab.
   locator: {section: "4.1.4.3.3", anchor: "4.1.4.3.3", requirement: TIP1-A_4548-03, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4548-03"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -981,14 +1016,14 @@
 - id: F-KON-149
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: Ist CT.CONNECTED=Nein, ruft TUC_KON_055 zuerst TUC_KON_050 mit role User auf.
+  statement: Ist CT.CONNECTED=Nein, ruft der Konnektor in TUC_KON_055 zuerst TUC_KON_050 mit role User auf.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-150
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: TUC_KON_055 ermittelt per SICCT GET STATUS die Werte CT.SLOTCOUNT, CT.PRODUCTINFORMATION, CT.EHEALTH_INTERFACE_VERSION und CT.DISPLAY_CAPABILITIES und befüllt sie.
+  statement: In TUC_KON_055 ermittelt der Konnektor per SICCT GET STATUS die Werte CT.SLOTCOUNT, CT.PRODUCTINFORMATION, CT.EHEALTH_INTERFACE_VERSION und CT.DISPLAY_CAPABILITIES und befüllt sie.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1002,49 +1037,42 @@
 - id: F-KON-152
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: TUC_KON_055 sucht in CTM_SUPPORTED_KT_VERSIONS einen Eintrag anhand von Haupt- und Nebenversionsnummer der CT.EHEALTH_INTERFACE_VERSION.
+  statement: In TUC_KON_055 sucht der Konnektor in CTM_SUPPORTED_KT_VERSIONS einen Eintrag anhand von Haupt- und Nebenversionsnummer der CT.EHEALTH_INTERFACE_VERSION.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-153
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: Ist die dritte Stelle der KT-Version größer oder gleich der des gefundenen Eintrags, setzt TUC_KON_055 Result auf True.
+  statement: Ist die dritte Stelle von CT.EHEALTH_INTERFACE_VERSION größer oder gleich der des in CTM_SUPPORTED_KT_VERSIONS gefundenen Eintrags, setzt der Konnektor in TUC_KON_055 Result auf True.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-154
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: Ist die dritte Stelle der KT-Version kleiner als die des gefundenen Eintrags, setzt TUC_KON_055 Result auf False.
+  statement: Ist die dritte Stelle von CT.EHEALTH_INTERFACE_VERSION kleiner als die des in CTM_SUPPORTED_KT_VERSIONS gefundenen Eintrags, setzt der Konnektor in TUC_KON_055 Result auf False.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-155
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: Wird kein Eintrag in CTM_SUPPORTED_KT_VERSIONS gefunden, setzt TUC_KON_055 Result auf False.
+  statement: Wird kein Eintrag in CTM_SUPPORTED_KT_VERSIONS gefunden, setzt der Konnektor in TUC_KON_055 Result auf False.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-156
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: TUC_KON_055 setzt CT.VALID_VERSION auf das ermittelte Result.
+  statement: In TUC_KON_055 setzt der Konnektor CT.VALID_VERSION auf das ermittelte Result.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-157
   source: gemSpec_Kon
   section: "4.1.4.3.4"
-  statement: Hat TUC_KON_055 selbst eine Verbindung zum Kartenterminal aufgebaut, trennt es sie am Ende wieder, außer bei CT.CORRELATION=aktiv, wo sie bestehen bleiben kann.
-  locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
-  revision: 1
-  lastChange: {type: neu, date: 2026-12-02}
-- id: F-KON-158
-  source: gemSpec_Kon
-  section: "4.1.4.3.4"
-  statement: Ist CT.CORRELATION aktiv, kann die von TUC_KON_055 aufgebaute Verbindung bestehen bleiben.
+  statement: Hat der Konnektor in TUC_KON_055 selbst eine Verbindung zum Kartenterminal aufgebaut, trennt er sie am Ende wieder, außer bei CT.CORRELATION=aktiv, wo sie bestehen bleiben kann.
   locator: {section: "4.1.4.3.4", anchor: "4.1.4.3.4", requirement: TIP1-A_4985, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4985"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1072,77 +1100,70 @@
 - id: F-KON-162
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=Input muss der Konnektor per SICCT INPUT am Kartenterminal zur Eingabe auffordern und die displayMessage anzeigen.
+  statement: Bei opMode=Input in TUC_KON_051 muss der Konnektor per SICCT INPUT am Kartenterminal zur Eingabe auffordern und die displayMessage anzeigen.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-163
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=Input müssen maximal inputLength Ziffern akzeptiert werden, bei inputLength=0 sind 1 bis n Zeichen zulässig mit n als Maximalwert des Kartenterminals.
+  statement: Bei opMode=Input in TUC_KON_051 müssen maximal inputLength Ziffern akzeptiert werden, bei inputLength=0 sind 1 bis n Zeichen zulässig mit n als Maximalwert des Kartenterminals.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-164
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=Input müssen die eingegebenen Zeichen am Display angezeigt werden.
+  statement: Bei opMode=Input in TUC_KON_051 müssen die eingegebenen Zeichen am Display des Kartenterminals angezeigt werden.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-165
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=Input muss die Eingabe explizit mit OK oder ABBRUCH beendet werden.
+  statement: Bei opMode=Input in TUC_KON_051 muss die Eingabe am Kartenterminal explizit mit OK oder ABBRUCH beendet werden.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-166
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=OutputWait muss der Konnektor die Anzeige nach waitTimer Sekunden leeren, nachdem er die displayMessage per SICCT OUTPUT angezeigt hat.
+  statement: Bei opMode=OutputWait in TUC_KON_051 muss der Konnektor die Anzeige des Kartenterminals nach waitTimer Sekunden leeren, nachdem er die displayMessage per SICCT OUTPUT angezeigt hat.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-167
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=OutputConfirm muss der Konnektor die displayMessage per SICCT INPUT anzeigen und auf eine Bestätigung durch den Nutzer mit OK oder ABBRUCH warten.
+  statement: Bei opMode=OutputConfirm in TUC_KON_051 muss der Konnektor die displayMessage per SICCT INPUT anzeigen und auf eine Bestätigung durch den Nutzer mit OK oder ABBRUCH warten.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-168
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=OutputKeep muss der Konnektor die displayMessage per SICCT OUTPUT anzeigen und die Anzeige bleibt bestehen, bis das Kartenterminal neue Informationen darstellt.
+  statement: Bei opMode=OutputKeep in TUC_KON_051 muss der Konnektor die displayMessage per SICCT OUTPUT anzeigen und die Anzeige bleibt bestehen, bis das Kartenterminal neue Informationen darstellt.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-169
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Bei opMode=OutputErase muss der Konnektor per SICCT OUTPUT die Anzeige des Kartenterminals leeren.
+  statement: Bei opMode=OutputErase in TUC_KON_051 muss der Konnektor per SICCT OUTPUT die Anzeige des Kartenterminals leeren.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-170
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Ist das Display durch einen anderen Vorgang im Konnektor reserviert, muss der Konnektor zunächst maximal 10 Sekunden lang versuchen, Zugriff zu erhalten und parallele Zugriffe zu serialisieren.
-  locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
-  revision: 1
-  lastChange: {type: neu, date: 2026-12-02}
-- id: F-KON-171
-  source: gemSpec_Kon
-  section: "4.1.4.4.1"
-  statement: Ist das Kartenterminal-Display in TUC_KON_051 durch einen anderen Vorgang im Konnektor reserviert, wirft der Konnektor den Fehler 4039 erst, nachdem er bis zu 10 Sekunden vergeblich versucht hat, Zugriff zu erhalten.
+  statement: Ist das Display eines Kartenterminals in TUC_KON_051 durch einen anderen Vorgang im Konnektor reserviert, versucht der Konnektor bis zu 10 Sekunden lang, Zugriff zu erhalten, und wirft erst danach den Fehler 4039.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-172
   source: gemSpec_Kon
   section: "4.1.4.4.1"
-  statement: Sind Display und PIN-Pad des Kartenterminals aktuell belegt, endet TUC_KON_051 mit Fehlercode 4039.
+  statement: Sind Display und PIN-Pad des Kartenterminals aktuell belegt, beendet der Konnektor TUC_KON_051 mit Fehlercode 4039.
   locator: {section: "4.1.4.4.1", anchor: "4.1.4.4.1", requirement: TIP1-A_4547, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4547"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1170,21 +1191,21 @@
 - id: F-KON-176
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Bei der Initialisierung des Kartenterminaldienstes liest der Konnektor die gesteckten Karten noch nicht, das erfolgt erst bei der Initialisierung des Kartendienstes.
-  locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4549, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4549"}
+  statement: Der Konnektor ermittelt die gesteckten Karten erst bei der Initialisierung des Kartendienstes, nicht bei der Initialisierung des Kartenterminaldienstes.
+  locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-177
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, Konfigurationsänderungen gemäß TAB_KON_527 vorzunehmen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, Konfigurationsänderungen gemäß TAB_KON_527 vorzunehmen.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-178
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss die Portnummer CTM_SERVICE_DISCOVERY_PORT eingeben können, auf der die Kartenterminals im lokalen Netz auf Dienstanfragen hören.
+  statement: Der Administrator des Konnektors muss die Portnummer CTM_SERVICE_DISCOVERY_PORT eingeben können, auf der die Kartenterminals im lokalen Netz auf Dienstanfragen hören.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1205,7 +1226,7 @@
 - id: F-KON-181
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss die Anzahl Sekunden CTM_SERVICE_DISCOVERY_TIMEOUT eingeben können, die der Konnektor auf Antworten zu Service-Discovery-Anfragen wartet.
+  statement: Der Administrator des Konnektors muss die Anzahl Sekunden CTM_SERVICE_DISCOVERY_TIMEOUT eingeben können, die der Konnektor auf Antworten zu Service-Discovery-Anfragen wartet.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1219,21 +1240,21 @@
 - id: F-KON-183
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss die Portnummer CTM_SERVICE_ANNOUNCEMENT_PORT eingeben können, auf der der Konnektor auf Dienstbeschreibungspakete hört.
+  statement: Der Administrator des Konnektors muss die Portnummer CTM_SERVICE_ANNOUNCEMENT_PORT eingeben können, auf der der Konnektor auf Dienstbeschreibungspakete hört.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-184
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss die Anzahl Minuten CTM_SERVICE_DISCOVERY_CYCLE einstellen können, in denen der Konnektor wiederholt Service-Discovery-Nachrichten absetzt.
+  statement: Der Administrator des Konnektors muss die Anzahl Minuten CTM_SERVICE_DISCOVERY_CYCLE einstellen können, in denen der Konnektor wiederholt Service-Discovery-Nachrichten absetzt.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-185
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Wert 0 von CTM_SERVICE_DISCOVERY_CYCLE deaktiviert das wiederholte Service Discovery, der Standardwert ist 10 Minuten.
+  statement: Der Wert 0 von CTM_SERVICE_DISCOVERY_CYCLE deaktiviert das wiederholte Service Discovery.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1247,14 +1268,14 @@
 - id: F-KON-187
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss CTM_KEEP_ALIVE_INTERVAL des Konnektors im vorgegebenen Wertebereich anpassen können.
+  statement: Der Administrator des Konnektors muss CTM_KEEP_ALIVE_INTERVAL im vorgegebenen Wertebereich anpassen können.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-188
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Wertebereich von CTM_KEEP_ALIVE_INTERVAL ist 1 bis 10 Sekunden, der Standardwert ist 10.
+  statement: Der Wertebereich von CTM_KEEP_ALIVE_INTERVAL ist 1 bis 10 Sekunden.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1275,56 +1296,56 @@
 - id: F-KON-191
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss die Anzahl Sekunden CTM_TLS_HS_TIMEOUT eingeben können, die der Konnektor auf den TLS-Verbindungsaufbau zum Kartenterminal wartet.
+  statement: Der Administrator des Konnektors muss die Anzahl Sekunden CTM_TLS_HS_TIMEOUT eingeben können, die der Konnektor auf den TLS-Verbindungsaufbau zum Kartenterminal wartet.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-192
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Wertebereich von CTM_TLS_HS_TIMEOUT ist 1 bis 60 Sekunden, der Standardwert ist 10.
+  statement: Der Wertebereich von CTM_TLS_HS_TIMEOUT ist 1 bis 60 Sekunden.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-193
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, die Informationsparameter gemäß TAB_KON_528 einzusehen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, die Informationsparameter gemäß TAB_KON_528 einzusehen.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4986, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4986"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-194
   source: gemSpec_Kon
   section: "4.1.4.6.1"
-  statement: Der Administrator muss die Liste CTM_SUPPORTED_KT_VERSIONS der vom Konnektor unterstützten modellunabhängigen EHEALTH-Interface-Versionen einsehen können.
+  statement: Der Administrator des Konnektors muss die Liste CTM_SUPPORTED_KT_VERSIONS der vom Konnektor unterstützten modellunabhängigen EHEALTH-Interface-Versionen einsehen können.
   locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4986, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4986"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-195
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, die Liste der verwalteten und neu entdeckten Kartenterminals CTM_CT_LIST einzusehen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, die Liste der verwalteten und neu entdeckten Kartenterminals CTM_CT_LIST einzusehen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4551, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4551"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-196
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, für CT-Objects mit CT.CONNECTED=Nein und CT.CORRELATION=aktiv einen manuellen Verbindungsaufbau über TUC_KON_050 auszulösen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, für CT-Objects mit CT.CONNECTED=Nein und CT.CORRELATION=aktiv einen manuellen Verbindungsaufbau über TUC_KON_050 auszulösen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4552, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4552"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-197
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, zu jedem CT-Object-Eintrag die Werte gemäß TAB_KON_529 einzusehen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, zu jedem CT-Object-Eintrag die Werte gemäß TAB_KON_529 einzusehen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4553-02, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4553-02"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-198
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Der Administrator muss zu jedem Eintrag in CTM_CT_LIST TUC_KON_055 Befülle CT-Object auslösen können.
+  statement: Der Administrator des Konnektors muss zu jedem Eintrag in CTM_CT_LIST TUC_KON_055 Befülle CT-Object auslösen können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4553-02, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4553-02"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1387,7 +1408,7 @@
 - id: F-KON-207
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, zu jedem CT-Object-Eintrag die Werte gemäß TAB_KON_530 ändern zu können.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, zu jedem CT-Object-Eintrag die Werte gemäß TAB_KON_530 ändern zu können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4554, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4554"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1408,77 +1429,77 @@
 - id: F-KON-210
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Der Administrator muss für physische Kartenterminals die IPv4-Adresse des Kartenterminals eingeben können.
+  statement: Der Administrator des Konnektors muss für physische Kartenterminals die IPv4-Adresse des Kartenterminals eingeben können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4554, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4554"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-211
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Der Administrator muss für physische Kartenterminals den TCP-Port des SICCT-Kommandointerpreters eingeben können.
+  statement: Der Administrator des Konnektors muss für physische Kartenterminals den TCP-Port des SICCT-Kommandointerpreters eingeben können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4554, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4554"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-212
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Der Administrator muss den SICCT-Terminalnamen (Hostname, auch FriendlyName) des Kartenterminals eingeben können.
+  statement: Der Administrator des Konnektors muss den SICCT-Terminalnamen (Hostname, auch FriendlyName) des Kartenterminals eingeben können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4554, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4554"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-213
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Der Administrator muss für physische Kartenterminals den Username des KT-Administrators eingeben können.
+  statement: Der Administrator des Konnektors muss für physische Kartenterminals den Username des Administrators am Kartenterminal eingeben können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4554, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4554"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-214
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Der Administrator muss für physische Kartenterminals das Password des KT-Administrators eingeben können.
+  statement: Der Administrator des Konnektors muss für physische Kartenterminals das Password des Administrators am Kartenterminal eingeben können.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4554, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4554"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-215
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, ein Service Discovery nach SICCT auszulösen, um neue Kartenterminals hinzuzufügen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, ein Service Discovery nach SICCT auszulösen, um neue Kartenterminals hinzuzufügen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_6477, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_6477"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-216
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, für neue Kartenterminals CT-Objects manuell in CTM_CT_LIST aufzunehmen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, für neue Kartenterminals CT-Objects manuell in CTM_CT_LIST aufzunehmen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4555, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4555"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-217
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Beim manuellen Hinzufügen eines Kartenterminals muss der Administrator die IP-Adresse eingeben können, die Eingabe ist verpflichtend.
+  statement: Beim manuellen Hinzufügen eines Kartenterminals am Konnektor muss der Administrator die IP-Adresse eingeben können, die Eingabe ist verpflichtend.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4555, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4555"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-218
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Beim manuellen Hinzufügen eines Kartenterminals muss der Administrator den TCP-Port eingeben können, die Eingabe ist optional.
+  statement: Beim manuellen Hinzufügen eines Kartenterminals am Konnektor muss der Administrator den TCP-Port eingeben können, die Eingabe ist optional.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4555, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4555"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-219
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Beim manuellen Hinzufügen eines Kartenterminals muss der Administrator die MAC-Adresse eingeben können, die Eingabe ist optional.
+  statement: Beim manuellen Hinzufügen eines Kartenterminals am Konnektor muss der Administrator die MAC-Adresse eingeben können, die Eingabe ist optional.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4555, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4555"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-220
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Beim manuellen Hinzufügen eines Kartenterminals muss der Administrator den Hostname eingeben können, die Eingabe ist optional.
+  statement: Beim manuellen Hinzufügen eines Kartenterminals am Konnektor muss der Administrator den Hostname eingeben können, die Eingabe ist optional.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4555, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4555"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1492,28 +1513,28 @@
 - id: F-KON-222
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Als Sicherung gegen unbemerkten Austausch von Kartenterminals oder deren Identitäten wird die gSMC-KT über den Konnektor logisch an das eHealth-Kartenterminal gebunden, der Vorgang heißt Pairing.
-  locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4555, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4555"}
+  statement: Als Sicherung gegen den unbemerkten Austausch von Kartenterminals oder deren Identitäten bindet der Konnektor die gSMC-KT logisch an das eHealth-Kartenterminal.
+  locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-223
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, alle Kartenterminals mit CT.CORRELATION=zugewiesen in einer Liste einzusehen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, alle Kartenterminals mit CT.CORRELATION=zugewiesen in einer Liste einzusehen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4556, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4556"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-224
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, für einen ausgewählten Eintrag mit CT.VALID_VERSION=True TUC_KON_053 auszulösen.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, für einen ausgewählten Eintrag mit CT.VALID_VERSION=True TUC_KON_053 auszulösen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4556, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4556"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-225
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss es einem Administrator ermöglichen, für Kartenterminals mit CT.IS_PHYSICAL=Ja den Wert CT.CORRELATION nach festgelegten Mustern zu ändern.
+  statement: Die Managementschnittstelle des Konnektors muss es einem Administrator ermöglichen, für Kartenterminals mit CT.IS_PHYSICAL=Ja den Wert CT.CORRELATION nach festgelegten Mustern zu ändern.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4557, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4557"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1569,7 +1590,7 @@
 - id: F-KON-233
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Ein Wechsel von gepairt auf aktiv ist nur möglich, wenn CT.VALID_VERSION=True, dann wird TUC_KON_050 mit role User aufgerufen.
+  statement: Ein Wechsel von CT.CORRELATION=gepairt auf aktiv ist nur bei CT.VALID_VERSION=True möglich.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4557, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4557"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1590,21 +1611,21 @@
 - id: F-KON-236
   source: gemSpec_Kon
   section: "4.1.4.6.2"
-  statement: Die Managementschnittstelle muss einem Administrator die Möglichkeit bieten, Kartenterminals aus der Liste CTM_CT_LIST zu entfernen.
+  statement: Die Managementschnittstelle des Konnektors muss einem Administrator die Möglichkeit bieten, Kartenterminals aus der Liste CTM_CT_LIST zu entfernen.
   locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_5698, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5698"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-237
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Beim Import der Kartenterminalkonfiguration muss dem Administrator die Liste der zu importierenden Kartenterminals angezeigt werden.
+  statement: Beim Import der Kartenterminalkonfiguration in den Konnektor muss dem Administrator die Liste der zu importierenden Kartenterminals angezeigt werden.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-238
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Der Administrator muss beim Import die Möglichkeit erhalten, einzelne Kartenterminals aus der Importliste zu löschen.
+  statement: Der Administrator des Konnektors muss beim Import der Kartenterminalkonfiguration die Möglichkeit erhalten, einzelne Kartenterminals aus der Importliste zu löschen.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
@@ -1625,42 +1646,91 @@
 - id: F-KON-241
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Für das Wartungs-Pairing baut der Konnektor unter Nutzung von C.SAK.AUT eine temporäre TLS-Verbindung zum Kartenterminal auf.
+  statement: Für das Wartungs-Pairing nach dem Import einer Kartenterminalkonfiguration baut der Konnektor unter Nutzung von C.SAK.AUT eine temporäre TLS-Verbindung zum Kartenterminal auf.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-242
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Der Konnektor sendet EHEALTH TERMINAL AUTHENTICATE in der Variante ADD an jedes Kartenterminal und holt sich mit P2=03 eine Challenge.
+  statement: Beim Wartungs-Pairing nach dem Import sendet der Konnektor an jedes importierte Kartenterminal EHEALTH TERMINAL AUTHENTICATE in der Variante ADD und holt sich mit P2=03 eine Challenge.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-243
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Das Kartenterminal tauscht oder nimmt das neue Zertifikat erst auf, nachdem der Konnektor die Challenge mit EHEALTH TERMINAL AUTHENTICATE im Modus P2=04 korrekt beantwortet hat.
+  statement: Beim Wartungs-Pairing nach dem Import tauscht ein Kartenterminal das Zertifikat des Konnektors erst aus oder nimmt es erst auf, nachdem der Konnektor die Challenge mit EHEALTH TERMINAL AUTHENTICATE im Modus P2=04 korrekt beantwortet hat.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-244
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Nach erfolgreichem Kommando wird der Eintrag in die interne Liste der gepairten Kartenterminals übernommen und die temporäre Verbindung zum Kartenterminal abgebaut.
+  statement: Nach erfolgreichem EHEALTH TERMINAL AUTHENTICATE mit P2=04 beim Wartungs-Pairing übernimmt der Konnektor das Kartenterminal in die interne Liste der gepairten Kartenterminals.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-245
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Kann ein Kartenterminal nicht erreicht werden, muss die Befehlskette nachgeholt werden, sobald es vom Konnektor wieder als verfügbar erkannt wird.
+  statement: Ist ein importiertes Kartenterminal beim Wartungs-Pairing nicht erreichbar, muss der Konnektor die Befehlskette des Wartungs-Pairings nachholen, sobald er das Kartenterminal wieder als verfügbar erkennt.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}
 - id: F-KON-246
   source: gemSpec_Kon
   section: "4.1.4.6.3"
-  statement: Zur abschließenden Kontrolle baut der Konnektor zu jedem neu konfigurierten und aktiv gesetzten Kartenterminal über TUC_KON_050 eine Verbindung auf.
+  statement: Nach dem Import der Kartenterminalkonfiguration baut der Konnektor zur abschließenden Kontrolle zu jedem neu konfigurierten und aktiv gesetzten Kartenterminal über TUC_KON_050 eine Verbindung auf.
   locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-247
+  source: gemSpec_Kon
+  section: "4.1.4.6.2"
+  statement: Beim Wechsel von CT.CORRELATION=gepairt auf aktiv ruft der Konnektor TUC_KON_050 mit role User auf.
+  locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2", requirement: TIP1-A_4557, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4557"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-248
+  source: gemSpec_Kon
+  section: "4.1.4.6.1"
+  statement: Der Standardwert von CTM_SERVICE_DISCOVERY_CYCLE ist 10 Minuten.
+  locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-249
+  source: gemSpec_Kon
+  section: "4.1.4.6.1"
+  statement: Der Standardwert von CTM_KEEP_ALIVE_INTERVAL ist 10 Sekunden.
+  locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-250
+  source: gemSpec_Kon
+  section: "4.1.4.6.1"
+  statement: Der Standardwert von CTM_TLS_HS_TIMEOUT ist 10 Sekunden.
+  locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-251
+  source: gemSpec_Kon
+  section: "4.1.4.6.2"
+  statement: Die logische Bindung der gSMC-KT an das eHealth-Kartenterminal über den Konnektor heißt Pairing.
+  locator: {section: "4.1.4.6.2", anchor: "4.1.4.6.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-252
+  source: gemSpec_Kon
+  section: "4.1.4.6.3"
+  statement: Nach erfolgreichem EHEALTH TERMINAL AUTHENTICATE mit P2=04 beim Wartungs-Pairing baut der Konnektor die temporäre Verbindung zum Kartenterminal ab.
+  locator: {section: "4.1.4.6.3", anchor: "4.1.4.6.3", requirement: TIP1-A_5011, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_5011"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KON-253
+  source: gemSpec_Kon
+  section: "4.1.4.6.1"
+  statement: Der Standardwert von CTM_KEEP_ALIVE_TRY_COUNT ist 3 Versuche.
+  locator: {section: "4.1.4.6.1", anchor: "4.1.4.6.1", requirement: TIP1-A_4550, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/#TIP1-A_4550"}
   revision: 1
   lastChange: {type: neu, date: 2026-12-02}

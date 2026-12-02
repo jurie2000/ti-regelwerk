@@ -1,9 +1,9 @@
 id: ehealth-kartenterminal-lokal-vor-lan
-kind: constraint
-summary: Ein eHealth-Kartenterminal lehnt LAN-Verbindungsversuche eines Konnektors ab, während eine lokale Verbindung besteht.
+kind: exclusion
+summary: Ein eHealth-Kartenterminal hat keine LAN-Verbindung zu einem Konnektor, solange eine lokale Verbindung besteht.
 subjects: [ehealth-kartenterminal, konnektor]
-basedOn: [F-KT-088]
-status: bestätigt
+basedOn: [F-KT-088, F-KT-089]
+status: plausibel
 validFrom: 2026-07-22
 revision: 1
 lastChange: {type: neu, date: 2026-12-02}

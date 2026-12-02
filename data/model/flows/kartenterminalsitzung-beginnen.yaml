@@ -1,0 +1,39 @@
+id: kartenterminalsitzung-beginnen
+name: Kartenterminalsitzung beginnen
+summary: Der Konnektor beginnt eine Kartenterminalsitzung mit einem eHealth-Kartenterminal über TLS und SICCT.
+steps:
+  - n: 1
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: TLS-Verbindungsaufbau mit ID.SAK.AUT
+    basedOn: [F-KON-066]
+  - n: 2
+    from: ehealth-kartenterminal
+    to: konnektor
+    via: konnektor-ehealth-kartenterminal
+    message: Server-Zertifikat C.SMKT.AUT im TLS-Handshake
+    basedOn: [F-KON-071]
+  - n: 3
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: SICCT INIT CT SESSION
+    basedOn: [F-KON-054]
+  - n: 4
+    from: konnektor
+    to: ehealth-kartenterminal
+    via: konnektor-ehealth-kartenterminal
+    message: EHEALTH TERMINAL AUTHENTICATE VALIDATE mit Challenge
+    basedOn: [F-KON-077]
+  - n: 5
+    from: ehealth-kartenterminal
+    to: konnektor
+    via: konnektor-ehealth-kartenterminal
+    message: Hashwert über Challenge und Shared Secret
+    basedOn: [F-KON-078]
+basedOn: [F-KON-053, F-KON-054, F-KON-066, F-KON-071, F-KON-077, F-KON-078]
+status: plausibel
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}
