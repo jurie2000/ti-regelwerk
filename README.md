@@ -108,6 +108,36 @@ kopiert ihn nur nach `.claude/skills/` des Projekts. Die Ordner
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
+## Pflege-Lauf: Werkzeuge vor den Agents
+
+Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree. Zwei
+Werkzeuge nehmen ihm Handarbeit ab. Beide laufen mit dem absoluten
+Worktree-Pfad `<wt>`:
+
+```
+./gradlew -p <wt> -q :tooling:sync:run --args="preflight --root <wt>"
+./gradlew -p <wt> -q :tooling:sync:run --args="agent-input --run <id> --agent <name> --root <wt>"
+```
+
+**`preflight`** läuft vor dem ersten Agenten und noch einmal vor `propose`. Er
+prüft: `<wt>` ist die Wurzel eines Worktrees (nicht der Haupt-Checkout), steht
+nach `git fetch` auf `origin/main`, hat keine Änderungen und alle Ordner,
+`runs/`, `review/` und `.herdr/` sind ignoriert, `.claude/` und `playbooks/`
+im Haupt-Checkout gleichen dem Worktree (von dort kommen Agents und Hook), und
+der Hook antwortet mit den erwarteten Profilen. Bei Abweichungen endet er mit
+Exit 1 und nennt jede samt Abhilfe. Er ändert nichts außer dem Fetch.
+
+**`agent-input`** gibt den Auftragstext für `extractor`, `gegenpruefer`,
+`bearbeiter`, `pruefer`, `nachpruefer` oder `abnahme` aus (Lauf-ID und
+Worktree-Pfad) und schreibt die Eingabedatei:
+
+| Agent | Voraussetzung | Eingabedatei unter `runs/<id>/` | Zusätzlich im Auftrag |
+|---|---|---|---|
+| `extractor` | `triage.yaml`, `sections` | `extract-input.yaml`: Abschnitte, deren Titel oder Anforderungstitel ein Stichwort enthält | Pfade der Quellen und Abschnitte (Vorauswahl) |
+| `gegenpruefer` | `locate` | `verify-input.yaml`: Kandidaten mit Fundstelle, ohne `note` und `confidence` | Pfad der Datei |
+| `bearbeiter` | `triage.yaml` | keine | Modus |
+| übrige | Lauf vorhanden | keine | nichts weiter |
+
 ## Lizenzen
 
 Code: MIT (`LICENSE`). Daten in `data/`: CC BY 4.0 (`data/LICENSE`). Wer die

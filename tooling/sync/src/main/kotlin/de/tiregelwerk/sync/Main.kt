@@ -16,7 +16,9 @@ private const val USAGE =
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
-  assign-ids --run <id> [--root <pfad>]"""
+  assign-ids --run <id> [--root <pfad>]
+  preflight [--root <worktree>]
+  agent-input --run <id> --agent <name> [--root <worktree>]"""
 
 internal class Command(
     val required: List<String>,
@@ -92,6 +94,14 @@ internal val COMMANDS =
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
+            },
+        "preflight" to
+            Command(emptyList(), listOf("root")) { o, out ->
+                out.println("preflight ok: ${Preflight.run(root(o))}")
+            },
+        "agent-input" to
+            Command(listOf("run", "agent"), listOf("root")) { o, out ->
+                out.println(AgentInput.run(root(o), o.getValue("run"), o.getValue("agent")))
             },
     )
 

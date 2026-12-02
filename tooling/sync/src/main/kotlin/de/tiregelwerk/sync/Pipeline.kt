@@ -153,6 +153,7 @@ class Pipeline(
 
     private fun verify(): Outcome {
         val located = Locate.run(root, runId)
+        AgentInput.run(root, runId, "gegenpruefer")
         val tree = fixtureTree("verified.yaml")
         val items = if (tree.isArray) tree.toList() else tree["verified"]?.toList().orEmpty()
         val blocked =
