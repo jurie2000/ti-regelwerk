@@ -16,7 +16,7 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
    zur Abnahme `--stop-after abnahme`.
 2. Lauf-ID: `RUN=$(date -u +%Y%m%d-%H%M%S)`.
 3. Arbeitsverzeichnis: ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
-   `git fetch && git worktree add --detach ../ti-regelwerk-sync-$RUN origin/main`. Alle Befehle laufen dort.
+   `git fetch && git worktree add --detach ../ti-regelwerk-sync-$RUN origin/main`. Alle Befehle laufen dort. Den absoluten Worktree-Pfad nennst du `bearbeiter` (er prüft mit `./gradlew check --offline -p <Pfad>`).
 4. Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'` (siehe unten).
 
 ## Jeder Schritt
