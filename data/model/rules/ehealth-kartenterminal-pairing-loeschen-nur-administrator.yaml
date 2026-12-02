@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-pairing-loeschen-nur-administrator
+kind: constraint
+summary: Ein eHealth-Kartenterminal erlaubt das Löschen von Pairing-Informationen nur über die Rolle Administrator.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-072, F-KT-032]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

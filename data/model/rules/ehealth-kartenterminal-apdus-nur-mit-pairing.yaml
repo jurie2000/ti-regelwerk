@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-apdus-nur-mit-pairing
+kind: constraint
+summary: Ein eHealth-Kartenterminal lehnt ISO-7816-APDUs außerhalb des Zustands State_ClientWithPairing ab.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-121]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

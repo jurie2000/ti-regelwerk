@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-eine-verbindung-sicct-port
+kind: constraint
+summary: Ein eHealth-Kartenterminal unterhält über den SICCT-Port höchstens eine Verbindung.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-084]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

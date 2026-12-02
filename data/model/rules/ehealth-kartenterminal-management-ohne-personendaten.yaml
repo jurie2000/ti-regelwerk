@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-management-ohne-personendaten
+kind: constraint
+summary: Ein eHealth-Kartenterminal überträgt medizinische und personenbezogene Daten nicht über Managementschnittstellen.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-039]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

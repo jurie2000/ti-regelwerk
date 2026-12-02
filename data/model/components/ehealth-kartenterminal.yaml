@@ -1,0 +1,10 @@
+id: ehealth-kartenterminal
+name: eHealth-Kartenterminal
+kind: device
+summary: Setzt die SICCT-Spezifikation mit den Einschränkungen und Erweiterungen aus gemSpec_KT um.
+aliases: [eHealth-KT, KT]
+basedOn: [F-KT-001]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

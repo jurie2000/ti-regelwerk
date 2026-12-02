@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-reset-nach-tls-ende
+kind: constraint
+summary: Ein eHealth-Kartenterminal setzt beim Beenden der SICCT-spezifischen TLS-Verbindung alle gesteckten Karten zurück.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-123]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

@@ -1,0 +1,868 @@
+- id: F-KT-001
+  source: gemSpec_KT
+  section: "2"
+  statement: Ein eHealth-Kartenterminal muss die SICCT-Spezifikation umsetzen, soweit die KT-Spezifikation sie nicht einschränkt oder erweitert.
+  locator: {section: "2", anchor: "2", requirement: TIP1-A_2948, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2948"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-002
+  source: gemSpec_KT
+  section: "2.3.10"
+  statement: Ein eHealth-Kartenterminal muss IPv4 unterstützen.
+  locator: {section: "2.3.10", anchor: "2.3.10", requirement: TIP1-A_3189, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3189"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-003
+  source: gemSpec_KT
+  section: "2.3.10"
+  statement: Ein eHealth-Kartenterminal soll in der Lage sein, IPv4 und IPv6 allein per Firmware-Update zu unterstützen.
+  locator: {section: "2.3.10", anchor: "2.3.10", requirement: TIP1-A_3190, keyword: SOLL, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3190"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-004
+  source: gemSpec_KT
+  section: "2.3.10"
+  statement: Nur bei eHealth-Kartenterminals, die auf bereits zugelassenen eHealth-BCS-Geräten basieren, kann akzeptiert werden, dass sie TIP1-A_3190 (IPv4 und IPv6 allein per Firmware-Update unterstützbar) nicht erfüllen.
+  locator: {section: "2.3.10", anchor: "2.3.10", requirement: TIP1-A_3190, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3190"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-005
+  source: gemSpec_KT
+  section: "2.3.10"
+  statement: Ein eHealth-Kartenterminal kann abweichend von SICCT auf die Unterstützung des Auto-IP-Protokolls nach RFC 3927 verzichten.
+  locator: {section: "2.3.10", anchor: "2.3.10", requirement: TIP1-A_5656, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_5656"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-006
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal muss über eine direkte Managementschnittstelle verfügen.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2966, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2966"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-007
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Die direkte Managementschnittstelle eines eHealth-Kartenterminals nutzt zur Interaktion das Display und die Eingabeeinheit des Kartenterminals.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2966, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2966"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-008
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal muss über die direkte Managementschnittstelle mindestens die Möglichkeit bieten, administrative SICCT-Kommandos zu erlauben und zu verbieten.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2967, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2967"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-009
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal muss über die direkte Managementschnittstelle mindestens die Möglichkeit bieten, weitere vorhandene Managementschnittstellen zu aktivieren und zu deaktivieren.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2967, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2967"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-010
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal muss die Aktivierung und Deaktivierung weiterer Managementschnittstellen ausschließlich über die direkte Managementschnittstelle ermöglichen.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2968, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2968"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-011
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal muss Administration ausschließlich über die direkte oder über aktivierte weitere Managementschnittstellen erlauben.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2969, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2969"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-012
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal kann neben der direkten Managementschnittstelle über weitere Managementschnittstellen verfügen.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2970, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2970"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-013
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Ein eHealth-Kartenterminal kann Schnittstellen anbieten, mit denen es sich über das LAN-Netzwerk administrieren lässt.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2971, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2971"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-014
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: LAN-Schnittstellen eines eHealth-Kartenterminals zur Administrierung sind mittels TLS gesichert.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_2971, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2971"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-015
+  source: gemSpec_KT
+  section: "2.3.12"
+  statement: Der Hersteller eines eHealth-Kartenterminals muss Anwender und Administrator in geeigneter Form über alle für die Konfiguration notwendigen Parameter mit ihren Eigenschaften informieren.
+  locator: {section: "2.3.12", anchor: "2.3.12", requirement: TIP1-A_3263, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3263"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-016
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Ein eHealth-Kartenterminal muss den SICCT-Terminalnamen über eine lokale Terminalfunktion auf dem Display anzeigen.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: TIP1-A_3144, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3144"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-017
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Ein eHealth-Kartenterminal muss die Funktion zur Anzeige des SICCT-Terminalnamens immer bereitstellen, solange keine SICCT-Session aktiv ist.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: TIP1-A_3145, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3145"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-018
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Ein eHealth-Kartenterminal muss die lokale Terminalfunktion zur Anzeige des SICCT-Terminalnamens ohne Authentifikation anbieten.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: TIP1-A_3146, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3146"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-019
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Ein eHealth-Kartenterminal muss für die Displayanzeige des SICCT-Terminalnamens denselben Wert verwenden wie im Dienstbeschreibungspaket.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: A_20955, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_20955"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-020
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Wer einen SICCT-Terminalnamen erzeugt oder ändert, zum Beispiel der Hersteller des eHealth-Kartenterminals, der Anwender oder der Administrator, muss dafür sorgen, dass der Name die Codierungskriterien aus A_20956 erfüllt.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: A_20956, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_20956"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-021
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Ein SICCT-Terminalname besteht aus einem bis 32 Zeichen.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: A_20956, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_20956"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-022
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Jedes Zeichen eines SICCT-Terminalnamens ist das Minuszeichen, ein Groß- oder Kleinbuchstabe des lateinischen Alphabets (A-Z, a-z) oder eine Ziffer 0-9.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: A_20956, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_20956"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-023
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Das Minuszeichen ist als letztes Zeichen eines SICCT-Terminalnamens nicht zulässig.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: A_20956, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_20956"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-024
+  source: gemSpec_KT
+  section: "2.3.12.1"
+  statement: Für das Dienstbeschreibungspaket werden die Zeichen des SICCT-Terminalnamens gemäß ASCII-Tabelle konvertiert.
+  locator: {section: "2.3.12.1", anchor: "2.3.12.1", requirement: A_20956, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_20956"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-025
+  source: gemSpec_KT
+  section: "2.4.4"
+  statement: Ein eHealth-Kartenterminal muss für die Sicherung der Netzwerkkommunikation die in gemSpec_Krypt genannten TLS-Versionen implementieren.
+  locator: {section: "2.4.4", anchor: "2.4.4", requirement: TIP1-A_3415, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3415"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-026
+  source: gemSpec_KT
+  section: "2.4.4"
+  statement: Ein eHealth-Kartenterminal muss für den TLS-Handshake eine der in gemSpec_Krypt (A_17089) genannten Cipher Suiten verwenden.
+  locator: {section: "2.4.4", anchor: "2.4.4", requirement: A_22450, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22450"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-027
+  source: gemSpec_KT
+  section: "2.4.4"
+  statement: Der geheime Schlüssel PrK.SMKT.AUT zum Zertifikat C.SMKT.AUT ist in einem manipulationsgeschützten Speicher (SM-KT) verwahrt.
+  locator: {section: "2.4.4", anchor: "2.4.4", requirement: A_22450, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22450"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-028
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass Abfragen und Ändern der sicherheitskritischen Konfiguration an Managementschnittstellen erst nach erfolgreicher Authentisierung möglich ist.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_2980, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2980"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-029
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss im Rahmen der Administration mindestens die Rolle Administrator umsetzen.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_2981, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2981"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-030
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator Einstellungen zu Benutzerverwaltung und Netzwerkkonfiguration ändern kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-031
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator Terminal- und Slot-Namen ändern kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-032
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator Pairing-Information löschen kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-033
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator eine vorhandene PUK ändern kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-034
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator Firmware-Updates einspielen kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-035
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator vorhandene Mehrwertmodule aktivieren und deaktivieren kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-036
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass ausschließlich die Rolle Administrator Komponentenzertifikate für Konnektoren verwalten kann.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_3412, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3412"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-037
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ist für die Administration eines eHealth-Kartenterminals die Rolle Benutzer umgesetzt, muss das Kartenterminal sicherstellen, dass der Benutzer nur die aktuellen Einstellungen ansehen und sein eigenes Kennwort ändern darf.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_2982, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2982"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-038
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ist für die Administration eines eHealth-Kartenterminals die Rolle Benutzer umgesetzt, darf der Benutzer außer seinem eigenen Kennwort keine Einstellungen ändern.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_2982, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2982"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-039
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal darf medizinische und personenbezogene Daten nicht über Managementschnittstellen übertragen.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_2983, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2983"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-040
+  source: gemSpec_KT
+  section: "2.4.5"
+  statement: Ein eHealth-Kartenterminal darf medizinische und personenbezogene Daten nicht über Managementschnittstellen anzeigen.
+  locator: {section: "2.4.5", anchor: "2.4.5", requirement: TIP1-A_2984, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_2984"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-041
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Ein eHealth-Kartenterminal muss zur Umsetzung der KT-Identität die SM-KT-Identität ID.SMKT.AUT aus Schlüsselpaar und X.509-Zertifikat C.SMKT.AUT nutzen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3227, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3227"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-042
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Die SM-KT-Identität ID.SMKT.AUT wird auf einer Smartcard bereitgestellt, die die Sicherheitsanforderungen an das SM-KT erfüllt.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3227, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3227"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-043
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Das SM-KT muss den privaten Schlüssel PrK.SMKT.AUT gegen Auslesen und Vervielfachen sichern.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3227, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3227"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-044
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller eines eHealth-Kartenterminals muss für Gerätekarten gSMC-KT zu seinen Kartenterminals die Rolle des Kartenherausgebers einnehmen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6717, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6717"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-045
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller kann Personalisierung und vertrauenswürdige Auslieferung der gSMC-KT durch einen von ihm beauftragten Dienstleister in seinem Namen vornehmen lassen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6717, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6717"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-046
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller eines eHealth-Kartenterminals muss sich von der korrekten Personalisierung der herausgegebenen gSMC-KT überzeugen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_7016, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_7016"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-047
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller muss im Handbuch des eHealth-Kartenterminals die Bezugsquelle für eine Gerätekarte gSMC-KT aufführen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6718, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6718"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-048
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller muss dem Administrator ermöglichen, Authentizität und Integrität der gSMC-KT vor dem Pairing mit dem Kartenterminal zu prüfen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6719, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6719"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-049
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller muss im Handbuch des eHealth-Kartenterminals die Prüfmöglichkeiten für Authentizität und Integrität der gSMC-KT beschreiben.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6719, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6719"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-050
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller muss im Handbuch den Administrator auf die Prüfung von Integrität und Authentizität der gSMC-KT vor dem Pairing hinweisen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6719, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6719"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-051
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller muss ausschließlich von der gematik zugelassene Gerätekarten gSMC-KT herausgeben.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_6720, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_6720"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-052
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Der Hersteller muss ausschließlich Gerätekarten gSMC-KT mit personalisierten RSA- und ECC-Zertifikaten herausgeben und ausliefern.
+  locator: {section: "2.5", anchor: "2.5", requirement: A_18934, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_18934"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-053
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Nutzt ein Kartenterminal das DF.KT einer vom Konnektor adressierbaren gSMC-KT als SM-KT, muss es ausschließlich über den Basiskanal 0 auf das DF.KT zugreifen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3180, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3180"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-054
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Nutzt ein Kartenterminal die gSMC-KT als SM-KT, muss es die im Rahmen der KT-Identität selbst gesendeten Karten-Kommandos priorisieren.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3181, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3181"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-055
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Nutzt ein Kartenterminal die gSMC-KT als SM-KT, muss es die Bearbeitung von Client-SICCT-Kommandos unterbrechen und erst nach der internen Kommandosequenz fortsetzen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3181, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3181"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-056
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Sichert ein Hersteller den Steckplatz des SM-KT mit einem Slotsiegel, muss er den Anhang der TR-03120 für die Anforderungen an das Siegel berücksichtigen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3192, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3192"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-057
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Sichert der Hersteller eines eHealth-Kartenterminals den Steckplatz des SM-KT mit Slotsiegeln, muss er dem Nutzer mit der Auslieferung des Geräts mindestens vier Slotsiegel zur Verfügung stellen.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3192, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3192"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-058
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Dem Kartenterminal wird beim Pairing eine 16 Byte große, vom Konnektor erzeugte Kennung (Shared Secret) übergeben.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3192, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3192"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-059
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Ein eHealth-Kartenterminal muss das Shared Secret vor Auslesen geschützt speichern.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3229, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3229"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-060
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Ein eHealth-Kartenterminal darf das Shared Secret nicht auf dem SM-KT speichern.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3043, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3043"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-061
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Eine Verschlüsselung des Shared Secrets im Kartenterminal ist nicht erforderlich.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3043, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3043"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-062
+  source: gemSpec_KT
+  section: "2.5"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass die Entnahme des SM-KT bei bestehender, mit diesem SM-KT aufgebauter TLS-Verbindung keine zusätzliche Bedrohung gegenüber einer Entnahme ohne solche Verbindung schafft.
+  locator: {section: "2.5", anchor: "2.5", requirement: TIP1-A_3112, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3112"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-063
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss die Pairing-Information in Pairing-Blöcken verwalten.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3045, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3045"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-064
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein Pairing-Block besteht aus einem Shared Secret und einer Menge öffentlicher Schlüssel.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3046-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3046-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-065
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss für die Anzahl öffentlicher Schlüssel je Pairing-Block alle Werte von 1 bis 3 unterstützen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3046-01, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3046-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-066
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Alle öffentlichen Schlüssel eines Pairing-Blocks korrespondieren zu dem im selben Pairing-Block gespeicherten Shared Secret.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3046-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3046-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-067
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass auf Shared Secrets nur im Rahmen ihrer Bestimmung zugegriffen werden kann.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3047, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3047"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-068
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Es darf nicht möglich sein, Shared Secrets eines eHealth-Kartenterminals über externe Schnittstellen zu lesen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3047, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3047"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-069
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal darf Shared Secrets nicht im Klartext anzeigen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3048, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3048"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-070
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss zum Zweck der Administration über eine Möglichkeit verfügen, ganze Pairing-Blöcke zu löschen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3049, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3049"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-071
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss zum Zweck der Administration über eine Möglichkeit verfügen, gezielt einzelne öffentliche Schlüssel aus einem Pairing-Block zu löschen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3050, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3050"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-072
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass das Löschen von Pairing-Informationen nur über die Rolle Administrator möglich ist.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3051, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3051"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-073
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal muss mindestens einen Pairing-Block speichern können.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3006, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3006"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-074
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal soll mindestens zwei Pairing-Blöcke speichern können.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3007, keyword: SOLL, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3007"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-075
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Ein eHealth-Kartenterminal darf nicht gleichzeitig Verbindungen zu mehr als einem Konnektor unterhalten.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3067, keyword: DARF NICHT, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3067"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-076
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Das Pairing zwischen Konnektor und eHealth-Kartenterminal muss sicher erfolgen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3943, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3943"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-077
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Der Hersteller muss den Administrator in geeigneter Form darüber informieren, dass das Kartenterminal während des initialen Pairings in seiner organisatorischen Hoheit stehen muss.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3243, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3243"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-078
+  source: gemSpec_KT
+  section: "2.5.2"
+  statement: Der Hersteller eines eHealth-Kartenterminals muss den Administrator darüber informieren, dass während des initialen Pairings keine unautorisierten Dritten Zugang zum Kartenterminal oder zum Konnektor erlangen dürfen.
+  locator: {section: "2.5.2", anchor: "2.5.2", requirement: TIP1-A_3243, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3243"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-079
+  source: gemSpec_KT
+  section: "2.5.2.3"
+  statement: Der Hersteller muss Anwender und Administrator in geeigneter Form darüber informieren, dass bei einer Außerbetriebnahme alle Pairing-Informationen am Kartenterminal gelöscht werden müssen.
+  locator: {section: "2.5.2.3", anchor: "2.5.2.3", requirement: TIP1-A_3244, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3244"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-080
+  source: gemSpec_KT
+  section: "3.5"
+  statement: Ein eHealth-Kartenterminal muss den Kontext der verwalteten Chipkarten lokal zur jeweiligen Verbindung eines Hosts halten, ausgenommen der DF.KT-Zugriff auf eine gSMC-KT.
+  locator: {section: "3.5", anchor: "3.5", requirement: TIP1-A_3064, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3064"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-081
+  source: gemSpec_KT
+  section: "3.5"
+  statement: Ein eHealth-Kartenterminal muss bei einem Verbindungsabbruch für alle Karten, die den betroffenen Kontext verwenden, einen Reset durchführen.
+  locator: {section: "3.5", anchor: "3.5", requirement: TIP1-A_3065, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3065"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-082
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal kann abweichend von SICCT auch mehrere Verbindungen zu ansteuernden Hosts unterhalten.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3066, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3066"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-083
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Hosts, zu denen ein eHealth-Kartenterminal mehrere Verbindungen unterhalten kann, können ein Konnektor und Konfigurationsprogramme der Terminal-Hersteller sein.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3066, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3066"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-084
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal darf nicht mehrere Verbindungen über den SICCT-Port unterhalten.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3068, keyword: DARF NICHT, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3068"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-085
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal muss jede Verbindung, die es unterhält, als eigenen Kontext verwalten.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3069, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3069"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-086
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass Ressourcen mit Ausnahme des DF.KT beim DF.KT-Zugriff nicht gleichzeitig durch unterschiedliche Kontexte genutzt werden.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3070, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3070"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-087
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal muss sicherstellen, dass das Nutzungsrecht für Ressourcen außer dem DF.KT beim DF.KT-Zugriff nur in einem sicheren Zustand der Ressource, etwa direkt nach dem Reset einer Chipkarte, zwischen Verbindungs-Kontexten übergeht.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3071, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3071"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-088
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal muss bei bestehender Verbindung über eine optionale lokale Schnittstelle jeden Verbindungsversuch eines Konnektors über LAN ablehnen.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3072, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3072"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-089
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal muss bei bestehender Verbindung über eine optionale lokale Schnittstelle eine bestehende LAN-Verbindung zu einem Konnektor abbrechen.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3073, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3073"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-090
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Ein eHealth-Kartenterminal muss die gesteckten Karten zurücksetzen, wenn eine Verbindung über eine optionale lokale Schnittstelle aufgebaut wird.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3074, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3074"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-091
+  source: gemSpec_KT
+  section: "3.6"
+  statement: Lokale Schnittstellen eines eHealth-Kartenterminals im Sinne von TIP1-A_3072 bis TIP1-A_3074 sind nicht-netzwerkbasierte Schnittstellen zu ansteuernden Hosts, etwa USB, Bluetooth und Infrarot.
+  locator: {section: "3.6", anchor: "3.6", requirement: TIP1-A_3074, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3074"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-092
+  source: gemSpec_KT
+  section: "3.7.8"
+  statement: Ein eHealth-Kartenterminal muss zusätzlich zu den SICCT-Verfahren auch UNICast-basierte Dienstanfragepakete empfangen und verarbeiten können.
+  locator: {section: "3.7.8", anchor: "3.7.8", requirement: TIP1-A_3151, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3151"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-093
+  source: gemSpec_KT
+  section: "3.7.8"
+  statement: Ein eHealth-Kartenterminal muss UNICast-basierte Dienstanfragepakete mit einem Dienstbeschreibungspaket beantworten.
+  locator: {section: "3.7.8", anchor: "3.7.8", requirement: TIP1-A_3151, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3151"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-094
+  source: gemSpec_KT
+  section: "3.7.8"
+  statement: Ein eHealth-Kartenterminal muss ergänzend zu SICCT die Werte aus DO_KT_0006 für das Datenfeld Sicherheitsprotokoll im Dienstbeschreibungspaket implementieren.
+  locator: {section: "3.7.8", anchor: "3.7.8", requirement: TIP1-A_3265, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3265"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-095
+  source: gemSpec_KT
+  section: "3.7.8"
+  statement: Im Datenfeld Sicherheitsprotokoll (Tag 8A) des Dienstbeschreibungspakets steht der Wert 10 hex für TLS 1.0.
+  locator: {section: "3.7.8", anchor: "3.7.8", requirement: TIP1-A_3265, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3265"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-096
+  source: gemSpec_KT
+  section: "3.7.8"
+  statement: Im Datenfeld Sicherheitsprotokoll (Tag 8A) des Dienstbeschreibungspakets steht der Wert 20 hex für TLS 1.1.
+  locator: {section: "3.7.8", anchor: "3.7.8", requirement: TIP1-A_3265, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3265"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-097
+  source: gemSpec_KT
+  section: "3.7.8"
+  statement: Im Datenfeld Sicherheitsprotokoll (Tag 8A) des Dienstbeschreibungspakets steht der Wert 30 hex für TLS 1.2.
+  locator: {section: "3.7.8", anchor: "3.7.8", requirement: TIP1-A_3265, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3265"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-098
+  source: gemSpec_KT
+  section: "3.10.3"
+  statement: Ein eHealth-Kartenterminal muss einen nach gemSpec_Krypt ausgeführten TLS-Handshake erfolgreich durchlaufen, wenn die Client-Certificate-Nachricht leer ist oder ein aus KT-Sicht perfektes End-Entity-Zertifikat enthält und der Client sich erfolgreich authentisiert.
+  locator: {section: "3.10.3", anchor: "3.10.3", requirement: A_22890, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22890"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-099
+  source: gemSpec_KT
+  section: "3.10.3"
+  statement: Bei leerer Zertifikatsliste befindet sich das eHealth-Kartenterminal nach dem TLS-Handshake im Zustand State_InvalidClient.
+  locator: {section: "3.10.3", anchor: "3.10.3", requirement: A_22890, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22890"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-100
+  source: gemSpec_KT
+  section: "3.10.3"
+  statement: Das eHealth-Kartenterminal präsentiert im TLS-Handshake sein SMKT-Zertifikat C.SMKT.AUT.
+  locator: {section: "3.10.3", anchor: "3.10.3", requirement: A_22890, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22890"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-101
+  source: gemSpec_KT
+  section: "3.10.3"
+  statement: Scheitert die Zertifikatsprüfung für das SMKT-Zertifikat im Konnektor, bricht der Konnektor die Verbindung ab.
+  locator: {section: "3.10.3", anchor: "3.10.3", requirement: A_22890, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22890"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-102
+  source: gemSpec_KT
+  section: "3.10.3"
+  statement: Liegen im Konnektor keine Pairing-Informationen zum SMKT-Zertifikat vor, führt der Konnektor nur die in CMD_KT_005 gelisteten Kommandos aus.
+  locator: {section: "3.10.3", anchor: "3.10.3", requirement: A_22890, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22890"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-103
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Ein eHealth-Kartenterminal muss sich für den SICCT-spezifischen TLS-Kanal gemäß dem Zustandsautomaten mit den Zuständen State_NoSicctTls, State_InvalidClient, State_ClientWithoutPairing und State_ClientWithPairing verhalten.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-104
+  source: gemSpec_KT
+  section: "3.11"
+  statement: State_NoSicctTls ist der Ausgangszustand vor dem Aufbau und der Endzustand nach dem Abbau eines SICCT-spezifischen TLS-Kanals.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-105
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Das Kartenterminal geht aus State_NoSicctTls nach State_InvalidClient, wenn ein TLS-Client den Handshake besteht, die Client-Authentisierung als Konnektor aber erfolglos war.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-106
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Durch Abbau des SICCT-spezifischen TLS-Kanals geht das Kartenterminal aus jedem der Zustände State_InvalidClient, State_ClientWithoutPairing und State_ClientWithPairing nach State_NoSicctTls über.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-107
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Das Kartenterminal geht aus State_NoSicctTls nach State_ClientWithoutPairing, wenn sich ein TLS-Client als Konnektor authentisiert, sein öffentlicher Schlüssel aber in keinem Pairing-Block steht.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-108
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Das Kartenterminal geht von State_ClientWithoutPairing nach State_ClientWithPairing, wenn der öffentliche Schlüssel des Client-Zertifikats in einen Pairing-Block eingetragen wird.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-109
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Das Kartenterminal geht aus State_NoSicctTls direkt nach State_ClientWithPairing, wenn sich ein TLS-Client als Konnektor authentisiert und sein öffentlicher Schlüssel in einem Pairing-Block steht.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-110
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Der Status-Code SW1SW2 6982 (SecurityStatusNotSatisfied) wird weder in SICCT noch in gemSpec_KT als Antwort auf ein SICCT- oder EHEALTH-Kommando verwendet.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22456, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22456"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-111
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_NoSicctTls darf das eHealth-Kartenterminal weder SICCT- noch EHEALTH-Kommandos ausführen.
+  locator: {section: "3.11", anchor: "3.11", requirement: A_22461, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#A_22461"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-112
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_InvalidClient muss das Kartenterminal die in CMD_KT_0004 gelisteten Kommandos regulär ausführen, falls sie über den SICCT-spezifischen TLS-Kanal empfangen wurden.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3136-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3136-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-113
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_InvalidClient muss das Kartenterminal alle übrigen SICCT-Kommandos mit Status-Code 6900 (CommandNotAllowed) ablehnen.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3136-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3136-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-114
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_InvalidClient muss das Kartenterminal alle EHEALTH-Kommandos mit Status-Code 6901 ablehnen.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3136-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3136-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-115
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Die in CMD_KT_0004 ausführbaren Kommandos sind SICCT CT INIT CT SESSION, SICCT CT CLOSE CT SESSION, SICCT GET STATUS, SICCT SET STATUS, SICCT CT DOWNLOAD INIT, SICCT CT DOWNLOAD DATA und SICCT CT DOWNLOAD FINISH.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3136-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3136-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-116
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_ClientWithoutPairing muss das Kartenterminal die in CMD_KT_0004 und CMD_KT_0005 gelisteten Kommandos regulär ausführen, falls sie über den SICCT-spezifischen TLS-Kanal empfangen wurden.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3096-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3096-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-117
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_ClientWithoutPairing muss das Kartenterminal alle übrigen SICCT- und EHEALTH-Kommandos mit Status-Code 6900 (CommandNotAllowed) ablehnen.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3096-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3096-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-118
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Zusätzlich zu den Kommandos aus CMD_KT_0004 ist in CMD_KT_0005 das Kommando EHEALTH TERMINAL AUTHENTICATE als ausführbar im Zustand State_ClientWithoutPairing aufgeführt.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3096-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3096-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-119
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Im Zustand State_ClientWithPairing muss das Kartenterminal alle SICCT- und EHEALTH-Kommandos regulär ausführen, falls sie über den SICCT-spezifischen TLS-Kanal empfangen wurden.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3097-01, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3097-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-120
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Ein eHealth-Kartenterminal muss alle ISO-7816-APDUs im Zustand State_ClientWithPairing regulär ausführen.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3266-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3266-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-121
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Ein eHealth-Kartenterminal muss ISO-7816-APDUs mit Status-Code 6900 (CommandNotAllowed) ablehnen, wenn es nicht im Zustand State_ClientWithPairing ist.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3266-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3266-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-122
+  source: gemSpec_KT
+  section: "3.11"
+  statement: Der Status-Code 6900 (CommandNotAllowed) wird in gemSpec_COS nicht verwendet.
+  locator: {section: "3.11", anchor: "3.11", requirement: TIP1-A_3266-01, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3266-01"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-123
+  source: gemSpec_KT
+  section: "3.12"
+  statement: Ein eHealth-Kartenterminal muss beim Beenden der SICCT-spezifischen TLS-Verbindung alle gesteckten Karten einschließlich eventuell vorhandener SMCs resetten.
+  locator: {section: "3.12", anchor: "3.12", requirement: TIP1-A_3258, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3258"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
+- id: F-KT-124
+  source: gemSpec_KT
+  section: "3.12"
+  statement: Ein eHealth-Kartenterminal muss beim Beenden der SICCT-spezifischen TLS-Verbindung eventuell erlangte Sicherheitszustände verlieren.
+  locator: {section: "3.12", anchor: "3.12", requirement: TIP1-A_3259, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/#TIP1-A_3259"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-02}
