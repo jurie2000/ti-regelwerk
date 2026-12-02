@@ -204,6 +204,8 @@ Ein Aussagesatz in eigenen Worten.
 - Subjekt ist ein Begriff aus `rules/vocabulary.yaml`, mit bestimmtem oder
   unbestimmtem Artikel. Eine Bedingung darf vorne stehen
   („Beim initialen Pairing …“).
+- Aussagen über benannte Tabellen, Status-Codes und Begriffsbestimmungen der
+  Quelle dürfen diese als Subjekt haben.
 - Ohne Kontext verständlich: kein „dieser“, „dort“, „wie oben“, keine
   Abschnittsverweise im Text (der steht in `section`). Anforderungs-IDs
   (z. B. `TIP1-A_3190`) dürfen im Text stehen; sie ersetzen nicht das Feld

@@ -9,6 +9,18 @@ terms:
     # Abkürzungen nur in aliases, nie im Text
     aliasOnly: [eHealth-KT, KT]
     forbidden: [Kartenleser, Kartenlesegerät]
+  - term: SM-KT
+    source: {id: gemSpec_KT, version: "3.17.1"}
+  - term: gSMC-KT
+    source: {id: gemSpec_KT, version: "3.17.1"}
+  - term: Shared Secret
+    source: {id: gemSpec_KT, version: "3.17.1"}
+  - term: Pairing-Block
+    source: {id: gemSpec_KT, version: "3.17.1"}
+  - term: SICCT-Terminalname
+    source: {id: gemSpec_KT, version: "3.17.1"}
+  - term: Dienstbeschreibungspaket
+    source: {id: gemSpec_KT, version: "3.17.1"}
   - term: Konnektor
     source: {id: gemSpec_Kon, version: "5.28.0"}
     forbidden: [Connector]
