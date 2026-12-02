@@ -63,9 +63,9 @@ class Pipeline(
                 try {
                     exec(step)
                 } catch (e: IllegalArgumentException) {
-                    return store.update(runId, step, "failed", note = e.message?.take(300))
+                    return store.update(runId, step, "failed", note = note(e))
                 } catch (e: IOException) {
-                    return store.update(runId, step, "failed", note = e.message?.take(300))
+                    return store.update(runId, step, "failed", note = note(e))
                 }
             when (outcome) {
                 is Outcome.Done -> state = store.update(runId, step, "done", note = outcome.note)
@@ -79,6 +79,9 @@ class Pipeline(
         }
         return state!!
     }
+
+    /** Eine Notiz ist eine Zeile; Prüfmeldungen haben mehrere. */
+    private fun note(e: Exception) = e.message?.replace(Regex("\\p{Cntrl}+"), " ")?.take(300)
 
     private fun exec(step: String): Outcome =
         when (step) {
@@ -153,6 +156,8 @@ class Pipeline(
 
     private fun verify(): Outcome {
         val located = Locate.run(root, runId)
+        copy("verified.yaml")
+        RunCheck.require(root, runId, "verify")
         val tree = fixtureTree("verified.yaml")
         val items = if (tree.isArray) tree.toList() else tree["verified"]?.toList().orEmpty()
         val blocked =

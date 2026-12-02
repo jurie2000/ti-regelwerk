@@ -73,6 +73,7 @@ object AssignIds {
         runId: String,
     ): FactIds {
         val dir = RunFiles.runDir(root, runId)
+        RunCheck.require(root, runId, "verify", complete = false)
         val result = compute(root, dir)
         RunFiles.writeYaml(dir.resolve(OUTPUT), result)
         return result

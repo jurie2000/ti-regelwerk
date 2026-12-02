@@ -98,6 +98,7 @@ object Coverage {
         val dir = RunFiles.runDir(root, runId)
         val file = dir.resolve("coverage.yaml")
         require(file.exists()) { "coverage.yaml fehlt (Agent extractor hat sie nicht geschrieben)" }
+        RunCheck.require(root, runId, "extract")
         val input = RunFiles.yaml.readValue<CoverageInput>(file.toFile())
         val accepted = acceptedRequirements(root, runId)
         val violations = mutableListOf<String>()

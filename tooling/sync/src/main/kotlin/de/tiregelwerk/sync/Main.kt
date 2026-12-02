@@ -16,7 +16,9 @@ private const val USAGE =
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
-  assign-ids --run <id> [--root <pfad>]"""
+  assign-ids --run <id> [--root <pfad>]
+  check --run <id> --step <triage|extract|verify> [--root <pfad>]
+  split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]"""
 
 internal class Command(
     val required: List<String>,
@@ -92,6 +94,17 @@ internal val COMMANDS =
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
+            },
+        "check" to
+            Command(listOf("run", "step"), listOf("root")) { o, out ->
+                RunCheck.require(root(o), o.getValue("run"), o.getValue("step"))
+                out.println("${o.getValue("step")}: ok")
+            },
+        "split" to
+            Command(listOf("run", "to", "sources"), listOf("root")) { o, out ->
+                val sources = o.getValue("sources").split(',').toSet()
+                val n = Split.run(root(o), o.getValue("run"), o.getValue("to"), sources)
+                out.println("${o.getValue("to")}: $n Kandidaten aus ${sources.joinToString()}")
             },
     )
 

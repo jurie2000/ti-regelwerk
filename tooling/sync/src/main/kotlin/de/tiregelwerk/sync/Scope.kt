@@ -37,6 +37,7 @@ object Scope {
         fetcher: Fetcher = Fetcher(),
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
+        RunCheck.require(root, runId, "triage")
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
         val mode = triage["mode"]?.asText()
         require(mode in MODES) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }

@@ -178,7 +178,8 @@ class PipelineTest {
         assertEquals("waiting_for_human", status(pipeline("a").run(), "discover"))
         fx.resolve("llm/selection.yaml").writeText(Path.of("src/test/resources/dryrun/llm/selection.yaml").readText())
         fx.resolve("llm/verified.yaml").writeText(
-            "- {candidate: K-001, verdict: belegt, questions: [{q: \"Gilt das auch beim TI-Gateway?\", blocking: ja}]}\n",
+            "- {candidate: K-001, verdict: belegt, reason: T., questions: " +
+                "[{q: \"Gilt das auch beim TI-Gateway?\", class: entscheidung, blocking: ja}]}\n",
         )
         val state = pipeline("b").run()
         assertEquals("waiting_for_human", status(state, "verify"))
