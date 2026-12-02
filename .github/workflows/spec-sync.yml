@@ -1,8 +1,10 @@
 name: spec-sync
 
-# Gerüst: kein KI-Lauf. Läuft nur den Validator und schreibt runs/latest.json
-# (Format: playbooks/spec-sync.yaml). publish.yml übernimmt die Datei per
-# workflow_run auf Pages, damit Pages nur von einem Workflow gebaut wird.
+# Kein KI-Lauf. Wöchentlich (und manuell): Validator und check-updates (neue
+# Quellen, Versionen, Inhalte), Funde als Issue mit Label check-updates.
+# Schreibt runs/latest.json (Format: playbooks/spec-sync.yaml). publish.yml
+# übernimmt die Datei per workflow_run auf Pages, damit Pages nur von einem
+# Workflow gebaut wird. Der monatliche Lauf prüft keine Quellen.
 
 on:
   schedule:
@@ -12,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       auftrag:
-        description: 'Auftrag (leer = alle Quellen auf neue Versionen prüfen)'
+        description: 'Auftrag (nur Vermerk in runs/latest.json; geprüft werden immer alle Quellen)'
         required: false
         default: ''
         type: string
@@ -29,8 +31,13 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -40,34 +47,93 @@ jobs:
         id: validate
         continue-on-error: true
         run: ./gradlew :tooling:validate:run
+      # Der Monats-Cron gehört dem Job archive; sonst würde doppelt gemeldet.
+      - name: Bisher gemeldete Funde holen
+        id: known
+        if: github.event.schedule != '0 6 1 * *'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --repo "$GITHUB_REPOSITORY" --label check-updates --state all --limit 200 \
+            --json number,state,author,body,comments > "$RUNNER_TEMP/issues.json"
+      - name: Quellen auf Änderungen prüfen (check-updates)
+        id: check
+        if: steps.known.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          ./gradlew -q :tooling:sync:run --args="check-updates --known $RUNNER_TEMP/issues.json" \
+            2>&1 | tee "$RUNNER_TEMP/check.txt"
+          cat runs/check-updates/summary.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$(git status --porcelain -- monitoring)" ]; then
+            echo "::warning::Kein Vergleichsstand im Repo. catalog.yaml aus dem Artefakt check-updates per PR als monitoring/catalog.yaml einchecken."
+          fi
+      - name: Issue anlegen oder offenes ergänzen
+        id: report
+        if: steps.check.outcome == 'success' && hashFiles('runs/check-updates/issue.md') != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          open=$(jq -r '[.[] | select(.state == "OPEN" and .author.login == "app/github-actions")][0].number // empty' \
+            "$RUNNER_TEMP/issues.json")
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --repo "$GITHUB_REPOSITORY" --body-file runs/check-updates/issue.md
+          else
+            gh label create check-updates --repo "$GITHUB_REPOSITORY" --color fbca04 --force \
+              --description "Funde von check-updates - Pflege-Lauf spec-sync prüfen"
+            gh issue create --repo "$GITHUB_REPOSITORY" --label check-updates \
+              --title "check-updates: Änderungen bei gematik-Quellen" --body-file runs/check-updates/issue.md
+          fi
       - name: runs/latest.json schreiben
         if: always()
         env:
           AUFTRAG: ${{ inputs.auftrag }}
           RUN_ID: ${{ github.run_id }}
           VALIDATOR: ${{ steps.validate.outcome }}
+          KNOWN: ${{ steps.known.outcome }}
+          CHECK: ${{ steps.check.outcome }}
+          REPORT: ${{ steps.report.outcome }}
         run: |
           set -euo pipefail
           if [ "$VALIDATOR" = "success" ]; then
-            status="done"; note="Validator ok"
+            validate="done"; validateNote="Validator ok"
           else
-            status="failed"; note="Validator fehlgeschlagen"
+            validate="failed"; validateNote="Validator fehlgeschlagen"
           fi
+          if [ "$KNOWN" = "skipped" ]; then
+            check="skipped"; checkNote="Monatslauf ohne Quellenprüfung"
+          elif [ "$CHECK" = "success" ] && [ "$REPORT" != "failure" ]; then
+            # erste Zeile der Zusammenfassung: Anzahl Dokumente, Quellen und Funde
+            check="done"; checkNote=$(head -n 1 runs/check-updates/summary.md)
+          elif [ "$CHECK" = "success" ]; then
+            check="failed"; checkNote="check-updates ok, Meldung als Issue fehlgeschlagen"
+          else
+            check="failed"; checkNote="check-updates fehlgeschlagen, keine Aussage über Änderungen"
+          fi
+          status="done"
+          if [ "$validate" = "failed" ] || [ "$check" = "failed" ]; then status="failed"; fi
           mkdir -p runs
           jq -n \
             --arg runId "$RUN_ID" \
             --arg startedAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg auftrag "${AUFTRAG:-}" \
             --arg status "$status" \
-            --arg note "$note" \
+            --arg validate "$validate" \
+            --arg validateNote "$validateNote" \
+            --arg check "$check" \
+            --arg checkNote "$checkNote" \
             '{runId: $runId, startedAt: $startedAt, auftrag: $auftrag,
               steps: [
                 {id: "triage", status: "skipped"},
+                {id: "discover", status: $check},
                 {id: "scope", status: "skipped"},
-                {id: "sources-check", status: $status, note: $note},
+                {id: "sources-check", status: $check, note: $checkNote},
                 {id: "extract", status: "skipped"},
-                {id: "compare", status: "skipped"},
                 {id: "propose", status: "skipped"},
+                {id: "validate", status: $validate, note: $validateNote},
                 {id: "pr", status: "skipped"}
               ],
               status: $status}' > runs/latest.json
@@ -78,8 +144,16 @@ jobs:
           name: runs-latest
           path: runs/latest.json
           if-no-files-found: error
-      - name: Job rot, wenn der Validator fehlschlug
-        if: steps.validate.outcome != 'success'
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.check.outcome == 'success'
+        with:
+          name: check-updates
+          path: runs/check-updates/
+          if-no-files-found: error
+      - name: Job rot, wenn ein Schritt fehlschlug
+        if: >-
+          always() && (steps.validate.outcome != 'success' || steps.known.outcome == 'failure'
+          || steps.check.outcome == 'failure' || steps.report.outcome == 'failure')
         run: exit 1
 
   # Monatlich (und manuell): verschiebt Abgelaufenes nach archive/ und öffnet bei Treffern einen PR mit Label

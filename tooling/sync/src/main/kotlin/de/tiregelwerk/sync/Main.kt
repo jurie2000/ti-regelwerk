@@ -16,7 +16,8 @@ private const val USAGE =
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
-  assign-ids --run <id> [--root <pfad>]"""
+  assign-ids --run <id> [--root <pfad>]
+  check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
 
 internal class Command(
     val required: List<String>,
@@ -88,6 +89,11 @@ internal val COMMANDS =
                 val r = Coverage.run(root(o), o.getValue("run"))
                 r.sources.forEach { out.println(it.line()) }
                 require(r.violations.isEmpty()) { r.violations.joinToString("\n") }
+            },
+        "check-updates" to
+            Command(emptyList(), listOf("root", "fixtures", "known")) { o, out ->
+                val checker = CheckUpdates(Fetcher(fixtures = fixtures(o)), SourcesChecker(fixtures = fixtures(o)))
+                out.println(checker.run(root(o), o["known"]?.let { Path.of(it) }).headline())
             },
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->

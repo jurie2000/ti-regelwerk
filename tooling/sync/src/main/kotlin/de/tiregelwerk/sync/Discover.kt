@@ -56,31 +56,52 @@ class Discoverer(
         }
     }
 
+    /**
+     * Links einer einzelnen Einstiegsseite ohne Versionsauflösung, für `check-updates`. Anders als [discover] zählen auf
+     * Seiten mit `art: release` auch die Release-Pakete `/releases/<Name>/` (Dokumenttyp `release`).
+     */
+    fun listed(entry: EntryPage): List<CatalogEntry> {
+        _skippedLinks.clear()
+        val page = fetcher.fetch(URI.create(entry.url), "Einstiegsseite ${entry.url}")
+        return documentLinks(page, releases = entry.art == "release").distinctBy { it.url }.map { it.copy(foundOn = entry.url) }
+    }
+
     /** Dokumentseiten `/docs/<Typ>/<Typ>_<Name>/` im Inhalt (ohne Navigation, Seitenleiste, Kopf, Fuß). */
-    private fun documentLinks(page: Page): List<CatalogEntry> =
+    private fun documentLinks(
+        page: Page,
+        releases: Boolean = false,
+    ): List<CatalogEntry> =
         LINK
             .findAll(CONTENT_NOISE.replace(page.text(), ""))
             .mapNotNull { m ->
                 val uri = resolveOrNull(page, m.groupValues[1]) ?: return@mapNotNull null
                 // mailto:, javascript: u. ä. sind opake URIs ohne Pfad
                 val uriPath = uri.path ?: return@mapNotNull null
-                val path = DOC_PATH.matchEntire(uriPath) ?: return@mapNotNull null
+                val doc = DOC_PATH.matchEntire(uriPath)?.let { it.groupValues[1] to it.groupValues[2] }
+                val release = RELEASE_PATH.takeIf { releases }?.matchEntire(uriPath)?.let { "release" to it.groupValues[1] }
+                val (docType, name) = doc ?: release ?: return@mapNotNull null
                 if (!fetcher.isAllowed(uri)) return@mapNotNull null
-                val title = TAGS.replace(m.groupValues[2], "").trim().ifEmpty { path.groupValues[2] }
-                CatalogEntry(title, uri.withoutQuery(), path.groupValues[1], null, "")
+                val title = TAGS.replace(m.groupValues[2], "").trim().ifEmpty { name }
+                CatalogEntry(title, uri.withoutQuery(), docType, null, "")
             }.toList()
 
-    /** Höchste Version aus den Links `<Name>_V<x.y.z>/` der Dokumentseite; ohne Treffer oder bei Fehler unverändert. */
-    private fun resolveVersion(doc: CatalogEntry): CatalogEntry {
-        val page = runCatching { fetcher.fetch(URI.create(doc.url), "Dokumentseite ${doc.title}") }.getOrNull() ?: return doc
-        val name = DOC_PATH.matchEntire(URI.create(doc.url).path)?.groupValues?.get(2) ?: return doc
+    /** Wie [latest]; ohne Treffer oder bei Fehler unverändert. */
+    private fun resolveVersion(doc: CatalogEntry): CatalogEntry = runCatching { latest(doc) }.getOrNull() ?: doc
+
+    /**
+     * Höchste Version aus den Links `<Name>_V<x.y.z>/` der Dokumentseite, `null` ohne Treffer.
+     * Fehlgeschlagener Abruf: `IOException`.
+     */
+    fun latest(doc: CatalogEntry): CatalogEntry? {
+        val name = DOC_PATH.matchEntire(URI.create(doc.url).path)?.groupValues?.get(2) ?: return null
+        val page = fetcher.fetch(URI.create(doc.url), "Dokumentseite ${doc.title}")
         val versioned = Regex("""href="([^"]*/${Regex.escape(name)}_V(\d+\.\d+\.\d+(?:-\d+)?)/?)"""")
         val best =
             versioned
                 .findAll(page.text())
                 .mapNotNull { m -> resolveOrNull(page, m.groupValues[1])?.let { it to m.groupValues[2] } }
                 .filter { (uri, _) -> fetcher.isAllowed(uri) }
-                .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return doc
+                .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return null
         return doc.copy(url = best.first.withoutQuery(), version = best.second)
     }
 
@@ -117,6 +138,7 @@ class Discoverer(
         val LINK = Regex("""<a\s[^>]*?href="([^"]*)"[^>]*>(.*?)</a>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
         val TAGS = Regex("""<[^>]+>""")
         val DOC_PATH = Regex("""/docs/([A-Za-z]+)/(\1_[^/]+)/?""")
+        val RELEASE_PATH = Regex("""/releases/([^/]+)/?""")
         val CONTENT_NOISE =
             Regex("""<(nav|aside|header|footer|script|style)\b.*?</\1>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     }
