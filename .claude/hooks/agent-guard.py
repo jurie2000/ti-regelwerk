@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 
 RUN = r"runs/[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
@@ -236,6 +237,28 @@ def inside(root, path, patterns):
     return any(re.fullmatch(p, rel) for p in patterns)
 
 
+def worktrees(project):
+    """Wurzeln der Git-Worktrees dieses Projekts (Pflege-Läufe arbeiten in ../ti-regelwerk-sync-<id>). Fehler: keine."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", project, "worktree", "list", "--porcelain"],
+            capture_output=True, text=True, timeout=10, check=True,
+        ).stdout
+    except Exception:  # noqa: BLE001 - ohne Liste gilt nur die Projektwurzel
+        return []
+    return [os.path.realpath(line[9:]) for line in out.splitlines() if line.startswith("worktree ")]
+
+
+def pick_root(project, hint):
+    """Projektwurzel oder der registrierte Worktree des Projekts, der den Pfad `hint` enthält; sonst die Projektwurzel."""
+    if hint:
+        real = os.path.realpath(hint if os.path.isabs(hint) else os.path.join(project, hint))
+        for wt in worktrees(project):
+            if real == wt or real.startswith(wt + os.sep):
+                return wt
+    return project
+
+
 def main():
     raw = sys.stdin.read()  # immer zuerst lesen, sonst bekommt der Aufrufer beim Schreiben einen Broken pipe
     if len(sys.argv) != 2 or sys.argv[1] not in PROFILES:
@@ -250,13 +273,15 @@ def main():
         deny(f"Eingabe nicht lesbar: {e}")
 
     if tool == "Bash":
-        check_bash(profile, root, str(args.get("command", "")))
+        check_bash(profile, pick_root(root, data.get("cwd")), str(args.get("command", "")))
     elif tool in ("Write", "Edit", "NotebookEdit"):
         path = args.get("file_path") or args.get("notebook_path")
+        root = pick_root(root, path)
         if not path or not inside(root, path, PROFILES[profile]["write"]):
             deny(f"{profile} darf {path or '(kein Pfad)'} nicht schreiben.")
     elif tool in ("Read", "Grep", "Glob"):
         path = args.get("file_path") if tool == "Read" else args.get("path")
+        root = pick_root(root, path)
         # Grep/Glob ohne Pfad durchsuchen das ganze Projekt: ausdrücklich verlangen.
         if not path or not inside(root, path, PROFILES[profile]["read"]):
             deny(f"{profile} darf {path or '(ohne Pfad)'} nicht lesen bzw. durchsuchen.")
