@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-management-ohne-personenanzeige
+kind: exclusion
+summary: Ein eHealth-Kartenterminal zeigt medizinische und personenbezogene Daten nicht über Managementschnittstellen an.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-040]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

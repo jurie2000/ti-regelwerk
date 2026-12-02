@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-hoechstens-ein-konnektor
+kind: constraint
+summary: Ein eHealth-Kartenterminal unterhält gleichzeitig Verbindungen zu höchstens einem Konnektor.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-075]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

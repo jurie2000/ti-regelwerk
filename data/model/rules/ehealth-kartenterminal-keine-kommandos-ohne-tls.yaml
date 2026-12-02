@@ -1,5 +1,5 @@
 id: ehealth-kartenterminal-keine-kommandos-ohne-tls
-kind: constraint
+kind: exclusion
 summary: Ein eHealth-Kartenterminal führt im Zustand State_NoSicctTls weder SICCT- noch EHEALTH-Kommandos aus.
 subjects: [ehealth-kartenterminal]
 basedOn: [F-KT-111]
