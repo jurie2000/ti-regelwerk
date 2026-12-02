@@ -25,10 +25,12 @@ object Review {
         val dir = root.resolve("review")
         if (!dir.isDirectory()) return emptyList()
         val schema = loadSchema(schemaDir)
-        return entries(dir).flatMap { checkFile(it.relativeTo(root).toString(), it, schema) }
+        val facts = factIds(root)
+        return entries(dir).flatMap { checkFile(it.relativeTo(root).toString(), it, schema, facts) }
     }
 
     private const val FINDINGS = "befunde"
+    private val factId = Regex("""\bF-[A-Z0-9]{2,8}-\d+\b""")
     private val head = listOf("pr", "typ", "art", "sichten")
     private val fixFields = listOf("status", "nachweis")
 
@@ -57,12 +59,25 @@ object Review {
     private fun loadSchema(schemaDir: Path): JsonSchema =
         JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(Files.readString(schemaDir.resolve("review.json")))
 
+    /** Fakt-IDs in `data/facts/`; `null` ohne dieses Verzeichnis (dann keine Prüfung). */
+    private fun factIds(root: Path): Set<String>? {
+        val dir = root.resolve("data/facts")
+        if (!dir.isDirectory()) return null
+        return entries(dir)
+            .filter { it.name.endsWith(".yaml") }
+            // Unlesbare Dateien meldet der Validator.
+            .flatMap { f ->
+                runCatching { CatalogLoader.yaml.readTree(f.toFile()).map { it.path("id").asText() } }.getOrDefault(emptyList())
+            }.toSet()
+    }
+
     private fun entries(dir: Path): List<Path> = Files.list(dir).use { s -> s.sorted().toList() }
 
     private fun checkFile(
         name: String,
         file: Path,
         schema: JsonSchema,
+        facts: Set<String>?,
     ): List<Finding> {
         // review/ ist reine Ablage: alles außer regulären Dateien <pr>.yaml würde sonst unbemerkt nicht geprüft.
         if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || !fileName.matches(file.name)) {
@@ -84,6 +99,7 @@ object Review {
                 header(file.nameWithoutExtension)
                 views()
                 findings()
+                factIds(facts)
             }.out
     }
 
@@ -133,6 +149,19 @@ object Review {
                 val sicht = b["sicht"].asText()
                 if (sicht !in checked) err("$field.sicht", "Sicht $sicht ist nicht als geprueft beantwortet")
                 proof(b, "$field.nachweis")
+            }
+        }
+
+        /**
+         * Offene Befunde eines Daten-PRs nennen in `ort` nur vorhandene Fakt-IDs. Nach dem Fix darf ein Fakt fehlen,
+         * und `befund` und `fix` dürfen fehlende Fakten nennen.
+         */
+        fun factIds(known: Set<String>?) {
+            if (known == null || typ != Typ.DATEN || node["art"].asText() == "archiv") return
+            for (b in Review.findings(node).filter { it["status"].asText() == "offen" }) {
+                factId.findAll(b["ort"].asText()).map { it.value }.filter { it !in known }.forEach {
+                    err("befunde[${b["id"].asText()}].ort", "Fakt $it gibt es nicht in data/facts/")
+                }
             }
         }
 

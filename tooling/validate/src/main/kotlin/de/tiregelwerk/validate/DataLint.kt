@@ -54,6 +54,27 @@ object DataLint {
         return out
     }
 
+    private const val MAX_STATEMENT = 300
+
+    /** Regeln für eine Fakt-Aussage, auch auf Kandidaten eines Pflege-Laufs anwendbar. */
+    fun statement(
+        vocab: Vocabulary,
+        s: String,
+    ): List<String> =
+        sentence(vocab, s) +
+            vocab.keywords(s).map { "Schlüsselwort '$it' der Spec in Großbuchstaben, in eigenen Worten formulieren" } +
+            vocab.violations(s) +
+            listOfNotNull("länger als $MAX_STATEMENT Zeichen".takeIf { s.length > MAX_STATEMENT })
+
+    private fun sentence(
+        vocab: Vocabulary,
+        s: String,
+    ): List<String> =
+        listOfNotNull(
+            "muss mit Punkt enden".takeIf { !s.trimEnd().endsWith(".") },
+            vocab.badStart(s)?.let { "verbotener Anfang '$it' (nicht ohne Kontext verständlich)" },
+        )
+
     private fun files(
         data: Path,
         dir: String,
@@ -152,8 +173,7 @@ object DataLint {
             field: String,
             s: String,
         ) {
-            if (!s.trimEnd().endsWith(".")) f(field, "muss mit Punkt enden")
-            vocab.badStart(s)?.let { f(field, "verbotener Anfang '$it' (nicht ohne Kontext verständlich)") }
+            DataLint.sentence(vocab, s).forEach { f(field, it) }
         }
 
         private fun statement(s: String) {
