@@ -171,9 +171,11 @@ class PrTest {
         repo.resolve("data/facts").createDirectories().resolve("s.yaml").writeText(
             numbers.joinToString("") { "- {id: F-S-$it, statement: $long $it}\n" },
         )
+        repo.resolve("data/facts/s.yaml").toFile().appendText("- {id: F-S-401, statement: ohne Kandidat}\n")
         val gh = Fake()
         Pr.run(repo, "r1", gh, today)
         val body = gh.bodyAtCreate!!
+        assertTrue(body.contains("| F-S-401 | ohne Kandidat | – | – | ohne Beleg |"))
         assertTrue(body.length <= 65000)
         assertTrue(body.contains("Gekürzt: 399 belegte Fakten"))
         assertTrue(body.contains("| F-S-7 |"))
@@ -181,6 +183,24 @@ class PrTest {
         val full = run.resolve("pruefbericht.md").readText()
         assertTrue(full.contains("| F-S-8 |"))
         assertFalse(full.contains("Gekürzt:"))
+    }
+
+    @Test
+    fun `zu langer handgeschriebener Bericht bricht ab, ohne Branch anzulegen`() {
+        repo.resolve("runs/r1/pruefbericht.md").writeText("x".repeat(65000))
+        val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertTrue(e.message!!.startsWith("PR-Text zu lang"))
+        assertEquals("main", git("rev-parse", "--abbrev-ref", "HEAD"))
+    }
+
+    @Test
+    fun `PR-Text mit genau 65000 Zeichen wird unverändert angenommen`() {
+        val proposal = "# Vorschlag"
+        repo.resolve("runs/r1/proposal.md").writeText(proposal)
+        repo.resolve("runs/r1/pruefbericht.md").writeText("x".repeat(65000 - proposal.length - "\n\n---\n\n".length))
+        val gh = Fake()
+        Pr.run(repo, "r1", gh, today)
+        assertEquals(65000, gh.bodyAtCreate!!.length)
     }
 
     @Test

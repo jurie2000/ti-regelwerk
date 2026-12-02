@@ -60,7 +60,8 @@ data class PrResult(
 /**
  * `pr`: legt `sync/<modus>-<datum>-<kurzname>` an, committet die Änderungen in `data/`
  * und erstellt mit `gh` einen Pull Request gegen `main` (Label = Modus, Text = `proposal.md`, danach `pruefbericht.md`,
- * falls vorhanden). Nie `--force`, nie Push auf `main`. Ohne `gh` bleibt der Branch lokal.
+ * falls vorhanden). Ist der Text zu lang, wird der erzeugte Bericht nur im PR-Text gekürzt
+ * (`Report.build(compact = true)`), die Datei bleibt vollständig. Nie `--force`, nie Push auf `main`. Ohne `gh` bleibt der Branch lokal.
  */
 object Pr {
     private val MODES = setOf("neu", "spec", "korrektur")
@@ -91,9 +92,8 @@ object Pr {
         val short = slug(area).ifEmpty { slug(triage["keywords"]?.firstOrNull()?.asText().orEmpty()) }.ifEmpty { slug(runId) }
         val proposalFile = dir.resolve("proposal.md")
         require(Files.exists(proposalFile)) { "proposal.md fehlt in runs/$runId" }
-        val reportFile = dir.resolve("pruefbericht.md")
         val proposal = Files.readString(proposalFile).trimEnd()
-        require(proposal.length <= MAX_BODY) { "PR-Text zu lang (${proposal.length} Zeichen, höchstens $MAX_BODY)" }
+        requireFits(proposal)
 
         fun git(vararg args: String): ProcResult = runner.run(root, listOf("git") + args)
 
@@ -110,15 +110,8 @@ object Pr {
         val branch = "sync/$mode-$today-$short"
         require(git("rev-parse", "--verify", "--quiet", "refs/heads/$branch").exit != 0) { "Branch existiert schon: $branch" }
 
-        // Prüfbericht (6.5) aus verified.yaml und Diff, solange noch kein Branch angelegt ist; sonst ein handgeschriebener.
-        val built = Report.build(root, runId, runner)?.also { Files.writeString(reportFile, it) }
-        val report = built ?: reportFile.takeIf { Files.exists(it) }?.let { Files.readString(it) }
-
-        fun join(text: String?) = if (text != null) proposal + "\n\n---\n\n" + text.trimEnd() else proposal
-        var body = join(report)
-        // Zu lang: nur der PR-Text wird kompakt, pruefbericht.md bleibt vollständig.
-        if (body.length > MAX_BODY && built != null) body = join(Report.build(root, runId, runner, compact = true))
-        require(body.length <= MAX_BODY) { "PR-Text zu lang (${body.length} Zeichen, höchstens $MAX_BODY)" }
+        // Vor dem Anlegen des Branches: der Bericht liest den Diff gegen HEAD.
+        val body = prBody(root, runId, runner, proposal)
 
         val title = if (area.isNotBlank()) "$mode: ${area.take(80)}" else "$mode: $runId"
         gitOk("checkout", "-b", branch)
@@ -127,46 +120,73 @@ object Pr {
         val commit = gitOk("rev-parse", "HEAD")
 
         val bodyFile = dir.resolve("pr-body.md").also { Files.writeString(it, body) }
+        return publish(root, runner, Draft(branch, commit, title, mode!!, bodyFile))
+    }
+
+    /** `proposal.md` plus Prüfbericht (6.5); ohne `verified.yaml` ein handgeschriebener Bericht, falls vorhanden. */
+    private fun prBody(
+        root: Path,
+        runId: String,
+        runner: Runner,
+        proposal: String,
+    ): String {
+        val reportFile = RunFiles.runDir(root, runId).resolve("pruefbericht.md")
+        val built = Report.build(root, runId, runner)?.also { Files.writeString(reportFile, it) }
+        val report = built ?: reportFile.takeIf { Files.exists(it) }?.let { Files.readString(it) }
+
+        fun join(text: String?) = if (text != null) proposal + "\n\n---\n\n" + text.trimEnd() else proposal
+        val full = join(report)
+        // Zu lang: nur der PR-Text wird kompakt, pruefbericht.md bleibt vollständig.
+        val body =
+            if (full.length > MAX_BODY && built != null) join(Report.build(root, runId, runner, compact = true)) else full
+        requireFits(body)
+        return body
+    }
+
+    private fun requireFits(text: String) =
+        require(text.length <= MAX_BODY) { "PR-Text zu lang (${text.length} Zeichen, höchstens $MAX_BODY)" }
+
+    /** Alles, was nach dem Commit für Push und Pull Request gebraucht wird. */
+    private class Draft(
+        val branch: String,
+        val commit: String,
+        val title: String,
+        val mode: String,
+        val bodyFile: Path,
+    )
+
+    /** Push, Label und `gh pr create`; ohne `gh` bleibt der Branch lokal. */
+    private fun publish(
+        root: Path,
+        runner: Runner,
+        draft: Draft,
+    ): PrResult {
         val gh = runCatching { runner.run(root, listOf("gh", "--version")) }.getOrNull()
         if (gh == null || gh.exit != 0) {
+            val runId = draft.bodyFile.parent.fileName
             return PrResult(
-                branch,
-                commit,
+                draft.branch,
+                draft.commit,
                 null,
-                "gh nicht verfügbar: Branch $branch bleibt lokal. Pushen und PR von Hand erstellen (Text: runs/$runId/pr-body.md).",
+                "gh nicht verfügbar: Branch ${draft.branch} bleibt lokal. Pushen und PR von Hand erstellen (Text: runs/$runId/pr-body.md).",
             )
         }
-        gitOk("push", "-u", "origin", branch)
-        ensureLabel(root, runner, mode!!)
+        val push = runner.run(root, listOf("git", "push", "-u", "origin", draft.branch))
+        if (push.exit != 0) throw IOException("git push -u origin ${draft.branch} fehlgeschlagen: ${push.err.trim()}")
+        ensureLabel(root, runner, draft.mode)
         val created =
             runner.run(
                 root,
-                listOf(
-                    "gh",
-                    "pr",
-                    "create",
-                    "--base",
-                    "main",
-                    "--head",
-                    branch,
-                    "--title",
-                    title,
-                    "--body-file",
-                    bodyFile.toString(),
-                    "--label",
-                    mode,
-                ),
+                listOf("gh", "pr", "create", "--base", "main", "--head", draft.branch) +
+                    listOf("--title", draft.title, "--body-file", draft.bodyFile.toString(), "--label", draft.mode),
             )
         if (created.exit != 0) throw IOException("gh pr create fehlgeschlagen: ${created.err.trim()}")
-        return PrResult(
-            branch,
-            commit,
+        val url =
             created.out
                 .lines()
                 .lastOrNull { it.isNotBlank() }
-                ?.trim(),
-            null,
-        )
+                ?.trim()
+        return PrResult(draft.branch, draft.commit, url, null)
     }
 
     private fun ensureLabel(
