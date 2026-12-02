@@ -84,12 +84,14 @@ class AgentsTest {
     )
 
     /** Commit in `repo` anlegen und daneben einen Worktree wie im Pflege-Lauf. */
-    private fun worktree(repo: Path): Path {
+    private fun worktree(
+        repo: Path,
+        wt: Path = tmp.resolve("repo-sync-1"),
+    ): Path {
         git(repo, "init", "-q")
         repo.resolve("x.txt").writeText("x\n")
         git(repo, "add", "x.txt")
         git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "init")
-        val wt = tmp.resolve("repo-sync-1")
         git(repo, "worktree", "add", "-q", "--detach", wt.toString())
         return wt.toRealPath()
     }
@@ -137,6 +139,7 @@ class AgentsTest {
             run("pruefer", "Read", file("data/meta.yaml")),
             run("bearbeiter", "Bash", bash("./gradlew check --offline")),
             run("pruefer", "Read", file("/etc/passwd")),
+            run("bearbeiter", "Bash", bash("grep -rn x /etc")),
         ).forEach { (code, err) ->
             assertEquals(2, code)
             assertTrue("git worktree list" in err, err)
@@ -150,6 +153,59 @@ class AgentsTest {
         blocked("gegenpruefer", "Edit", file("runs/r1/verify-input.yaml"))
         allowed("gegenpruefer", "Edit", file("runs/r1/verified.yaml"))
         blocked("gegenpruefer", "Edit", file("runs/r1/candidates.yaml"))
+        listOf(
+            "runs/r1/verify-input.yaml.bak",
+            "runs/r1/verify-inputXyaml",
+            "runs/r1/x/verify-input.yaml",
+            "verify-input.yaml",
+        ).forEach { blocked("gegenpruefer", "Read", file(it)) }
+        blocked("gegenpruefer", "Write", file("runs/r1/verify-input.yaml"))
+    }
+
+    @Test
+    fun `git -C prüft Pfade gegen den genannten Worktree und nimmt genau eine Wurzel`() {
+        val wt = worktree(root)
+        Files.createSymbolicLink(wt.resolve("raus"), tmp.resolve("aussen"))
+        blockedWith("reviewer", bash("git -C $wt log --no-ext-diff --no-textconv -- raus"), "git-Pfad außerhalb")
+        blockedWith("reviewer", bash("git -C $wt ls-files $wt/x.txt"), "git-Pfad außerhalb")
+        allowed("reviewer", "Bash", bash("git -C $root rev-parse HEAD"))
+        listOf(
+            "git -C $wt/runs rev-parse HEAD",
+            "git -C . rev-parse HEAD",
+            "git -C $wt -C ${tmp.resolve("aussen")} rev-parse HEAD",
+            "git -C $wt",
+            "git -C",
+        ).forEach { blocked("reviewer", "Bash", bash(it)) }
+    }
+
+    @Test
+    fun `ein gelöschter, nicht geprunter Worktree zählt nicht`() {
+        val wt = worktree(root)
+        wt.toFile().deleteRecursively()
+        allowed("pruefer", "Read", file("data/meta.yaml"))
+        allowed("bearbeiter", "Bash", bash("./gradlew check --offline"))
+        blocked("reviewer", "Bash", bash("./gradlew test --offline -p $wt"))
+    }
+
+    @Test
+    fun `verschachtelter Worktree unter der Projektwurzel nutzt seine eigene Wurzel`() {
+        val wt = worktree(root, root.resolve(".claude/worktrees/x").toAbsolutePath())
+        wt
+            .resolve("archive/2020")
+            .createDirectories()
+            .resolve("a.txt")
+            .writeText("x\n")
+        blocked("pruefer", "Read", file("$wt/archive/2020/a.txt"))
+        blocked("pruefer", "Read", file("$wt/.git"))
+        blocked("reviewer", "Bash", bash("ls -R $wt"))
+        allowed("extractor", "Write", file("$wt/runs/r1/candidates.yaml"))
+    }
+
+    @Test
+    fun `unerwarteter Fehler in der Prüfung sperrt mit Exit 2`() {
+        val (code, err) = run("pruefer", "Read", mapOf("file_path" to 1))
+        assertEquals(2, code, err)
+        assertTrue("Prüfung fehlgeschlagen" in err, err)
     }
 
     private fun bash(cmd: String) = mapOf("command" to cmd)

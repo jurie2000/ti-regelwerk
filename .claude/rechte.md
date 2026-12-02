@@ -15,8 +15,9 @@ Dateizugriffe; jeder Fehler im Hook blockiert.
 - Projektwurzel ist `CLAUDE_PROJECT_DIR` oder ein Git-Worktree dieses Projekts (`git worktree list`), in dem der Pfad liegt,
   z. B. `../ti-regelwerk-sync-<id>` im Pflege-Lauf. Dort gelten dieselben Profile. Pfade außerhalb beider sind gesperrt.
   Bash läuft weiter im Verzeichnis der Sitzung; der Hook ändert dessen Ort nicht.
-- Gibt es neben der Projektwurzel weitere Worktrees, sind nur absolute Pfade zulässig; `./gradlew` braucht `-p <Pfad>`,
-  `git` braucht `-C <Pfad>`. Die Meldung nennt die erwarteten Pfade. Schlägt `git worktree list` fehl, gilt dasselbe,
+- Gibt es neben der Projektwurzel weitere Worktrees, sind für Read, Grep, Glob, Write, Edit und Suchbefehle nur absolute
+  Pfade zulässig; `./gradlew` braucht `-p <Pfad>`, `git` braucht `-C <Pfad>`, und Pfade in `git` stehen relativ zu dieser
+  Wurzel (absolute sperrt der Hook). Die Meldung nennt die erwarteten Pfade. Schlägt `git worktree list` fehl, gilt dasselbe,
   und die Meldung nennt die Ursache.
 - `Edit` hat dieselben Schreibpfade wie `Write`.
 - Lesen nie in `.git/` oder `archive/`, Pfade werden aufgelöst (`..`, Symlinks). Ausnahme `reviewer`: `git log -p`,
@@ -58,7 +59,7 @@ Aufruf ohne `--offline`, keine Init-Skripte, kein fremdes Projekt. Kein `git`; B
 - `./gradlew <check|test|koverXmlReport|koverHtmlReport|koverVerify> --offline`, optional `--tests <Klasse>`, `-q`,
   `--console=plain`, `-p <Pfad>` (wie beim `bearbeiter`). Kein `npx`, `npm`, `mvn`, `osv-scanner` und keine anderen Tasks.
 - `git diff|log|show|blame --no-ext-diff --no-textconv …` und `git merge-base|rev-parse|ls-files`, vor dem
-  Unterbefehl nur `-C <Projektwurzel oder Worktree>`, keine Shell-Expansion. Beispiel: `git diff --no-ext-diff --no-textconv origin/main...HEAD`.
+  Unterbefehl nur `-C <Projektwurzel oder Worktree>`, keine Shell-Expansion. Beispiel: `git -C <Pfad> diff --no-ext-diff --no-textconv origin/main...HEAD`.
 
 `./gradlew` führt Build- und Testcode des ausgecheckten Stands aus; „kein Netz“ gilt nur für die Werkzeuge des Agents,
 nicht für diesen Code. Bei PRs aus Forks laufen die Gates nur in der CI (`validate.yml`, ohne Secrets), die

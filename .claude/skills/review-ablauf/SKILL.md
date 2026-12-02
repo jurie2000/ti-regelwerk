@@ -19,7 +19,7 @@ per `run-state` (`.claude/commands/spec-sync.md`).
 
 Subagents lesen das Scratchpad nicht (außerhalb der Projektwurzel): Inhalte von dort gibt die Hauptsitzung im Auftrag
 als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Fach-Agents
-nutzen dann absolute Pfade, `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
+nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
 und verlässt sich nicht auf den Bericht eines Agents.
 
 ## 0. Einordnen
