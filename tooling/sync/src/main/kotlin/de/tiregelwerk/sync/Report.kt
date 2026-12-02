@@ -120,16 +120,20 @@ object Report {
         }
     }
 
-    /** `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). */
+    /**
+     * `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). [compact] lässt unter „Fakten ohne geänderten
+     * Eintrag“ die belegten Zeilen weg (für einen zu langen PR-Text) und nennt ihre Zahl.
+     */
     fun build(
         root: Path,
         runId: String,
         runner: Runner = SystemRunner,
+        compact: Boolean = false,
     ): String? {
         val dir = RunFiles.runDir(root, runId)
         if (!Files.exists(dir.resolve("verified.yaml"))) return null
         val d = load(root, runId, dir, runner)
-        return header(d) + whatToCheck(d) + entriesSection(d) + looseFactsSection(d) + answeredSection(d) + rejectedSection(d) +
+        return header(d) + whatToCheck(d) + entriesSection(d) + looseFactsSection(d, compact) + answeredSection(d) + rejectedSection(d) +
             d.coverage?.markdown.orEmpty() + followUpSection(d.links) + openPointsSection(d)
     }
 
@@ -271,17 +275,30 @@ object Report {
                 }
             }
 
-    private fun looseFactsSection(d: Inputs): String {
+    private fun looseFactsSection(
+        d: Inputs,
+        compact: Boolean,
+    ): String {
         val used = d.entries.flatMap { it.factIds }.toSet()
         val loose = d.facts.filter { it.str("id") !in used }
         if (loose.isEmpty()) return ""
+        val shown = if (compact) loose.filter { d.byFact[it.str("id")]?.verdict != "belegt" } else loose
+        val omitted = loose.size - shown.size
+        val hint =
+            if (omitted == 0) {
+                ""
+            } else {
+                "Gekürzt: $omitted belegte Fakten fehlen in dieser Tabelle (PR-Text zu lang). Sie stehen im Diff unter " +
+                    "`data/facts/`, der volle Bericht liegt lokal in `runs/${d.runId}/pruefbericht.md`.\n\n"
+            }
         val rows =
-            loose.joinToString("") {
+            shown.joinToString("") {
                 val l = d.byFact[it.str("id")]
                 val quote = l?.let { x -> "„${cell(x.candidate.str("quote"))}“" } ?: "–"
                 "| ${it.str("id")} | ${cell(it.str("statement"))} | ${l?.let(d::place) ?: "–"} | $quote | ${l?.verdict ?: "ohne Beleg"} |\n"
             }
-        return "### Fakten ohne geänderten Eintrag\n\n| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |\n|---|---|---|---|---|\n$rows\n"
+        val table = "| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |\n|---|---|---|---|---|\n$rows\n"
+        return "### Fakten ohne geänderten Eintrag\n\n$hint$table"
     }
 
     private fun answeredSection(d: Inputs): String {

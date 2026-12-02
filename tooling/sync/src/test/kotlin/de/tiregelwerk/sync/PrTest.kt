@@ -155,6 +155,35 @@ class PrTest {
     }
 
     @Test
+    fun `zu langer Bericht wird nur im PR-Text gekürzt, teilweise belegte Fakten bleiben`() {
+        val run = repo.resolve("runs/r1")
+        val numbers = 1..400
+        val long = "Aussage ".repeat(20).trim()
+
+        fun verdict(n: Int) = if (n == 7) "teilweise" else "belegt"
+        run.resolve("candidates.yaml").writeText(
+            numbers.joinToString("") { "- {id: K-$it, source: s, section: '1', quote: q, statement: $long $it}\n" },
+        )
+        run.resolve("verified.yaml").writeText(numbers.joinToString("") { "- {candidate: K-$it, verdict: ${verdict(it)}}\n" })
+        run.resolve("fact-ids.yaml").writeText(
+            "ids:\n" + numbers.joinToString("") { "- {candidate: K-$it, id: F-S-$it, source: s, change: neu}\n" },
+        )
+        repo.resolve("data/facts").createDirectories().resolve("s.yaml").writeText(
+            numbers.joinToString("") { "- {id: F-S-$it, statement: $long $it}\n" },
+        )
+        val gh = Fake()
+        Pr.run(repo, "r1", gh, today)
+        val body = gh.bodyAtCreate!!
+        assertTrue(body.length <= 65000)
+        assertTrue(body.contains("Gekürzt: 399 belegte Fakten"))
+        assertTrue(body.contains("| F-S-7 |"))
+        assertFalse(body.contains("| F-S-8 |"))
+        val full = run.resolve("pruefbericht.md").readText()
+        assertTrue(full.contains("| F-S-8 |"))
+        assertFalse(full.contains("Gekürzt:"))
+    }
+
+    @Test
     fun `ohne area dient das erste Stichwort, sonst die Lauf-ID als Kurzname`() {
         repo.resolve("runs/r1/triage.yaml").writeText("mode: korrektur\nkeywords: [SICCT-Pairing]\n")
         assertEquals("sync/korrektur-2026-12-07-sicct-pairing", Pr.run(repo, "r1", Fake(), today).branch)

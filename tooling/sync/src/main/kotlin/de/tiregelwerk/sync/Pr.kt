@@ -113,7 +113,11 @@ object Pr {
         // Prüfbericht (6.5) aus verified.yaml und Diff, solange noch kein Branch angelegt ist; sonst ein handgeschriebener.
         val built = Report.build(root, runId, runner)?.also { Files.writeString(reportFile, it) }
         val report = built ?: reportFile.takeIf { Files.exists(it) }?.let { Files.readString(it) }
-        val body = if (report != null) proposal + "\n\n---\n\n" + report.trimEnd() else proposal
+
+        fun join(text: String?) = if (text != null) proposal + "\n\n---\n\n" + text.trimEnd() else proposal
+        var body = join(report)
+        // Zu lang: nur der PR-Text wird kompakt, pruefbericht.md bleibt vollständig.
+        if (body.length > MAX_BODY && built != null) body = join(Report.build(root, runId, runner, compact = true))
         require(body.length <= MAX_BODY) { "PR-Text zu lang (${body.length} Zeichen, höchstens $MAX_BODY)" }
 
         val title = if (area.isNotBlank()) "$mode: ${area.take(80)}" else "$mode: $runId"
