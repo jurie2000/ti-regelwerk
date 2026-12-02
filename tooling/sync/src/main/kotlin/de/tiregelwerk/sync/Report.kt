@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.ReportInput.Entry
 import de.tiregelwerk.sync.ReportInput.Inputs
 import de.tiregelwerk.sync.ReportInput.Link
+import de.tiregelwerk.sync.ReportInput.cell
 import de.tiregelwerk.sync.ReportInput.list
 import de.tiregelwerk.sync.ReportInput.load
 import de.tiregelwerk.sync.ReportInput.norm
@@ -18,8 +19,6 @@ import java.nio.file.Path
  */
 object Report {
     private val REJECTED = setOf("nicht_belegt", "nicht_auffindbar")
-
-    private fun cell(s: String?) = norm(s).replace("|", "\\|")
 
     /**
      * `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). [compact] lässt unter „Fakten ohne geänderten
