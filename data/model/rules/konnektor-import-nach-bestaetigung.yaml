@@ -1,0 +1,9 @@
+id: konnektor-import-nach-bestaetigung
+kind: constraint
+summary: Der Konnektor übernimmt importierte Kartenterminalinformationen erst nach Bestätigung durch den Administrator.
+subjects: [konnektor]
+basedOn: [F-KON-239]
+status: bestätigt
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

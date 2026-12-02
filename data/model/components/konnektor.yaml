@@ -1,0 +1,11 @@
+id: konnektor
+name: Konnektor
+kind: device
+summary: Unterstützt über seinen Kartenterminaldienst eHealth-Kartenterminals nach gemSpec_KT.
+description: Der Konnektor führt das Pairing mit einem eHealth-Kartenterminal durch und baut zu ihm eine TLS-Verbindung mit SICCT-Sitzung auf.
+aliases: [Kon]
+basedOn: [F-KON-001, F-KON-112, F-KON-053, F-KON-054]
+status: plausibel
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

@@ -1,0 +1,9 @@
+id: konnektor-keep-alive-trennung
+kind: constraint
+summary: Der Konnektor trennt ein eHealth-Kartenterminal nach CTM_KEEP_ALIVE_TRY_COUNT unbeantworteten Keep-Alive-Versuchen.
+subjects: [konnektor, ehealth-kartenterminal]
+basedOn: [F-KON-009, F-KON-189]
+status: bestätigt
+validFrom: 2026-07-22
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}
