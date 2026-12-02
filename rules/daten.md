@@ -26,7 +26,9 @@ Kartenterminal sieht genauso aus wie einer zum E-Rezept-Fachdienst.
   enthalten kein verbotenes Synonym, kein verbotenes Wort und keinen
   verbotenen Anfang aus `rules/vocabulary.yaml`.
 - Texte nennen Komponenten mit ihrem `name`, nie mit einem Alias oder einer
-  ID. Abkürzungen stehen nur in `aliases`.
+  ID. Abkürzungen stehen nur in `aliases`. Ausnahme: Die `statement` eines
+  Fakts darf eine ausgeschriebene Kurzform nennen, die in `aliases` der
+  Komponente steht (z. B. „Kartenterminal“ für eHealth-Kartenterminal).
 - Präsens, Aktiv, ohne Wertung. Was ab einem Datum gilt, steht in
   `validFrom`, nicht im Text.
 
@@ -202,8 +204,12 @@ Ein Aussagesatz in eigenen Worten.
 - Subjekt ist ein Begriff aus `rules/vocabulary.yaml`, mit bestimmtem oder
   unbestimmtem Artikel. Eine Bedingung darf vorne stehen
   („Beim initialen Pairing …“).
+- Aussagen über benannte Tabellen, Status-Codes und Begriffsbestimmungen der
+  Quelle dürfen diese als Subjekt haben.
 - Ohne Kontext verständlich: kein „dieser“, „dort“, „wie oben“, keine
-  Abschnittsverweise im Text (der steht in `section`).
+  Abschnittsverweise im Text (der steht in `section`). Anforderungs-IDs
+  (z. B. `TIP1-A_3190`) dürfen im Text stehen; sie ersetzen nicht das Feld
+  `locator.requirement`.
 
 ## Quelle
 
