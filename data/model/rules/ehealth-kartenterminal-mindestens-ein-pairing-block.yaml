@@ -1,0 +1,9 @@
+id: ehealth-kartenterminal-mindestens-ein-pairing-block
+kind: constraint
+summary: Ein eHealth-Kartenterminal bietet Speicher für mindestens einen Pairing-Block.
+subjects: [ehealth-kartenterminal]
+basedOn: [F-KT-073]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}

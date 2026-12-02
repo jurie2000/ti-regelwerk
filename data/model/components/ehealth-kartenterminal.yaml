@@ -1,0 +1,10 @@
+id: ehealth-kartenterminal
+name: eHealth-Kartenterminal
+kind: device
+summary: Setzt die SICCT-Spezifikation um, mit Einschränkungen und Erweiterungen der Spezifikation des eHealth-Kartenterminals.
+aliases: [eHealth-KT, KT, Kartenterminal]
+basedOn: [F-KT-001]
+status: bestätigt
+validFrom: 2026-07-20
+revision: 1
+lastChange: {type: neu, date: 2026-12-02}
