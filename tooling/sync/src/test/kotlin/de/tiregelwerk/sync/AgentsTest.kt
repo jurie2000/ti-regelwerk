@@ -210,6 +210,18 @@ class AgentsTest {
         blocked("extractor", "Read", file("${tmp.resolve("fremd")}/runs/r1/candidates.yaml"))
         allowed("gegenpruefer", "Read", file("$wt/runs/r1/text/gemSpec_KT/1.1.txt"))
         blocked("gegenpruefer", "Write", file("$wt/runs/r1/candidates.yaml"))
+        allowed("bearbeiter", "Bash", bash("./gradlew check --offline -p $wt"))
+        allowed("bearbeiter", "Bash", bash("./gradlew -q :tooling:validate:run --offline --project-dir $wt"))
+        allowed("bearbeiter", "Bash", bash("grep -rn F-KT $wt/data"))
+        listOf(
+            "./gradlew check --offline -p $other",
+            "./gradlew check --offline -p ${tmp.resolve("fremd")}",
+            "./gradlew check --offline -p $wt/runs",
+            "./gradlew check --offline -p data/x",
+            "./gradlew check --offline -p",
+            "./gradlew -q :tooling:sync:run --args=\"pr --run r1\" --offline -p $wt",
+            "grep -rn x $other",
+        ).forEach { blocked("bearbeiter", "Bash", bash(it)) }
     }
 
     @Test

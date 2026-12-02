@@ -80,6 +80,7 @@ def search_path(root, profile, path):
     """Pfad eines Suchbefehls: im Lesebereich, ohne Glob-Zeichen, nie die Projektwurzel selbst (sie enthält archive/ und .git/)."""
     if path.startswith("-") or GLOB_CHARS.search(path):
         deny(f"Ungültiger Pfad im Suchbefehl: {path}")
+    root = pick_root(root, path)
     if not inside(root, path, PROFILES[profile]["read"]):
         deny(f"{profile} darf {path} nicht durchsuchen.")
     full = path if os.path.isabs(path) else os.path.join(root, path)
@@ -203,17 +204,29 @@ def check_gradle_strict(command):
             deny(f"gradlew-Argument nicht erlaubt: {rest[0]}")
 
 
-def check_gradle_bearbeiter(command):
-    """Nur check und Validator, offline: kein :tooling:sync:run (pr, sources-check), keine Init-Skripte, fremden Projekte."""
+def check_gradle_bearbeiter(project, command):
+    """Nur check und Validator, offline: kein :tooling:sync:run (pr, sources-check), keine Init-Skripte, fremden Projekte.
+
+    `-p <Pfad>` nur mit der Projektwurzel oder einem Worktree des Projekts: Die Sitzung läuft im Haupt-Checkout, der Pflege-Lauf im Worktree.
+    """
     tokens = split_or_deny(command)
     if "--offline" not in tokens:
         deny("bearbeiter: gradlew nur mit --offline, z. B. './gradlew check --offline'.")
-    for t in tokens[1:]:
+    rest = tokens[1:]
+    while rest:
+        t = rest[0]
+        if t in ("-p", "--project-dir"):
+            allowed_roots = {os.path.realpath(project), *worktrees(project)}
+            if len(rest) < 2 or not os.path.isabs(rest[1]) or os.path.realpath(rest[1]) not in allowed_roots:
+                deny(f"bearbeiter: {t} nur mit der Projektwurzel oder einem Worktree des Projekts (absoluter Pfad).")
+            rest = rest[2:]
+            continue
         if not (t in GRADLE_STRICT_FLAGS or BEARBEITER_TASK.match(t) or BEARBEITER_ARGS.match(t)):
-            deny(f"gradlew-Argument nicht erlaubt: {t}. Erlaubt: check, :tooling:validate:run [--args=…], --offline, -q, --console=plain.")
+            deny(f"gradlew-Argument nicht erlaubt: {t}. Erlaubt: check, :tooling:validate:run [--args=…], --offline, -p <Worktree>, -q, --console=plain.")
+        rest = rest[1:]
 
 
-def check_bash(profile, root, command):
+def check_bash(profile, project, command):
     if not PROFILES[profile]["bash"]:
         deny(f"Bash ist für {profile} nicht erlaubt.")
     command = command.strip()
@@ -222,10 +235,10 @@ def check_bash(profile, root, command):
     strict = PROFILES[profile].get("strict_bash")
     first = command.split(" ", 1)[0]
     if first == "./gradlew":
-        return check_gradle_strict(command) if strict else check_gradle_bearbeiter(command)
+        return check_gradle_strict(command) if strict else check_gradle_bearbeiter(project, command)
     if first == "git" and strict:
-        return check_git(profile, root, command)
-    check_search(profile, root, command)
+        return check_git(profile, project, command)
+    check_search(profile, project, command)
 
 
 def inside(root, path, patterns):
@@ -273,7 +286,7 @@ def main():
         deny(f"Eingabe nicht lesbar: {e}")
 
     if tool == "Bash":
-        check_bash(profile, pick_root(root, data.get("cwd")), str(args.get("command", "")))
+        check_bash(profile, root, str(args.get("command", "")))
     elif tool in ("Write", "Edit", "NotebookEdit"):
         path = args.get("file_path") or args.get("notebook_path")
         root = pick_root(root, path)
