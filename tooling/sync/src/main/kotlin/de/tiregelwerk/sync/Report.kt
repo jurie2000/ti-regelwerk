@@ -1,7 +1,14 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.databind.JsonNode
-import java.io.IOException
+import de.tiregelwerk.sync.ReportInput.Entry
+import de.tiregelwerk.sync.ReportInput.Inputs
+import de.tiregelwerk.sync.ReportInput.Link
+import de.tiregelwerk.sync.ReportInput.cell
+import de.tiregelwerk.sync.ReportInput.list
+import de.tiregelwerk.sync.ReportInput.load
+import de.tiregelwerk.sync.ReportInput.norm
+import de.tiregelwerk.sync.ReportInput.str
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -11,148 +18,23 @@ import java.nio.file.Path
  * zugeordnet, ohne diese Datei über die Aussage (bei `teilweise` über `suggestedStatement`); Neues ohne Beleg steht unter „Was prüfen?“.
  */
 object Report {
-    private val WS = Regex("\\s+")
     private val REJECTED = setOf("nicht_belegt", "nicht_auffindbar")
 
-    private fun norm(s: String?) = s.orEmpty().replace(WS, " ").trim()
-
-    private fun cell(s: String?) = norm(s).replace("|", "\\|")
-
-    /** Das LLM liefert Kandidaten in wechselnder Reihenfolge; der Bericht ordnet sie fest nach ID. */
-    private val CANDIDATE_ORDER = compareBy<JsonNode, String>(NaturalOrder) { it.str("id").orEmpty() }
-
-    private fun JsonNode?.str(key: String): String? = this?.get(key)?.takeIf { !it.isNull }?.asText()
-
-    private fun JsonNode?.list(key: String): List<JsonNode> =
-        this
-            ?.get(key)
-            ?.takeIf { it.isArray }
-            ?.toList()
-            .orEmpty()
-
-    private fun listFile(
-        file: Path,
-        key: String,
-    ): List<JsonNode> {
-        if (!Files.exists(file)) return emptyList()
-        val tree = RunFiles.yaml.readTree(file.toFile())
-        return if (tree.isArray) tree.toList() else tree.list(key)
-    }
-
-    /** Geänderte Datei unter `data/`: [added] = neu angelegt, [old] = Stand in `HEAD`. */
-    private class Changed(
-        val path: String,
-        val added: Boolean,
-        val node: JsonNode,
-        val old: JsonNode?,
-    )
-
-    private class Entry(
-        val node: JsonNode,
-        val dir: String,
-        val added: Boolean,
-    ) {
-        val id = node.str("id")!!
-        val factIds: List<String> =
-            (node.list("basedOn") + node.list("steps").flatMap { it.list("basedOn") }).map { it.asText() }.distinct()
-    }
-
-    private class Link(
-        val candidate: JsonNode,
-        val verified: JsonNode?,
-        located: JsonNode?,
-    ) {
-        /** Urteil aus `verified.yaml`; fehlt der Kandidat dort, gilt `nicht_auffindbar` aus `located.yaml`. */
-        val verdict =
-            verified.str("verdict") ?: located.str("status")?.takeIf { it == "nicht_auffindbar" } ?: "ohne Urteil"
-    }
-
-    /** Eingaben eines Laufs, einmal geladen; jeder Abschnitt des Berichts liest daraus. */
-    private class Inputs(
-        val runId: String,
-        val dir: Path,
-        val triage: JsonNode,
-        val sources: List<JsonNode>,
-        val candidates: List<JsonNode>,
-        val located: Map<String?, JsonNode>,
-        val facts: List<JsonNode>,
-        val entries: List<Entry>,
-        val allFacts: Map<String, JsonNode>,
-        verified: Map<String?, JsonNode>,
-        idToCandidate: Map<String, String?>?,
-    ) {
-        val links = candidates.map { Link(it, verified[it.str("id")], located[it.str("id")]) }
-        val accepted = links.filter { it.verdict == "belegt" || it.verdict == "teilweise" }
-        val questions = links.flatMap { l -> l.verified.list("questions").map { l to it } }
-        val coverage = CoverageReport.part(dir)
-
-        /** Fakt-ID → belegter Kandidat: über `fact-ids.yaml`, sonst über die gleiche Aussage. */
-        val byFact: Map<String, Link?> =
-            facts.associate { f ->
-                f.str("id")!! to
-                    if (idToCandidate != null) {
-                        accepted.firstOrNull { it.candidate.str("id") == idToCandidate[f.str("id")] }
-                    } else {
-                        accepted.firstOrNull { statementOf(it) == norm(f.str("statement")) }
-                    }
-            }
-
-        fun statementOf(l: Link) =
-            norm((if (l.verdict == "teilweise") l.verified.str("suggestedStatement") else null) ?: l.candidate.str("statement"))
-
-        fun locator(l: Link): JsonNode? =
-            l.verified?.get("locator")?.takeIf { it.isObject } ?: located[l.candidate.str("id")]?.get("locator")?.takeIf { it.isObject }
-
-        private fun version(source: String?) = sources.firstOrNull { it.str("id") == source }.str("newVersion") ?: "?"
-
-        fun place(l: Link): String {
-            val loc = locator(l)
-            val kw = loc.str("keyword")
-            val req = loc.str("requirement")?.let { it + (kw?.let { k -> " ($k)" } ?: "") }
-            val text =
-                listOfNotNull(
-                    "${l.candidate.str("source")} ${version(l.candidate.str("source"))}",
-                    loc.str("section")?.let { "Abschnitt $it" },
-                    loc.str("page")?.let { "S. $it" },
-                    req,
-                ).joinToString(", ")
-            return loc.str("link")?.let { "[${cell(text)}]($it)" } ?: cell(text)
-        }
-    }
-
-    /** `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). */
+    /**
+     * `null`, wenn `verified.yaml` fehlt (dann gibt es nichts zu berichten). [compact] lässt unter „Fakten ohne geänderten
+     * Eintrag“ die belegten Zeilen weg (für einen zu langen PR-Text) und nennt ihre Zahl.
+     */
     fun build(
         root: Path,
         runId: String,
         runner: Runner = SystemRunner,
+        compact: Boolean = false,
     ): String? {
         val dir = RunFiles.runDir(root, runId)
         if (!Files.exists(dir.resolve("verified.yaml"))) return null
         val d = load(root, runId, dir, runner)
-        return header(d) + whatToCheck(d) + entriesSection(d) + looseFactsSection(d) + answeredSection(d) + rejectedSection(d) +
+        return header(d) + whatToCheck(d) + entriesSection(d) + looseFactsSection(d, compact) + answeredSection(d) + rejectedSection(d) +
             d.coverage?.markdown.orEmpty() + followUpSection(d.links) + openPointsSection(d)
-    }
-
-    private fun load(
-        root: Path,
-        runId: String,
-        dir: Path,
-        runner: Runner,
-    ): Inputs {
-        val (facts, entries) = changes(root, runner)
-        return Inputs(
-            runId = runId,
-            dir = dir,
-            triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile()),
-            sources = listFile(dir.resolve("sources.yaml"), "sources"),
-            candidates = listFile(dir.resolve("candidates.yaml"), "candidates").sortedWith(CANDIDATE_ORDER),
-            located = listFile(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") },
-            facts = facts,
-            entries = entries,
-            allFacts = allFacts(root),
-            verified = listFile(dir.resolve("verified.yaml"), "verified").associateBy { it.str("candidate") },
-            idToCandidate = factIdMap(dir),
-        )
     }
 
     private fun header(d: Inputs): String {
@@ -271,17 +153,30 @@ object Report {
                 }
             }
 
-    private fun looseFactsSection(d: Inputs): String {
+    private fun looseFactsSection(
+        d: Inputs,
+        compact: Boolean,
+    ): String {
         val used = d.entries.flatMap { it.factIds }.toSet()
         val loose = d.facts.filter { it.str("id") !in used }
         if (loose.isEmpty()) return ""
+        val shown = if (compact) loose.filter { d.byFact[it.str("id")]?.verdict != "belegt" } else loose
+        val omitted = loose.size - shown.size
+        val hint =
+            if (omitted == 0) {
+                ""
+            } else {
+                "Gekürzt: $omitted belegte Fakten fehlen in dieser Tabelle (PR-Text zu lang). Sie stehen im Diff unter " +
+                    "`data/facts/`, der volle Bericht liegt lokal in `runs/${d.runId}/pruefbericht.md`.\n\n"
+            }
         val rows =
-            loose.joinToString("") {
+            shown.joinToString("") {
                 val l = d.byFact[it.str("id")]
                 val quote = l?.let { x -> "„${cell(x.candidate.str("quote"))}“" } ?: "–"
                 "| ${it.str("id")} | ${cell(it.str("statement"))} | ${l?.let(d::place) ?: "–"} | $quote | ${l?.verdict ?: "ohne Beleg"} |\n"
             }
-        return "### Fakten ohne geänderten Eintrag\n\n| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |\n|---|---|---|---|---|\n$rows\n"
+        val table = "| Fakt | Aussage | Fundstelle | Prüfzitat | Urteil |\n|---|---|---|---|---|\n$rows\n"
+        return "### Fakten ohne geänderten Eintrag\n\n$hint$table"
     }
 
     private fun answeredSection(d: Inputs): String {
@@ -363,13 +258,6 @@ object Report {
             }
     }
 
-    /** Fakt-ID → Kandidat aus `fact-ids.yaml` (P-013); `null`, wenn die Datei fehlt (dann gilt der Vergleich über die Aussage). */
-    private fun factIdMap(dir: Path): Map<String, String?>? {
-        val file = dir.resolve(AssignIds.OUTPUT)
-        if (!Files.exists(file)) return null
-        return listFile(file, "ids").associate { it.str("id")!! to it.str("candidate") }
-    }
-
     /** Eine Frage gilt als beantwortet, wenn der Agent sie eingeordnet (`class: beantwortet`) und eine Antwort mit Fundstelle gegeben hat. */
     private const val MULTI_WARNING = "mehrere Aussagen?"
 
@@ -382,46 +270,4 @@ object Report {
     private fun isAnswered(q: JsonNode) = q.str("class") == ANSWERED && !q.str("answer").isNullOrBlank()
 
     private fun blocking(q: JsonNode) = if (q.str("blocking") in setOf("ja", "true")) "blockierend" else "nicht blockierend"
-
-    private fun allFacts(root: Path): Map<String, JsonNode> {
-        val dir = root.resolve("data/facts")
-        if (!Files.isDirectory(dir)) return emptyMap()
-        return Files
-            .list(dir)
-            .use { s -> s.filter { it.toString().endsWith(".yaml") }.toList() }
-            .flatMap { listFile(it, "facts") }
-            .associateBy { it.str("id")!! }
-    }
-
-    /** Neue oder geänderte Fakten und Modell-Einträge in `data/` gegenüber `HEAD` (Arbeitsbaum, auch ungetrackt). */
-    private fun changes(
-        root: Path,
-        runner: Runner,
-    ): Pair<List<JsonNode>, List<Entry>> {
-        val status = runner.run(root, listOf("git", "-c", "core.quotepath=off", "status", "--porcelain", "-uall", "--", "data"))
-        if (status.exit != 0) throw IOException("git status fehlgeschlagen: ${status.err.trim()}")
-        val changed =
-            status.out.lines().filter { it.length > 3 && it[0] != 'D' && it[1] != 'D' }.mapNotNull { line ->
-                val path = line.substring(3).trim().trim('"')
-                val file = root.resolve(path)
-                if (!path.endsWith(".yaml") || !Files.isRegularFile(file)) return@mapNotNull null
-                val old = runner.run(root, listOf("git", "show", "HEAD:$path")).takeIf { it.exit == 0 }?.out
-                Changed(path, old == null, RunFiles.yaml.readTree(file.toFile()), old?.let { RunFiles.yaml.readTree(it) })
-            }
-        val facts =
-            changed.filter { it.path.startsWith("data/facts/") }.flatMap { c ->
-                val oldById =
-                    c.old
-                        ?.takeIf { it.isArray }
-                        ?.associateBy { it.str("id") }
-                        .orEmpty()
-                c.node.filter { it.str("id") !in oldById || oldById[it.str("id")] != it }
-            }
-        val entries =
-            changed
-                .filter { it.path.startsWith("data/model/") && it.node.isObject && it.node.has("id") && it.node != it.old }
-                .map { Entry(it.node, it.path.removePrefix("data/model/").substringBefore('/'), it.added) }
-                .sortedBy { it.id }
-        return facts to entries
-    }
 }
