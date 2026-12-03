@@ -110,7 +110,8 @@ kopieren.
 
 ## Pflege-Werkzeuge
 
-Aufruf: `./gradlew -q :tooling:sync:run --args="<befehl> --run <id>"`.
+Aufruf: `./gradlew -q :tooling:sync:run --args="<befehl> --run <id>"`, im Pflege-Lauf mit
+`-p <wt>` und `--root <wt>`.
 
 ### Ausgaben der Agent-Schritte prüfen
 
