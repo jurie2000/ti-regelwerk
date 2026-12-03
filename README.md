@@ -145,6 +145,48 @@ Worktree-Pfad) und schreibt die Eingabedatei:
 | `bearbeiter` | `triage.yaml` | keine | Modus |
 | übrige | Lauf vorhanden | keine | nichts weiter |
 
+## Quellen auf Änderungen prüfen
+
+`check-updates` vergleicht ohne KI und ohne `triage.yaml` die Quellen aus
+`data/sources/` und die Einstiegsseiten aus `rules/discover.yaml` mit dem
+zuletzt gesehenen Katalog:
+
+```
+./gradlew -q :tooling:sync:run --args="check-updates"
+```
+
+| Fund | Bedeutung |
+|---|---|
+| neue Version | die Dokumentseite einer erfassten Quelle nennt eine andere höchste Version |
+| geändert | der Inhalt unter der erfassten URL hat einen anderen Hash |
+| neues Dokument | Dokument oder Release-Paket fehlt im Vergleichsstand |
+| entfallen | steht im Vergleichsstand, wird nicht mehr gelistet (nichts wird gelöscht) |
+| unklar | Abruf fehlgeschlagen oder Version nicht auflösbar |
+
+Die Ausgabe liegt unter `runs/check-updates/`: `report.yaml`, `summary.md`,
+`catalog.yaml` (aktueller Katalog) und bei Funden `issue.md`. Ist eine
+Einstiegsseite nicht abrufbar oder listet sie nichts, bricht der Befehl ab
+(Exit-Code 3).
+
+**Vergleichsstand:** `monitoring/catalog.yaml` (nur URL, Dokumenttyp, Titel,
+ggf. Version). Fehlt die Datei, legt der Befehl sie an und meldet keine neuen
+oder entfallenen Dokumente. Eine vorhandene Datei ändert er nie. Neuer Stand:
+`runs/check-updates/catalog.yaml` dorthin kopieren und per PR übernehmen.
+
+**Wochenlauf:** Der Workflow `spec-sync` führt den Befehl montags und per
+Hand-Start aus. Neue Funde kommen in das offene Issue mit Label
+`check-updates` (sonst entsteht eines), schon gemeldete nicht noch einmal,
+auch nicht nach dem Schließen. Ausnahme `unklar`: Diese Funde gelten nur als
+gemeldet, solange ihr Issue offen ist. Ohne neue Funde passiert nichts. Der Bericht
+hängt als Artefakt `check-updates` am Lauf. Ein Pflege-Lauf wird nicht
+automatisch gestartet, `data/` bleibt unverändert.
+
+**Roter Lauf:** Im Log den fehlgeschlagenen Schritt öffnen. Bei einer nicht
+abrufbaren oder leeren Einstiegsseite nennt die Meldung die URL: Seite im
+Browser prüfen, bei vorübergehender Störung den Lauf neu starten, bei
+geändertem Seitenaufbau ein Issue anlegen. Ein roter Lauf sagt nichts darüber,
+ob sich Quellen geändert haben.
+
 ## Lizenzen
 
 Code: MIT (`LICENSE`). Daten in `data/`: CC BY 4.0 (`data/LICENSE`). Wer die

@@ -39,9 +39,10 @@ class SourcesChecker(
     private val timeout: Duration = Duration.ofSeconds(30),
     private val maxBytes: Int = 20 * 1024 * 1024,
     fixtures: java.nio.file.Path? = null,
+    retryPause: Duration = Duration.ofSeconds(1),
     private val today: () -> LocalDate = LocalDate::now,
 ) {
-    private val fetcher = Fetcher(allowedHosts, allowedSchemes, timeout, maxBytes, fixtures)
+    private val fetcher = Fetcher(allowedHosts, allowedSchemes, timeout, maxBytes, fixtures, retryPause)
 
     fun check(sources: List<ScopeSource>): List<SourceResult> {
         sources.forEach { fetcher.requireAllowed(URI.create(it.url), "Quelle ${it.id}") }
@@ -77,7 +78,7 @@ class SourcesChecker(
                     )
             }
         } catch (e: IOException) {
-            result("unklar", source.url, note = "Abruf fehlgeschlagen: ${e.message}")
+            result("unklar", source.url, note = "Abruf fehlgeschlagen: ${e.describe()}")
         }
     }
 
@@ -101,7 +102,7 @@ class SourcesChecker(
             } else {
                 page.body
             }
-        return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+        return sha256Hex(bytes)
     }
 
     companion object {
@@ -115,6 +116,8 @@ class SourcesChecker(
             )
     }
 }
+
+internal fun sha256Hex(bytes: ByteArray): String = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
 /** Liest `runs/<id>/scope.yaml`, schreibt `runs/<id>/sources.yaml` (atomar). */
 object SourcesCheck {

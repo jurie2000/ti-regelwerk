@@ -13,3 +13,6 @@
 - name: tooling
   color: "1d76db"
   description: Code, Schema, Workflows, keine Daten
+- name: check-updates
+  color: "fbca04"
+  description: Funde von check-updates - Pflege-Lauf spec-sync prüfen

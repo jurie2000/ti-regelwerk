@@ -5,6 +5,11 @@ import java.io.IOException
 import java.net.URI
 import java.nio.file.Path
 
+/** Dokumenttyp der Release-Pakete und `art` ihrer Einstiegsseite. */
+internal const val RELEASE_DOC_TYPE = "release"
+
+internal const val DISCOVER_RULES = "rules/discover.yaml"
+
 /** Einstiegsseite aus `rules/discover.yaml`. */
 data class EntryPage(
     val url: String,
@@ -14,6 +19,19 @@ data class EntryPage(
 data class DiscoverRules(
     val entryPages: List<EntryPage>,
 )
+
+/** Führt [block] aus; Lese- und Parsefehler nennen [file]. */
+internal fun <T> reading(
+    file: Path,
+    block: () -> T,
+): T =
+    try {
+        block()
+    } catch (e: IOException) {
+        throw IOException("$file nicht lesbar: ${e.describe()}", e)
+    }
+
+internal fun readDiscoverRules(file: Path): DiscoverRules = reading(file) { RunFiles.yaml.readValue<DiscoverRules>(file.toFile()) }
 
 /** Ein mögliches Dokument im Katalog. `version` ist nur gesetzt, wenn es zu den Hinweisen passte und aufgelöst wurde. */
 data class CatalogEntry(
@@ -34,7 +52,7 @@ class Discoverer(
 ) {
     private val _skippedLinks = mutableListOf<String>()
 
-    /** Syntaktisch ungültige Links des letzten [discover]-Aufrufs (`<href> auf <Seite>`), damit sie sichtbar bleiben. */
+    /** Syntaktisch ungültige Links des letzten [discover]- oder [listed]-Aufrufs und der [latest]-Aufrufe danach (`<href> auf <Seite>`), damit sie sichtbar bleiben. */
     val skippedLinks: List<String> get() = _skippedLinks
 
     fun discover(
@@ -56,31 +74,57 @@ class Discoverer(
         }
     }
 
+    /**
+     * Links einer einzelnen Einstiegsseite ohne Versionsauflösung, für `check-updates`. Anders als [discover] zählen auf
+     * Seiten mit `art: release` auch die Release-Pakete `/releases/<Name>/` (Dokumenttyp `release`).
+     */
+    fun listed(entry: EntryPage): List<CatalogEntry> {
+        _skippedLinks.clear()
+        val page = fetcher.fetch(URI.create(entry.url), "Einstiegsseite ${entry.url}")
+        return documentLinks(page, releases = entry.art == RELEASE_DOC_TYPE).distinctBy { it.url }.map { it.copy(foundOn = entry.url) }
+    }
+
     /** Dokumentseiten `/docs/<Typ>/<Typ>_<Name>/` im Inhalt (ohne Navigation, Seitenleiste, Kopf, Fuß). */
-    private fun documentLinks(page: Page): List<CatalogEntry> =
+    private fun documentLinks(
+        page: Page,
+        releases: Boolean = false,
+    ): List<CatalogEntry> =
         LINK
             .findAll(CONTENT_NOISE.replace(page.text(), ""))
             .mapNotNull { m ->
                 val uri = resolveOrNull(page, m.groupValues[1]) ?: return@mapNotNull null
                 // mailto:, javascript: u. ä. sind opake URIs ohne Pfad
                 val uriPath = uri.path ?: return@mapNotNull null
-                val path = DOC_PATH.matchEntire(uriPath) ?: return@mapNotNull null
+                val doc = DOC_PATH.matchEntire(uriPath)?.let { it.groupValues[1] to it.groupValues[2] }
+                val release = RELEASE_PATH.takeIf { releases }?.matchEntire(uriPath)?.let { RELEASE_DOC_TYPE to it.groupValues[1] }
+                val (docType, name) = doc ?: release ?: return@mapNotNull null
                 if (!fetcher.isAllowed(uri)) return@mapNotNull null
-                val title = TAGS.replace(m.groupValues[2], "").trim().ifEmpty { path.groupValues[2] }
-                CatalogEntry(title, uri.withoutQuery(), path.groupValues[1], null, "")
+                val title = TAGS.replace(m.groupValues[2], "").trim().ifEmpty { name }
+                CatalogEntry(title, uri.withoutQuery(), docType, null, "")
             }.toList()
 
-    /** Höchste Version aus den Links `<Name>_V<x.y.z>/` der Dokumentseite; ohne Treffer oder bei Fehler unverändert. */
-    private fun resolveVersion(doc: CatalogEntry): CatalogEntry {
-        val page = runCatching { fetcher.fetch(URI.create(doc.url), "Dokumentseite ${doc.title}") }.getOrNull() ?: return doc
-        val name = DOC_PATH.matchEntire(URI.create(doc.url).path)?.groupValues?.get(2) ?: return doc
+    /** Wie [latest]; ohne Treffer oder bei Fehler unverändert. */
+    private fun resolveVersion(doc: CatalogEntry): CatalogEntry =
+        try {
+            latest(doc) ?: doc
+        } catch (_: IOException) {
+            doc
+        }
+
+    /**
+     * Höchste Version aus den Links `<Name>_V<x.y.z>/` der Dokumentseite, `null` ohne Treffer.
+     * Fehlgeschlagener Abruf: `IOException`.
+     */
+    fun latest(doc: CatalogEntry): CatalogEntry? {
+        val name = DOC_PATH.matchEntire(URI.create(doc.url).path)?.groupValues?.get(2) ?: return null
+        val page = fetcher.fetch(URI.create(doc.url), "Dokumentseite ${doc.title}")
         val versioned = Regex("""href="([^"]*/${Regex.escape(name)}_V(\d+\.\d+\.\d+(?:-\d+)?)/?)"""")
         val best =
             versioned
                 .findAll(page.text())
                 .mapNotNull { m -> resolveOrNull(page, m.groupValues[1])?.let { it to m.groupValues[2] } }
                 .filter { (uri, _) -> fetcher.isAllowed(uri) }
-                .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return doc
+                .maxWithOrNull(compareBy(VersionOrder) { it.second }) ?: return null
         return doc.copy(url = best.first.withoutQuery(), version = best.second)
     }
 
@@ -117,6 +161,7 @@ class Discoverer(
         val LINK = Regex("""<a\s[^>]*?href="([^"]*)"[^>]*>(.*?)</a>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
         val TAGS = Regex("""<[^>]+>""")
         val DOC_PATH = Regex("""/docs/([A-Za-z]+)/(\1_[^/]+)/?""")
+        val RELEASE_PATH = Regex("""/releases/([^/]+)/?""")
         val CONTENT_NOISE =
             Regex("""<(nav|aside|header|footer|script|style)\b.*?</\1>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
     }
@@ -141,17 +186,12 @@ object Discover {
         root: Path,
         runId: String,
         discoverer: Discoverer = Discoverer(),
-        rulesFile: Path = root.resolve("rules/discover.yaml"),
+        rulesFile: Path = root.resolve(DISCOVER_RULES),
     ): List<CatalogEntry> {
         val dir = RunFiles.runDir(root, runId)
         val triage = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve("triage.yaml").toFile())
         val hints = listOf("sourceHints", "keywords").flatMap { key -> (triage[key] as? List<*>).orEmpty().map { it.toString() } }
-        val rules =
-            try {
-                RunFiles.yaml.readValue<DiscoverRules>(rulesFile.toFile())
-            } catch (e: IOException) {
-                throw IOException("rules/discover.yaml nicht lesbar: ${e.message}", e)
-            }
+        val rules = readDiscoverRules(rulesFile)
         val entries = discoverer.discover(rules.entryPages, hints)
         RunFiles.writeYaml(dir.resolve("catalog.yaml"), mapOf("entries" to entries))
         return entries
