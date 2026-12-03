@@ -1,6 +1,9 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.annotation.JsonInclude
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.JsonMappingException
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory
 import com.fasterxml.jackson.dataformat.yaml.YAMLGenerator
@@ -25,6 +28,41 @@ internal object RunFiles {
             .ObjectMapper()
 
     private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+
+    private val MODES = setOf("neu", "spec", "korrektur")
+
+    fun triage(file: Path): JsonNode = reading("triage.yaml") { yaml.readTree(file.toFile()) }
+
+    /** `mode` aus dem Inhalt von `triage.yaml`. */
+    fun mode(triage: JsonNode): String {
+        val mode = triage["mode"]?.asText()
+        return requireNotNull(mode?.takeIf { it in MODES }) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
+    }
+
+    /**
+     * Führt [read] aus und meldet defekte Inhalte als Eingabefehler mit [name] und Feld, ohne den Wert zu wiederholen.
+     */
+    fun <T> reading(
+        name: String,
+        read: () -> T,
+    ): T =
+        try {
+            read()
+        } catch (e: JsonProcessingException) {
+            throw invalid(name, e, e)
+        } catch (e: IllegalArgumentException) {
+            throw invalid(name, e.cause, e)
+        }
+
+    private fun invalid(
+        name: String,
+        detail: Throwable?,
+        cause: Exception,
+    ): IllegalArgumentException {
+        val field = (detail as? JsonMappingException)?.path?.mapNotNull { it.fieldName }?.joinToString(".")
+        val where = if (field.isNullOrEmpty()) "" else ", Feld $field"
+        return IllegalArgumentException("$name: nicht lesbar$where (fehlt oder falscher Typ)", cause)
+    }
 
     /** `<root>/runs/<runId>`; ungültige Lauf-IDs (Pfadanteile) sind ein Fehler. */
     fun runDir(

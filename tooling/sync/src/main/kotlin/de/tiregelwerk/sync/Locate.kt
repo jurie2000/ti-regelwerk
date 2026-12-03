@@ -49,8 +49,9 @@ internal data class Toc(
 
 /** `locate`: findet das Prüfzitat im zitierten Abschnitt und baut die Fundstelle. */
 object Locate {
-    private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
-    private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
+    internal val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
+    internal val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
+    private val CANDIDATE_ID = Regex("K-[0-9]{3,6}")
     private const val REQ = """(?:[A-Z]+\d?-)?A_\d+(?:-\d+)?"""
     private val REQ_ANY = Regex("""\b$REQ\b""")
 
@@ -219,21 +220,28 @@ object Locate {
         return Locator(entry.number, page, entry.anchor, requirement, keyword(text, range), link)
     }
 
+    /**
+     * `candidates.yaml` als Liste oder unter `candidates`. Die IDs stammen vom `extractor` und gehen in Meldungen an
+     * die Hauptsitzung, darum nur `K-<Zahl>`; die Meldung wiederholt den Wert nicht.
+     */
+    internal fun readCandidates(file: Path): List<Candidate> {
+        val tree = RunFiles.reading("candidates.yaml") { RunFiles.yaml.readTree(file.toFile()) }
+        val list: JsonNode = if (tree.isArray) tree else requireNotNull(tree["candidates"]) { "candidates.yaml: Liste fehlt" }
+        return list.mapIndexed { i, node ->
+            val name = "candidates.yaml: Eintrag ${i + 1}"
+            val candidate = RunFiles.reading(name) { RunFiles.yaml.convertValue<Candidate>(node) }
+            require(CANDIDATE_ID.matches(candidate.id)) { "$name: id entspricht nicht ${CANDIDATE_ID.pattern}" }
+            candidate
+        }
+    }
+
     /** Liest `candidates.yaml`, `sources.yaml` und `text/<quelle>/toc.yaml`; schreibt `located.yaml`. */
     fun run(
         root: Path,
         runId: String,
     ): List<LocateResult> {
         val dir = RunFiles.runDir(root, runId)
-        val tree = RunFiles.yaml.readTree(dir.resolve("candidates.yaml").toFile())
-        val list: JsonNode =
-            if (tree.isArray) {
-                tree
-            } else {
-                tree["candidates"]
-                    ?: throw IllegalArgumentException("candidates.yaml: Liste fehlt")
-            }
-        val candidates = RunFiles.yaml.convertValue<List<Candidate>>(list)
+        val candidates = readCandidates(dir.resolve("candidates.yaml"))
         val sources = RunFiles.yaml.readValue<Map<String, List<SourceResult>>>(dir.resolve("sources.yaml").toFile())["sources"].orEmpty()
         val results = candidates.map { locate(dir, it, sources) }
         RunFiles.writeYaml(dir.resolve("located.yaml"), mapOf("results" to results))

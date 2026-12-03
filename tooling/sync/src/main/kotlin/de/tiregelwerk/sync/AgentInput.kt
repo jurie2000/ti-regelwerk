@@ -1,12 +1,31 @@
 package de.tiregelwerk.sync
 
-import com.fasterxml.jackson.module.kotlin.convertValue
 import com.fasterxml.jackson.module.kotlin.readValue
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+
+/** Agents, für die `agent-input` einen Auftrag erzeugt. */
+enum class Agent {
+    EXTRACTOR,
+    GEGENPRUEFER,
+    BEARBEITER,
+    PRUEFER,
+    NACHPRUEFER,
+    ABNAHME,
+    ;
+
+    val id = name.lowercase()
+
+    companion object {
+        fun of(id: String) =
+            requireNotNull(entries.firstOrNull { it.id == id }) {
+                "Unbekannter Agent: $id (erlaubt: ${entries.joinToString { it.id }})"
+            }
+    }
+}
 
 /** Eintrag in `verify-input.yaml`. Nur diese Felder: nie `note` oder `confidence` des `extractor` bzw. von `locate`. */
 data class VerifyInput(
@@ -34,59 +53,76 @@ data class SectionInput(
  * Die Ausgabe enthält nur Pfade, Lauf-ID und Modus, nie Texte aus Quellen (diese stehen in den Dateien).
  */
 object AgentInput {
-    val AGENTS = listOf("extractor", "gegenpruefer", "bearbeiter", "pruefer", "nachpruefer", "abnahme")
-    private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
-    private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
-    private val MODES = setOf("neu", "spec", "korrektur")
-
     /** Schreibt die Eingabedatei des Agenten (falls er eine hat) und liefert den Auftragstext. */
     fun run(
         root: Path,
         runId: String,
-        agent: String,
+        agent: Agent,
     ): String {
-        require(agent in AGENTS) { "Unbekannter Agent: $agent (erlaubt: ${AGENTS.joinToString()})" }
         val worktree = root.toAbsolutePath().normalize()
         val dir = RunFiles.runDir(worktree, runId)
         require(dir.isDirectory()) { "Lauf fehlt: $dir" }
         val head = listOf("Lauf-ID: $runId", "Worktree: $worktree (alle Pfade absolut unter diesem Pfad)")
-        val more =
+        val agentLines =
             when (agent) {
-                "extractor" -> extractor(dir)
-                "gegenpruefer" -> listOf("Eingabe: ${verifyInput(dir)}")
-                "bearbeiter" -> listOf("Modus: ${mode(dir)}")
-                else -> emptyList()
+                Agent.EXTRACTOR -> writeExtractInput(dir)
+                Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
+                Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.triage(required(dir, "triage.yaml")))}")
+                Agent.PRUEFER, Agent.NACHPRUEFER, Agent.ABNAHME -> emptyList()
             }
-        return (head + more).joinToString("\n")
+        return (head + agentLines).joinToString("\n")
     }
 
-    private fun verifyInput(dir: Path): Path {
-        val tree = RunFiles.yaml.readTree(required(dir, "candidates.yaml").toFile())
-        val list = if (tree.isArray) tree else requireNotNull(tree["candidates"]) { "candidates.yaml: Liste fehlt" }
+    private fun writeVerifyInput(dir: Path): Path {
+        val candidates = Locate.readCandidates(required(dir, "candidates.yaml"))
+        val locatedFile = required(dir, "located.yaml")
         val located =
-            RunFiles.yaml
-                .readValue<Map<String, List<LocateResult>>>(required(dir, "located.yaml").toFile())["results"]
+            RunFiles
+                .reading("located.yaml") { RunFiles.yaml.readValue<Map<String, List<LocateResult>>>(locatedFile.toFile()) }["results"]
                 .orEmpty()
                 .associateBy { it.candidate }
         val entries =
-            RunFiles.yaml.convertValue<List<Candidate>>(list).map { c ->
-                val l = requireNotNull(located[c.id]) { "located.yaml: ${c.id} fehlt (locate erneut ausführen)" }
-                VerifyInput(c.id, c.source, c.section, c.quote, c.statement, l.status, l.reason, l.locator)
+            candidates.map { candidate ->
+                val location =
+                    requireNotNull(located[candidate.id]) { "located.yaml: ${candidate.id} fehlt (locate erneut ausführen)" }
+                VerifyInput(
+                    candidate.id,
+                    candidate.source,
+                    candidate.section,
+                    candidate.quote,
+                    candidate.statement,
+                    location.status,
+                    location.reason,
+                    location.locator,
+                )
             }
         return dir.resolve("verify-input.yaml").also { RunFiles.writeYaml(it, entries) }
     }
 
-    private fun extractor(dir: Path): List<String> {
-        val triage = RunFiles.yaml.readTree(required(dir, "triage.yaml").toFile())
-        val keywords = triage["keywords"]?.map { it.asText().lowercase() }.orEmpty().filter { it.isNotBlank() }
+    private fun writeExtractInput(dir: Path): List<String> {
+        val keywords = keywords(required(dir, "triage.yaml"))
         val text = dir.resolve("text")
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
-        val sources = text.listDirectoryEntries().filter { it.isDirectory() && SOURCE_ID.matches(it.name) }.sortedBy { it.name }
+        val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
+        // Der Name selbst steht nicht in der Meldung: Sie geht an die Hauptsitzung.
+        require(sources.all { Locate.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
         val sections = sources.flatMap { matching(it, keywords) }
         val file = dir.resolve("extract-input.yaml")
         RunFiles.writeYaml(file, mapOf("sections" to sections))
-        return listOf("Quellen: ${sources.joinToString { "$it" }}", "Eingabe: $file", "Abschnitte nach Stichworten:") +
-            sections.map { "- ${text.resolve(it.source).resolve(it.file)}" }.ifEmpty { listOf("- keine (aus toc.yaml wählen)") }
+        val hint = if (keywords.isEmpty()) listOf("Keine Stichworte in triage.yaml, daher keine Vorauswahl.") else emptyList()
+        return listOf("Quellen: ${sources.joinToString()}", "Eingabe: $file") + hint + joinLocations(text, sections)
+    }
+
+    private fun joinLocations(
+        text: Path,
+        sections: List<SectionInput>,
+    ) = listOf("Abschnitte nach Stichworten:") +
+        sections.map { "- ${text.resolve(it.source).resolve(it.file)}" }.ifEmpty { listOf("- keine (aus toc.yaml wählen)") }
+
+    private fun keywords(triage: Path): List<String> {
+        val keywords = RunFiles.triage(triage)["keywords"]
+        require(keywords != null && keywords.isArray) { "triage.yaml: keywords fehlt oder ist keine Liste" }
+        return keywords.map { it.asText().lowercase() }.filter { it.isNotBlank() }
     }
 
     /** Abschnitte einer Quelle in Dokumentreihenfolge, die zu einem Stichwort passen. */
@@ -94,24 +130,28 @@ object AgentInput {
         source: Path,
         keywords: List<String>,
     ): List<SectionInput> {
-        val requirements =
-            RunFiles.yaml
-                .readTree(required(source, "requirements.yaml").toFile())["requirements"]
-                ?.groupBy({ it["section"].asText() }, { it["title"].asText() })
-                .orEmpty()
-        return RunFiles.yaml
-            .readValue<Toc>(required(source, "toc.yaml").toFile())
-            .sections
+        val requirements = requirementTitles(source)
+        val tocName = "text/${source.name}/toc.yaml"
+        val tocFile = required(source, "toc.yaml")
+        val toc = RunFiles.reading(tocName) { RunFiles.yaml.readValue<Toc>(tocFile.toFile()) }
+        require(toc.sections.all { Locate.FILE.matches(it.file) }) { "$tocName: sections.file mit unzulässigem Namen" }
+        return toc.sections
             .filter { entry ->
                 val titles = (listOf(entry.title) + requirements[entry.number].orEmpty()).map { it.lowercase() }
-                FILE.matches(entry.file) && keywords.any { k -> titles.any { k in it } }
+                keywords.any { k -> titles.any { k in it } }
             }.map { SectionInput(source.name, it.number, it.file, it.title, requirements[it.number]?.size ?: 0) }
     }
 
-    private fun mode(dir: Path): String {
-        val mode = RunFiles.yaml.readTree(required(dir, "triage.yaml").toFile())["mode"]?.asText()
-        require(mode in MODES) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
-        return mode!!
+    /** Anforderungstitel je Abschnittsnummer aus `requirements.yaml`. */
+    private fun requirementTitles(source: Path): Map<String, List<String>> {
+        val name = "text/${source.name}/requirements.yaml"
+        val file = required(source, "requirements.yaml")
+        val list = RunFiles.reading(name) { RunFiles.yaml.readTree(file.toFile()) }["requirements"]
+        require(list != null && list.isArray) { "$name: requirements fehlt oder ist keine Liste" }
+        return list.groupBy(
+            { requireNotNull(it["section"]) { "$name: section fehlt" }.asText() },
+            { requireNotNull(it["title"]) { "$name: title fehlt" }.asText() },
+        )
     }
 
     private fun required(
