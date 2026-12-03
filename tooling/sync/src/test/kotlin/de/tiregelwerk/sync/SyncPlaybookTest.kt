@@ -11,6 +11,8 @@ import kotlin.test.assertTrue
 class SyncPlaybookTest {
     private val playbook = YAMLMapper().readTree(Path.of("../../playbooks/spec-sync.yaml").toFile())
 
+    private val command = Files.readString(Path.of("../../.claude/commands/spec-sync.md"))
+
     @Test
     fun `STEPS gleich schritte im Playbook`() {
         assertEquals(RunState.STEPS, playbook["schritte"].map { it["id"].asText() })
@@ -45,7 +47,7 @@ class SyncPlaybookTest {
 
     @Test
     fun `der Slash-Command nennt jeden Schritt, Befehl und Agent des Playbooks`() {
-        val text = Files.readString(Path.of("../../.claude/commands/spec-sync.md"))
+        val text = command
         assertTrue(text.startsWith("---\ndescription:"))
         playbook["schritte"].forEach {
             assertTrue(text.contains("`${it["id"].asText()}`"), "Schritt ${it["id"].asText()} fehlt im Command")
@@ -57,6 +59,15 @@ class SyncPlaybookTest {
         // Claude Code setzt den Auftrag für $ARGUMENTS ein; jeder Schritt meldet seinen Status über das Werkzeug run-state.
         assertTrue("\$ARGUMENTS" in text, "\$ARGUMENTS fehlt im Command")
         assertTrue("run-state" in COMMANDS && "run-state --run" in text, "Aufruf von run-state fehlt im Command")
+    }
+
+    @Test
+    fun `der Slash-Command ruft preflight, agent-input und check im Worktree auf`() {
+        listOf("preflight --root", "agent-input --run", "check --run").forEach { assertTrue(it in command, "$it fehlt") }
+        CheckStep.entries.forEach { assertTrue("check --step ${it.id}" in command, "${it.id} fehlt") }
+        val calls = Regex("""\./gradlew[^`\n]*:tooling:sync:run[^`\n]*""").findAll(command).map { it.value }.toList()
+        assertTrue(calls.isNotEmpty(), "kein Aufruf gefunden")
+        calls.forEach { assertTrue("-p <Worktree>" in it && "--root <Worktree>" in it, "nicht im Worktree: $it") }
     }
 
     @Test

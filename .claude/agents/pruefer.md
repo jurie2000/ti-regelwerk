@@ -68,6 +68,7 @@ Felder je Befund wie in `schema/review.json` (Skill `review-ablauf`, „Befundli
   nachweis: null
 ```
 
+- IDs in `ort` stehen so in `data/` (vorher per `grep` belegen), nie Zeilennummern.
 - Jeder Befund hat einen konkreten Fix. Ohne Fix ist er ungültig, lass ihn weg.
 - Kein Limit der Anzahl. Dasselbe Problem an mehreren Stellen ist ein Befund mit allen Orten.
 - Schwere: `hoch` = falsche oder unbelegte Aussage, falsche Änderungsart; `mittel` = Verstoß gegen den Datenvertrag;

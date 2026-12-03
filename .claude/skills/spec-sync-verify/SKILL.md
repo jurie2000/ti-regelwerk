@@ -15,13 +15,13 @@ Er schreibt nur `runs/<id>/verified.yaml`.
 
 ## Eingabe
 
-- `runs/<id>/verify-input.yaml` (legt die Hauptsitzung an): je Kandidat nur `id`, `source`, `section`, `quote`,
-  `statement` und die Fundstelle (Werkzeug `locate`) oder `nicht_auffindbar`. Nie `note` oder `confidence` des `extractor`.
+- `runs/<id>/verify-input.yaml` (erzeugt das Werkzeug `agent-input`): je Kandidat nur `id`, `source`, `section`,
+  `quote`, `statement`, `status`, `reason` und `locator`. Nie `note` oder `confidence` des `extractor`.
 - Den zitierten Abschnitt und seine Nachbarabschnitte aus `runs/<id>/text/<quelle>/`. Sonst nichts lesen.
 
 ## Arbeitsschritte je Kandidat
 
-1. `nicht_auffindbar` als Fundstelle: Urteil `nicht_auffindbar`, Grund übernehmen, nicht weiter prüfen.
+1. `status: nicht_auffindbar`: Urteil `nicht_auffindbar`, `reason` übernehmen, nicht weiter prüfen.
 2. Trägt die Stelle die Aussage, nicht mehr und nicht weniger? Wurde aus KANN ein MUSS, aus einem Beispiel
    eine Regel, aus einem Spezialfall der Normalfall?
 3. Gegenstellen suchen: per `grep` in allen Abschnitten der Quellen des Laufs nach Begriffen der Aussage.
@@ -62,6 +62,10 @@ Urteile: `belegt` · `teilweise` · `nicht_belegt` · `widersprüchlich` · `nic
 - `counterChecks.effect` nur aus: `bestätigt`, `präzisiert`, `schränkt ein`, `widerspricht`, `abweichende Fassung`, `keiner`.
   Andere Werte sind nicht erlaubt (der Prüfbericht meldet sie).
 - `locator` unverändert aus `verify-input.yaml` übernehmen, nichts erfinden.
+
+- Die Ausgabe prüft das Werkzeug `check`: genau ein YAML-Dokument, Werte mit Doppelpunkt in Anführungszeichen, jede
+  Frage mit `class`, jedes Urteil mit `reason`. `suggestedStatement` hält den Datenlint ein (Begriffe aus
+  `rules/vocabulary.yaml`, keine Abkürzungen wie „KT“, Punkt am Ende).
 
 ## Beispiele
 

@@ -23,7 +23,7 @@ Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unt
 
 Arbeite nach dem Skill `spec-sync-extract`.
 
-- Für den Auftrag liest du nur `runs/<id>/triage.yaml`, `runs/<id>/text/<quelle>/toc.yaml`, `runs/<id>/text/<quelle>/requirements.yaml`
+- Für den Auftrag liest du nur `runs/<id>/triage.yaml`, `runs/<id>/extract-input.yaml`, `runs/<id>/text/<quelle>/toc.yaml`, `runs/<id>/text/<quelle>/requirements.yaml`
   und die gewählten Abschnittsdateien.
 - Schreibe `runs/<id>/candidates.yaml` und `runs/<id>/coverage.yaml`.
 - Zitate wörtlich aus dem Abschnittstext, Aussagen in eigenen Worten.

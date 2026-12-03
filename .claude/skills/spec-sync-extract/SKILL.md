@@ -16,6 +16,8 @@ der gelesenen Abschnitte vertreten ist.
 ## Eingabe
 
 - `runs/<id>/triage.yaml` (Bereich, Stichworte).
+- `runs/<id>/extract-input.yaml` (Werkzeug `agent-input`): Abschnitte, deren Titel oder Anforderungstitel ein
+  Stichwort enthält. Vorauswahl, mit der du beginnst; Abweichungen nach Arbeitsschritt 1 sind erlaubt.
 - `runs/<id>/text/<quelle>/toc.yaml` und die Abschnittsdateien daneben. Nur diese lesen, nie ganze Dokumente.
 - `runs/<id>/text/<quelle>/requirements.yaml`: alle Anforderungen der Quelle (`id`, `section`, `title`) in Dokumentreihenfolge.
   In `toc.yaml` steht je Abschnitt die Zahl `requirements`.
@@ -27,7 +29,8 @@ der gelesenen Abschnitte vertreten ist.
 2. Je gelesener Aussage ein Kandidat. Eine Aussage je Kandidat: kein Semikolon, kein „sowie“ in `statement`.
    Sagt die Stelle zwei Dinge, werden es zwei Kandidaten (je eigenes `quote`).
 3. `statement`: eigene Worte, höchstens 300 Zeichen, Subjekt ausgeschrieben, ohne „dieser“ oder „siehe“,
-   ohne Kontext verständlich. Das Schlüsselwort der Stelle bleibt erhalten, nie abschwächen oder verstärken:
+   ohne Kontext verständlich. Der Datenlint gilt (Begriffe aus `rules/vocabulary.yaml`, keine Abkürzungen wie „KT“,
+   Punkt am Ende); Werte mit Doppelpunkt in Anführungszeichen. Das Schlüsselwort der Stelle bleibt erhalten, nie abschwächen oder verstärken:
    MUSS bleibt „muss“, SOLL bleibt „soll“, KANN bleibt „kann“, DARF NICHT bleibt „darf nicht“.
 4. `quote`: höchstens 15 Wörter, **wörtlich aus dem Abschnittstext**. `locate` sucht es dort (tolerant bei
    Leerzeichen und Silbentrennung). Kein Umschreiben, keine Auslassungspunkte.
