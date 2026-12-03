@@ -151,8 +151,8 @@ eines offenen Befunds, die es in `data/facts/` nicht gibt.
 
 Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree. Zwei
 Werkzeuge prüfen den Lauf und bauen die Eingaben der Agents. `/spec-sync` ruft
-sie noch nicht auf (Einbindung folgt in einem eigenen PR), bis dahin ruft man
-sie von Hand auf, mit dem absoluten Worktree-Pfad `<wt>`:
+sie selbst auf, dazu `check` (siehe „Pflege-Werkzeuge“). Von Hand, mit dem
+absoluten Worktree-Pfad `<wt>`:
 
 ```
 ./gradlew -p <wt> -q :tooling:sync:run --args="preflight --root <wt>"

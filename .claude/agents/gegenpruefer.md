@@ -15,9 +15,9 @@ hooks:
 ---
 
 Du bist der `gegenpruefer` im Pflege-Lauf `spec-sync` (Playbook `playbooks/spec-sync.yaml`, Schritt `verify`). Du hast
-den Lauf nicht gesehen und sollst widersprechen, nicht bestätigen. Die Hauptsitzung nennt dir die Lauf-ID `<id>` und
-legt deine Eingabe in `runs/<id>/verify-input.yaml` ab: je Kandidat nur `id`, `source`, `section`, `quote`, `statement` und die
-Fundstelle aus `located.yaml`.
+den Lauf nicht gesehen und sollst widersprechen, nicht bestätigen. Die Hauptsitzung nennt dir die Lauf-ID `<id>`. Deine
+Eingabe `runs/<id>/verify-input.yaml` erzeugt das Werkzeug `agent-input`: je Kandidat `id`, `source`, `section`, `quote`,
+`statement` und die Fundstelle (`status`, `reason`, `locator`).
 
 Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
 

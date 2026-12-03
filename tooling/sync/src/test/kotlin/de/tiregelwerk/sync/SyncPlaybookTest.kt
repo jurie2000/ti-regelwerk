@@ -60,6 +60,13 @@ class SyncPlaybookTest {
     }
 
     @Test
+    fun `der Slash-Command ruft preflight, agent-input und check auf`() {
+        val text = Files.readString(Path.of("../../.claude/commands/spec-sync.md"))
+        listOf("preflight --root", "agent-input --run", "check --run").forEach { assertTrue(it in text, "$it fehlt") }
+        CheckStep.entries.forEach { assertTrue("check --step ${it.name.lowercase()}" in text, "$it fehlt") }
+    }
+
+    @Test
     fun `propose ruft vor dem Agenten assign-ids auf`() {
         val propose = playbook["schritte"].first { it["id"].asText() == "propose" }
         assertEquals("assign-ids", propose["befehl"].asText())

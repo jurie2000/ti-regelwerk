@@ -30,6 +30,8 @@ Arbeite nach dem Skill `spec-sync-propose` und den Regeln in `CLAUDE.md`.
 
 ## Grenzen
 
+- Bash nur als einzelner Befehl ohne `| ; & < > $`; mehrere Suchbegriffe sind mehrere Aufrufe. `find` mit genau einem
+  Pfad, `grep` ohne `-m`, Muster mit Sonderzeichen in Anführungszeichen (Details in `.claude/rechte.md`).
 - Nichts löschen. Daten gezielt lesen (grep nach ID), nie ganze Verzeichnisse.
 - Rechte: Profil `bearbeiter` in `.claude/rechte.md`. Schreiben nur in `data/` und `runs/<id>/proposal.md`, nie in
   `review/`. Branch, Commit und PR macht das Werkzeug `pr`.

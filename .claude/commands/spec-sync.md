@@ -19,6 +19,18 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
    `git fetch && git worktree add --detach ../ti-regelwerk-sync-$RUN origin/main`. Alle Befehle laufen dort. Den absoluten Worktree-Pfad nennst du **jedem** Subagent im Auftrag
    (`extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `nachpruefer`, `abnahme`): relative Pfade sperrt der Hook.
 4. Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'` (siehe unten).
+5. Vorbedingungen mit dem Tool `preflight` prüfen:
+   `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`. Exit ungleich 0: keinen Agent
+   starten, die Meldungen nennen und anhalten.
+
+## Prüfungen und Agent-Aufträge
+
+- Den Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`) erzeugt das Tool `agent-input`:
+  `--args="agent-input --run $RUN --agent <name> --root <Worktree>"`. Gib seine Ausgabe unverändert in den Prompt.
+  Eingabedateien und Abschnittslisten baust du nie von Hand.
+- Das Tool `check` prüft die Ausgabe eines Schritts: `--args="check --run $RUN --step <triage|extract|verify>"`. Exit 1:
+  die Meldungen einmal an den Verfasser zurück (Agent per `SendMessage`, bei `triage` du selbst) und erneut prüfen,
+  danach `failed`.
 
 ## Jeder Schritt
 
@@ -34,12 +46,12 @@ Status: `done`, `failed`, `waiting_for_human` oder `skipped`. Tool-Schritte: `./
 
 | Schritt | Ausführung |
 |---|---|
-| `triage` | Skill `spec-sync-triage`, Teil 1: `runs/$RUN/triage.yaml` schreiben |
-| `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml` |
+| `triage` | Skill `spec-sync-triage`, Teil 1: `runs/$RUN/triage.yaml` schreiben, danach `check --step triage` |
+| `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml`, danach erneut `check --step triage` |
 | `scope`, `sources-check`, `sections` | Tools gleichen Namens |
-| `extract` | Subagent `extractor` (Lauf-ID nennen), danach Tool `coverage`. Exit 1 (Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen aufnehmen oder verwerfen |
-| `verify` | Tool `locate`, dann Subagent `gegenpruefer`. Schreibe `runs/$RUN/verify-input.yaml` (nicht unter `text/`): je Kandidat nur `id`, `source`, `section`, `quote`, `statement` und den Eintrag aus `located.yaml`, nie `note` oder `confidence` |
-| `propose` | Tool `assign-ids` (schreibt `fact-ids.yaml`: Fakt-IDs und `factPrefix`), dann Subagent `bearbeiter` (Lauf-ID und Modus nennen). Der Agent übernimmt die IDs unverändert |
+| `extract` | Tool `agent-input`, dann Subagent `extractor`, danach `check --step extract` und Tool `coverage`. Exit 1 von `coverage` (Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen aufnehmen oder verwerfen |
+| `verify` | Tool `locate`, dann Tool `agent-input` (schreibt `runs/$RUN/verify-input.yaml`), Subagent `gegenpruefer`, danach `check --step verify` |
+| `propose` | Erneut Tool `preflight` (meldet es nur den Stand: den genannten Befehl im Worktree ausführen und wiederholen). Dann Tool `assign-ids` (schreibt `fact-ids.yaml`: Fakt-IDs und `factPrefix`), Tool `agent-input`, Subagent `bearbeiter`. Der Agent übernimmt die IDs unverändert |
 | `validate` | `./gradlew check` und der Validator auf `data/`, von dir selbst im Worktree ausgeführt; der Bericht `check:` des `bearbeiter` ersetzt das nicht. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
 | `pr` | Tool `pr`. PR-Link mit `--pr <url>` an `run-state`, Status `done`. Ohne PR (nur Branch lokal): `waiting_for_human` |
 | `review` | Skill `review-ablauf`, Schritte 1 und 2 mit `typ: daten`: Gates, Agent `pruefer`, Befundliste `review/<pr>.yaml` lokal und nicht committet (in `.gitignore`), Review-Stand als Kopie im Scratchpad festhalten. Gate rot: zurück an `bearbeiter`, zählt nicht als Review-Runde |
