@@ -490,4 +490,22 @@ class PipelineTest {
         assertTrue(first.keys.size > 20, "zu wenige Dateien: ${first.keys}")
         first.keys.sorted().forEach { assertEquals(first[it], second[it], "$it weicht ab") }
     }
+
+    @Test
+    fun `Prüfmeldungen stehen einzeilig in der Notiz, eine Kürzung nennt ihre Anzahl`() {
+        fx.resolve("llm/verified.yaml").writeText("- {candidate: K-001, verdict: belegt}\n- {candidate: K-X}\n")
+        val short = pipeline("a").run().steps.first { it.id == "verify" }
+        assertEquals("failed", short.status)
+        assertTrue("reason fehlt" in short.note!! && "; verified.yaml: K-X" in short.note!!, short.note)
+
+        fx.resolve("llm/verified.yaml").writeText((1..20).joinToString("") { "- {candidate: K-$it}\n" })
+        switchToNewRepo("zweites")
+        val long =
+            pipeline("b")
+                .run()
+                .steps
+                .first { it.id == "verify" }
+                .note!!
+        assertTrue(long.length <= 300 && Regex("""\(gekürzt, Meldungen: \d+\)$""").containsMatchIn(long), long)
+    }
 }

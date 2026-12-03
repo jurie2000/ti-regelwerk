@@ -115,8 +115,9 @@ Aufruf: `./gradlew -q :tooling:sync:run --args="<befehl> --run <id>"`.
 ### Ausgaben der Agent-Schritte prüfen
 
 `check --run <id> --step <triage|extract|verify>` liest die Dateien des
-Schritts und endet mit Exit 1 und einer Meldung je Zeile (fehlende Datei:
-Exit 3):
+Schritts und endet mit Exit 1 und einer Meldung je Zeile. Fehlt eine
+Eingabedatei (auch `coverage.yaml`, ebenso beim Befehl `coverage`), meldet er
+`Datei fehlt: <datei>` mit Exit 3.
 
 | Schritt | Dateien | Prüfung |
 |---|---|---|
@@ -124,7 +125,8 @@ Exit 3):
 | `extract` | `candidates.yaml`, `coverage.yaml` | Pflichtfelder als Text, eindeutige IDs, Datenlint auf `statement` |
 | `verify` | `verified.yaml` | ein Urteil je Kandidat, `verdict`, `reason`, `suggestedStatement`, `questions.class`, Datenlint auf der übernommenen Aussage |
 
-Alle drei verlangen gültiges YAML mit genau einem Dokument. `scope`,
+Alle drei verlangen gültiges YAML mit genau einem nicht leeren Dokument ohne
+doppelte Schlüssel. `scope`,
 `coverage` und `assign-ids` führen die passende Prüfung selbst aus
 (`assign-ids` duldet dabei fehlende Urteile, `check` meldet sie). Der
 Datenlint nimmt `rules/vocabulary.yaml` (Wortschatz, Schlüsselwörter,

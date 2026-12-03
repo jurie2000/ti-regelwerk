@@ -1,7 +1,9 @@
 package de.tiregelwerk.sync
 
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
@@ -97,7 +99,7 @@ internal val COMMANDS =
             },
         "check" to
             Command(listOf("run", "step"), listOf("root")) { o, out ->
-                RunCheck.require(root(o), o.getValue("run"), o.getValue("step"))
+                RunCheck.requireValid(root(o), o.getValue("run"), CheckStep.of(o.getValue("step")))
                 out.println("${o.getValue("step")}: ok")
             },
         "split" to
@@ -131,10 +133,22 @@ internal fun run(
     } catch (e: IllegalArgumentException) {
         err.println(e.message)
         1
+    } catch (e: NoSuchFileException) {
+        missing(err, e.file)
+    } catch (e: FileNotFoundException) {
+        missing(err, e.message)
     } catch (e: IOException) {
         err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt, z. B. state.json?): ${e.message}")
         3
     }
+}
+
+private fun missing(
+    err: PrintStream,
+    file: String?,
+): Int {
+    err.println("Datei fehlt: $file")
+    return 3
 }
 
 private fun usage(

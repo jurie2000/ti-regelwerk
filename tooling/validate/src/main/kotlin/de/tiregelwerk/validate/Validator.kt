@@ -109,7 +109,7 @@ object Validator {
             sources.forEach { sourceChecks(it) }
             facts.forEach { f ->
                 val s = f.v.statement
-                if (s.length > 300) err(f, "statement", "länger als 300 Zeichen")
+                if (s.length > DataLint.MAX_STATEMENT) err(f, "statement", "länger als ${DataLint.MAX_STATEMENT} Zeichen")
                 if (vagueStart.containsMatchIn(s)) err(f, "statement", "nicht ohne Kontext verständlich (Anfang 'Dies…'/'Siehe')")
                 locatorChecks(f)
             }

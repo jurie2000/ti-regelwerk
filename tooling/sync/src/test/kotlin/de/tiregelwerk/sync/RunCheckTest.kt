@@ -2,6 +2,7 @@ package de.tiregelwerk.sync
 
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -29,7 +30,7 @@ class RunCheckTest {
         text: String,
     ) = rd.resolve(name).writeText(text)
 
-    private fun problems(step: String) = RunCheck.problems(root, "r1", step).joinToString("\n")
+    private fun problems(step: String) = RunCheck.problems(root, "r1", CheckStep.of(step)).joinToString("\n")
 
     @BeforeEach
     fun setup() {
@@ -46,7 +47,7 @@ class RunCheckTest {
 
     @Test
     fun `gültige Ausgaben haben keine Meldung`() {
-        RunCheck.STEPS.forEach { assertEquals("", problems(it), it) }
+        CheckStep.entries.forEach { assertEquals("", problems(it.id), it.id) }
     }
 
     @Test
@@ -139,5 +140,92 @@ class RunCheckTest {
         assertEquals(1, exit("verify"))
         rd.resolve("verified.yaml").toFile().delete()
         assertEquals(3, exit("verify"))
+    }
+
+    @Test
+    fun `leere oder nur kommentierte Datei ergibt in jedem Schritt genau eine Meldung`() {
+        val files = mapOf("triage" to "triage.yaml", "extract" to "coverage.yaml", "verify" to "verified.yaml")
+        for (content in listOf("", "# nur Kommentar\n", "null\n")) {
+            setup()
+            files.forEach { (step, name) ->
+                write(name, content)
+                assertEquals("$name: leer", problems(step), "$step mit '$content'")
+            }
+        }
+        setup()
+        write("candidates.yaml", "")
+        assertEquals("candidates.yaml: leer", problems("extract"))
+        assertEquals("candidates.yaml: leer", problems("verify"))
+    }
+
+    @Test
+    fun `kaputte Datei wird einmal gemeldet, ohne Folgemeldungen je Urteil`() {
+        write("candidates.yaml", "a: b: c\n")
+        val p = RunCheck.problems(root, "r1", CheckStep.VERIFY)
+        assertEquals(1, p.size, "$p")
+        assertTrue(p.single().startsWith("candidates.yaml: kein gültiges YAML"), p.single())
+    }
+
+    @Test
+    fun `doppelter Schlüssel ist ein Fehler`() {
+        write("verified.yaml", "- {candidate: K-1, verdict: nicht_belegt, verdict: belegt, reason: R.}\n")
+        val p = problems("verify")
+        assertTrue("verified.yaml: kein gültiges YAML" in p && "verdict" in p, p)
+    }
+
+    @Test
+    fun `Werte aus Agent-Ausgaben stehen gekürzt und ohne Steuer- und Formatzeichen in Meldungen`() {
+        val long = "x".repeat(200)
+        write("verified.yaml", "- {candidate: K-1, verdict: \"a\\e[31m\\u202Eb$long\", reason: R.}\n")
+        val p = problems("verify")
+        assertTrue("unbekanntes verdict a [31m b" in p, p)
+        assertTrue(p.none { it != '\n' && (it.isISOControl() || it == '\u202E') }, p)
+        assertTrue("x".repeat(80) !in p && "…" in p, p)
+    }
+
+    @Test
+    fun `fehlende Liste, doppeltes Urteil, falsche questions und Kandidat ohne id`() {
+        write("verified.yaml", "urteile: []\n")
+        assertTrue("verified.yaml: Liste `verified` fehlt" in problems("verify"))
+        write("verified.yaml", "- {candidate: K-1, verdict: belegt, reason: R.}\n".repeat(2))
+        assertEquals("verified.yaml: K-1 doppelt", problems("verify"))
+        write("verified.yaml", "- {candidate: K-1, verdict: belegt, reason: R., questions: ja}\n")
+        assertEquals("verified.yaml: K-1: questions muss eine Liste sein", problems("verify"))
+        write("candidates.yaml", "- {source: s, section: \"1\", quote: q, statement: Ein Satz.}\n")
+        assertTrue("candidates.yaml: Eintrag 1: id fehlt" in problems("extract"))
+    }
+
+    @Test
+    fun `rejected ohne Listentyp wird gemeldet, ohne vocabulary läuft kein Datenlint`() {
+        write("coverage.yaml", "read: []\nrejected: A_1\n")
+        assertEquals("coverage.yaml: rejected muss eine Liste sein", problems("extract"))
+        setup()
+        write("candidates.yaml", candidate("K-1", "KT ohne Punkt"))
+        root.resolve("rules/vocabulary.yaml").toFile().delete()
+        assertEquals("", problems("extract"))
+    }
+
+    @Test
+    fun `fehlende Datei heißt auch bei check und coverage Datei fehlt mit Exit 3`() {
+        rd.resolve("coverage.yaml").toFile().delete()
+        for (args in listOf(listOf("check", "--step", "extract"), listOf("coverage"))) {
+            val err = ByteArrayOutputStream()
+            val exit =
+                run(args + listOf("--run", "r1", "--root", root.toString()), PrintStream(ByteArrayOutputStream()), PrintStream(err))
+            assertEquals(3, exit, "$args: $err")
+            assertTrue(err.toString().startsWith("Datei fehlt: ") && "coverage.yaml" in err.toString(), err.toString())
+            assertTrue("state.json" !in err.toString(), err.toString())
+        }
+    }
+
+    @Test
+    fun `scope, coverage und assign-ids prüfen vor der Verwendung`() {
+        write("triage.yaml", "mode: neu\nids: F-1\n")
+        assertEquals("triage.yaml: ids muss eine Liste sein", assertThrows<IllegalArgumentException> { Scope.run(root, "r1") }.message)
+        write("candidates.yaml", candidate("K-1", section = "4.10"))
+        assertTrue("K-1: section" in assertThrows<IllegalArgumentException> { Coverage.run(root, "r1") }.message!!)
+        setup()
+        write("verified.yaml", "- {candidate: K-1, verdict: belegt}\n")
+        assertTrue("K-1: reason" in assertThrows<IllegalArgumentException> { AssignIds.run(root, "r1") }.message!!)
     }
 }

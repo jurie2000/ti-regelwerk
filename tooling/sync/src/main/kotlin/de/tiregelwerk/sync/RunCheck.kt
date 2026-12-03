@@ -1,33 +1,54 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.core.JacksonException
+import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.RunFiles.list
+import de.tiregelwerk.sync.RunFiles.listAt
 import de.tiregelwerk.validate.DataLint
 import de.tiregelwerk.validate.Vocabulary
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
+/** Agent-Schritte, deren Ausgabe `check` prüft. */
+enum class CheckStep {
+    TRIAGE,
+    EXTRACT,
+    VERIFY,
+    ;
+
+    val id = name.lowercase()
+
+    companion object {
+        fun of(id: String): CheckStep =
+            requireNotNull(entries.firstOrNull { it.id == id }) {
+                "Keine Prüfung für Schritt $id (erlaubt: ${entries.joinToString { it.id }})"
+            }
+    }
+}
+
+/** Zeichen, die in keiner Meldung stehen: Steuer- und Formatzeichen. */
+internal val UNPRINTABLE = Regex("[\\p{Cc}\\p{Cf}]")
+
 /**
  * `check`: prüft die Ausgabe eines Agent-Schritts (YAML lesbar, Pflichtfelder, erlaubte Werte) und wendet die
  * Textregeln des Datenlints schon auf die Aussagen der Kandidaten an. `scope`, `coverage` und `assign-ids` rufen
- * dieselbe Prüfung auf, bevor sie die Datei verwenden.
+ * dieselbe Prüfung auf, bevor sie die Datei verwenden. Fehlt eine Eingabedatei, wirft die Prüfung
+ * [NoSuchFileException].
  */
 object RunCheck {
-    val STEPS = listOf("triage", "extract", "verify")
-    private val MODES = setOf("neu", "spec", "korrektur")
-    private val KEPT = setOf("belegt", "teilweise")
-    private val VERDICTS = KEPT + setOf("nicht_belegt", "widersprüchlich", "nicht_auffindbar")
     private val CLASSES = setOf("beantwortet", "quelle_fehlt", "entscheidung")
+    private const val MAX_SHOWN = 80
 
     /**
      * Wirft [IllegalArgumentException] mit allen Meldungen, eine je Zeile. Ohne [complete] darf in `verify` ein Urteil
      * fehlen (`assign-ids` vergibt dann keine ID).
      */
-    fun require(
+    fun requireValid(
         root: Path,
         runId: String,
-        step: String,
+        step: CheckStep,
         complete: Boolean = true,
     ) {
         val problems = problems(root, runId, step, complete)
@@ -37,17 +58,22 @@ object RunCheck {
     fun problems(
         root: Path,
         runId: String,
-        step: String,
+        step: CheckStep,
         complete: Boolean = true,
     ): List<String> {
-        require(step in STEPS) { "Keine Prüfung für Schritt $step (erlaubt: ${STEPS.joinToString()})" }
         val check = Check(root, RunFiles.runDir(root, runId))
         when (step) {
-            "triage" -> check.triage()
-            "extract" -> check.extract()
-            else -> check.verify(complete)
+            CheckStep.TRIAGE -> check.triage()
+            CheckStep.EXTRACT -> check.extract()
+            CheckStep.VERIFY -> check.verify(complete)
         }
         return check.out
+    }
+
+    /** Wert aus einer Agent-Ausgabe für eine Meldung: ohne Steuerzeichen, gekürzt. */
+    private fun show(value: String?): String {
+        val clean = value.toString().replace(UNPRINTABLE, " ")
+        return if (clean.length <= MAX_SHOWN) clean else clean.take(MAX_SHOWN - 1) + "…"
     }
 
     private class Check(
@@ -60,34 +86,52 @@ object RunCheck {
         /** Wie der Validator: Datenlint nur, wo Regeln liegen. */
         private val vocab by lazy { if (Files.exists(vocabFile)) Vocabulary.read(vocabFile) else null }
 
+        private val cache = mutableMapOf<String, JsonNode?>()
+
         fun triage() {
             val triage = read("triage.yaml") ?: return
+            triageFields(triage)
+            if (Files.exists(dir.resolve("selection.yaml"))) selection()
+        }
+
+        private fun triageFields(triage: JsonNode) {
             if (triage.text("question") == null && triage.text("mode") !in MODES) {
-                out += "triage.yaml: mode muss neu, spec oder korrektur sein (ist: ${triage.text("mode")})"
+                out += "triage.yaml: mode muss neu, spec oder korrektur sein (ist: ${show(triage.text("mode"))})"
             }
             listOf("keywords", "sourceHints", "ids")
                 .filter { triage.hasNonNull(it) && !triage[it].isArray }
                 .forEach { out += "triage.yaml: $it muss eine Liste sein" }
-            if (!Files.exists(dir.resolve("selection.yaml"))) return
+        }
+
+        private fun selection() {
             entries("selection.yaml", "selected").forEachIndexed { i, s -> fields("selection.yaml: Eintrag ${i + 1}", s, "url") }
         }
 
         fun extract() {
-            candidates().forEach { (id, c) -> lint("candidates.yaml: $id", c.text("statement")) }
-            if (!Files.exists(dir.resolve("coverage.yaml"))) {
-                out += "coverage.yaml: fehlt"
-                return
-            }
+            candidates().forEach { (id, c) -> lint("candidates.yaml: ${show(id)}", c.text("statement")) }
+            coverage()
+        }
+
+        private fun coverage() {
+            val coverage = read("coverage.yaml") ?: return
             entries("coverage.yaml", "read").forEachIndexed { i, r ->
                 fields("coverage.yaml: read ${i + 1}", r, "source", "section")
             }
             // `rejected` darf leer sein; ohne Grund meldet `coverage`.
-            val rejected = read("coverage.yaml")?.get("rejected") ?: return
-            rejected.forEachIndexed { i, r -> fields("coverage.yaml: rejected ${i + 1}", r, "id") }
+            if (coverage.hasNonNull("rejected") && !coverage["rejected"].isArray) out += "coverage.yaml: rejected muss eine Liste sein"
+            coverage.list("rejected").forEachIndexed { i, r -> fields("coverage.yaml: rejected ${i + 1}", r, "id") }
         }
 
         fun verify(complete: Boolean) {
+            // Ohne lesbare Eingaben wäre jede weitere Meldung nur eine Folge davon.
+            if (read("candidates.yaml") == null || read("verified.yaml") == null) return
             val candidates = candidates()
+            val judged = judgements(candidates)
+            if (complete) unjudged(candidates.keys - judged)
+        }
+
+        /** Prüft jedes Urteil und liefert die beurteilten Kandidaten. */
+        private fun judgements(candidates: Map<String, JsonNode>): Set<String> {
             val judged = mutableSetOf<String>()
             for (v in entries("verified.yaml", "verified")) {
                 val id = v.text("candidate")
@@ -95,13 +139,18 @@ object RunCheck {
                     out += "verified.yaml: Eintrag ohne candidate"
                     continue
                 }
-                val at = "verified.yaml: $id"
+                val at = "verified.yaml: ${show(id)}"
                 if (!judged.add(id)) out += "$at doppelt"
                 if (id !in candidates) out += "$at steht nicht in candidates.yaml"
                 judgement(at, v, candidates[id])
             }
-            val missing = if (complete) candidates.keys - judged - notLocated() else emptySet()
-            if (missing.isNotEmpty()) out += "verified.yaml: ohne Urteil: ${missing.joinToString()}"
+            return judged
+        }
+
+        private fun unjudged(open: Set<String>) {
+            if (open.isEmpty()) return
+            val missing = open - notLocated()
+            if (missing.isNotEmpty()) out += "verified.yaml: ohne Urteil: ${missing.joinToString { show(it) }}"
         }
 
         private fun judgement(
@@ -110,16 +159,22 @@ object RunCheck {
             candidate: JsonNode?,
         ) {
             fields(at, v, "verdict", "reason")
+            questions(at, v)
             val verdict = v.text("verdict") ?: return
-            if (verdict !in VERDICTS) out += "$at: unbekanntes verdict $verdict (erlaubt: ${VERDICTS.joinToString()})"
+            if (verdict !in Verdicts.ALL) out += "$at: unbekanntes verdict ${show(verdict)} (erlaubt: ${Verdicts.ALL.joinToString()})"
             if (verdict == "teilweise") fields(at, v, "suggestedStatement")
-            if (verdict in KEPT) {
-                val replaced = v.text("suggestedStatement").takeIf { verdict == "teilweise" }
-                lint(at, replaced ?: candidate?.text("statement"))
+            if (verdict in Verdicts.KEPT) {
+                lint(at, Verdicts.adoptedStatement(verdict, candidate?.text("statement"), v.text("suggestedStatement")))
             }
+        }
+
+        private fun questions(
+            at: String,
+            v: JsonNode,
+        ) {
             if (v.hasNonNull("questions") && !v["questions"].isArray) out += "$at: questions muss eine Liste sein"
-            v["questions"]?.filter { it.text("class") !in CLASSES }?.forEach {
-                out += "$at: questions.class muss ${CLASSES.joinToString()} sein (ist: ${it.text("class")})"
+            v.list("questions").filter { it.text("class") !in CLASSES }.forEach {
+                out += "$at: questions.class muss ${CLASSES.joinToString()} sein (ist: ${show(it.text("class"))})"
             }
         }
 
@@ -127,8 +182,9 @@ object RunCheck {
             val result = linkedMapOf<String, JsonNode>()
             entries("candidates.yaml", "candidates").forEachIndexed { i, c ->
                 val id = c.text("id")
-                fields("candidates.yaml: ${id ?: "Eintrag ${i + 1}"}", c, "id", "source", "section", "quote", "statement")
-                if (id != null && result.put(id, c) != null) out += "candidates.yaml: Kandidat $id doppelt"
+                val name = id?.let { show(it) } ?: "Eintrag ${i + 1}"
+                fields("candidates.yaml: $name", c, "id", "source", "section", "quote", "statement")
+                if (id != null && result.put(id, c) != null) out += "candidates.yaml: Kandidat $name doppelt"
             }
             return result
         }
@@ -161,41 +217,49 @@ object RunCheck {
 
         private fun JsonNode.text(key: String) = this[key]?.textValue()?.takeIf { it.isNotBlank() }
 
-        /** Liste als ganze Datei oder unter [key]. */
         private fun entries(
             name: String,
             key: String,
         ): List<JsonNode> {
             val tree = read(name) ?: return emptyList()
-            val list = if (tree.isArray) tree else tree[key]
-            if (list == null || !list.isArray) {
-                out += "$name: Liste `$key` fehlt"
-                return emptyList()
-            }
-            return list.toList()
+            val list = tree.listAt(key)
+            if (list == null) out += "$name: Liste `$key` fehlt"
+            return list.orEmpty()
         }
 
-        private val cache = mutableMapOf<String, JsonNode?>()
+        /** Inhalt der Datei, je Lauf der Prüfung einmal gelesen und gemeldet; `null`, wenn leer oder kein gültiges YAML. */
+        private fun read(name: String): JsonNode? {
+            if (name !in cache) cache[name] = parse(name)
+            return cache[name]
+        }
 
-        private fun read(name: String): JsonNode? =
-            cache.getOrPut(name) {
-                val file = dir.resolve(name)
-                // Fehlende Eingabe ist wie in den Werkzeugen ein Lesefehler (Exit 3).
-                if (!Files.exists(file)) throw NoSuchFileException(file.toString())
-                try {
-                    // readTree allein liest nur das erste Dokument; alles dahinter ginge still verloren.
-                    RunFiles.yaml.factory.createParser(file.toFile()).use { parser ->
-                        val first = RunFiles.yaml.readTree<JsonNode>(parser)
-                        if (parser.nextToken() != null) out += "$name: mehr als ein YAML-Dokument"
-                        first
-                    }
-                } catch (e: JacksonException) {
-                    out += "$name: kein gültiges YAML (Zeile ${e.location?.lineNr}): ${e.originalMessage.lineSequence().first()}"
-                    null
-                } catch (e: RuntimeException) {
-                    out += "$name: kein gültiges YAML: ${e.message?.lineSequence()?.first()}"
-                    null
-                }
+        private fun parse(name: String): JsonNode? {
+            val file = dir.resolve(name)
+            if (!Files.exists(file)) throw NoSuchFileException(file.toString())
+            return try {
+                singleDocument(name, file)
+            } catch (e: JacksonException) {
+                val reason = e.originalMessage.lineSequence().first()
+                out += "$name: kein gültiges YAML (Zeile ${e.location?.lineNr}): ${show(reason)}"
+                null
             }
+        }
+
+        private fun singleDocument(
+            name: String,
+            file: Path,
+        ): JsonNode? {
+            val reader = RunFiles.yaml.reader().with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+            RunFiles.yaml.factory.createParser(file.toFile()).use { parser ->
+                val first: JsonNode? = reader.readTree(parser)
+                if (first == null || first.isMissingNode || first.isNull) {
+                    out += "$name: leer"
+                    return null
+                }
+                // readTree allein liest nur das erste Dokument; alles dahinter ginge still verloren.
+                if (parser.nextToken() != null) out += "$name: mehr als ein YAML-Dokument"
+                return first
+            }
+        }
     }
 }

@@ -64,7 +64,6 @@ data class PrResult(
  * (`Report.build(compact = true)`), die Datei bleibt vollständig. Nie `--force`, nie Push auf `main`. Ohne `gh` bleibt der Branch lokal.
  */
 object Pr {
-    private val MODES = setOf("neu", "spec", "korrektur")
     private const val MAX_BODY = 65000
     private val UMLAUTS = mapOf('ä' to "ae", 'ö' to "oe", 'ü' to "ue", 'ß' to "ss")
 

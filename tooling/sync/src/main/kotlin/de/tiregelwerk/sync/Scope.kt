@@ -28,7 +28,6 @@ data class Selected(
  * und auf einem erlaubten Host liegen.
  */
 object Scope {
-    private val MODES = setOf("neu", "spec", "korrektur")
     private val DOC_NAME = Regex("""/docs/([A-Za-z]+)/(\1_[^/]+)/""")
 
     fun run(
@@ -37,7 +36,7 @@ object Scope {
         fetcher: Fetcher = Fetcher(),
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
-        RunCheck.require(root, runId, "triage")
+        RunCheck.requireValid(root, runId, CheckStep.TRIAGE)
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
         val mode = triage["mode"]?.asText()
         require(mode in MODES) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }

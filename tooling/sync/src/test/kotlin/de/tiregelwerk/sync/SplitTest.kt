@@ -8,6 +8,8 @@ import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createSymbolicLinkPointingTo
+import kotlin.io.path.deleteIfExists
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -82,14 +84,82 @@ class SplitTest {
         assertEquals(before, from.resolve("candidates.yaml").readText())
     }
 
+    private fun runs() =
+        root
+            .resolve("runs")
+            .listDirectoryEntries()
+            .map { it.name }
+            .sorted()
+
+    private fun rejects(
+        text: String,
+        source: String = "a",
+        target: String = "b",
+        sources: Set<String> = setOf("s_KT"),
+    ) {
+        val e = assertThrows<IllegalArgumentException> { Split.run(root, source, target, sources) }
+        assertTrue(text in e.message!!, "'$text' fehlt in: ${e.message}")
+        assertEquals(listOf("a"), runs())
+    }
+
     @Test
     fun `unbekannte Quelle, vorhandenes Ziel und ungültige Namen ändern nichts`() {
-        assertThrows<IllegalArgumentException> { Split.run(root, "a", "b", setOf("s_X")) }
-        assertThrows<IllegalArgumentException> { Split.run(root, "a", "a", setOf("s_KT")) }
-        assertThrows<IllegalArgumentException> { Split.run(root, "a", "b", setOf("..")) }
-        assertThrows<IllegalArgumentException> { Split.run(root, "a", "../b", setOf("s_KT")) }
-        assertThrows<IllegalArgumentException> { Split.run(root, "fehlt", "b", setOf("s_KT")) }
-        assertEquals(listOf("a"), root.resolve("runs").listDirectoryEntries().map { it.name })
+        rejects("Quelle nicht im Lauf a: s_X", sources = setOf("s_X"))
+        rejects("Lauf a gibt es schon", target = "a")
+        rejects("Ungültige Quellen-ID", sources = setOf(".."))
+        rejects("Ungültige Quellen-ID", sources = emptySet())
+        rejects("Ungültige Lauf-ID", target = "../b")
+        rejects("Lauf fehlt fehlt", source = "fehlt")
+    }
+
+    @Test
+    fun `defekte oder falsch aufgebaute Datei nennt Datei und Feld und lässt keinen Rest`() {
+        val broken =
+            listOf(
+                Triple("verified.yaml", "a: b: c\n", "verified.yaml: kein gültiges YAML"),
+                Triple("verified.yaml", "urteile: []\n", "verified.yaml: Liste `verified`"),
+                Triple("located.yaml", "", "located.yaml: Liste `results`"),
+                Triple("sources.yaml", "- {id: s_KON}\n", "sources.yaml: Liste `sources`"),
+                Triple("scope.yaml", "sources: [{url: x}]\n", "scope.yaml: Eintrag unter sources ohne id"),
+                Triple("scope.yaml", "sources: [{id: s_KT}]\nnewSources: s_KT\n", "scope.yaml: Liste `newSources`"),
+                Triple("coverage.yaml", "read: x\n", "coverage.yaml: Liste `read`"),
+                Triple("fact-ids.yaml", "ids: []\nprefixes: [KT]\n", "fact-ids.yaml: `prefixes`"),
+            )
+        for ((name, content, message) in broken) {
+            val original = from.resolve(name).readText()
+            write(name, content)
+            rejects(message)
+            write(name, original)
+        }
+    }
+
+    @Test
+    fun `früher Lauf nur mit Kandidaten und optionale Schlüssel dürfen fehlen`() {
+        write("scope.yaml", "sources: [{id: s_KT}]\n")
+        write("coverage.yaml", "read: [{source: s_KT}]\n")
+        assertEquals(1, Split.run(root, "a", "b", setOf("s_KT")))
+        val early = root.resolve("runs/frueh").also { it.createDirectories() }
+        early.resolve("candidates.yaml").writeText("- {id: K-1, source: s_KT}\n")
+        assertEquals(1, Split.run(root, "frueh", "c", setOf("s_KT")))
+        assertEquals(listOf("candidates.yaml"), root.resolve("runs/c").listDirectoryEntries().map { it.name })
+    }
+
+    @Test
+    fun `Symlinks im Lauf werden nicht verfolgt`() {
+        val secret = root.resolve("secret.txt").also { it.writeText("geheim") }
+        for (name in listOf("text/s_KT/x.txt", "catalog.yaml", "candidates.yaml")) {
+            val link = from.resolve(name)
+            val original = if (link.exists()) link.readText() else null
+            link.deleteIfExists()
+            link.createSymbolicLinkPointingTo(secret)
+            rejects("Symlink im Lauf nicht erlaubt: ${link.name}")
+            link.deleteIfExists()
+            original?.let { link.writeText(it) }
+        }
+        val dir = from.resolve("text/s_KT/sub")
+        dir.createSymbolicLinkPointingTo(root)
+        rejects("Symlink im Lauf nicht erlaubt: sub")
+        assertEquals("geheim", secret.readText())
     }
 
     @Test

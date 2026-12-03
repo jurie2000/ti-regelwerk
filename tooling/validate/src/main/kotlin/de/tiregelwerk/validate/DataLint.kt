@@ -54,7 +54,7 @@ object DataLint {
         return out
     }
 
-    private const val MAX_STATEMENT = 300
+    internal const val MAX_STATEMENT = 300
 
     /** Regeln für eine Fakt-Aussage, auch auf Kandidaten eines Pflege-Laufs anwendbar. */
     fun statement(
@@ -62,9 +62,14 @@ object DataLint {
         s: String,
     ): List<String> =
         sentence(vocab, s) +
-            vocab.keywords(s).map { "Schlüsselwort '$it' der Spec in Großbuchstaben, in eigenen Worten formulieren" } +
+            keywordProblems(vocab, s) +
             vocab.violations(s) +
             listOfNotNull("länger als $MAX_STATEMENT Zeichen".takeIf { s.length > MAX_STATEMENT })
+
+    private fun keywordProblems(
+        vocab: Vocabulary,
+        s: String,
+    ) = vocab.keywords(s).map { "Schlüsselwort '$it' der Spec in Großbuchstaben, in eigenen Worten formulieren" }
 
     private fun sentence(
         vocab: Vocabulary,
@@ -178,7 +183,7 @@ object DataLint {
 
         private fun statement(s: String) {
             sentence("statement", s)
-            vocab.keywords(s).forEach { f("statement", "Schlüsselwort '$it' der Spec in Großbuchstaben, in eigenen Worten formulieren") }
+            keywordProblems(vocab, s).forEach { f("statement", it) }
         }
 
         private fun componentSummary() {

@@ -1,8 +1,10 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
-import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.readValue
+import de.tiregelwerk.sync.RunFiles.list
+import de.tiregelwerk.sync.RunFiles.listAt
+import de.tiregelwerk.sync.RunFiles.str
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -81,7 +83,6 @@ data class CoverageResult(
  * Eine Anforderung ist aufgenommen, verworfen (mit Grund) oder offen. Verstöße stehen in [CoverageResult.violations].
  */
 object Coverage {
-    private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private const val MAX_LISTED = 10
 
     /** Anforderungen und Abschnittsnummern je Quelle aus `text/<quelle>/requirements.yaml` und `toc.yaml`. */
@@ -97,8 +98,7 @@ object Coverage {
     ): CoverageResult {
         val dir = RunFiles.runDir(root, runId)
         val file = dir.resolve("coverage.yaml")
-        require(file.exists()) { "coverage.yaml fehlt (Agent extractor hat sie nicht geschrieben)" }
-        RunCheck.require(root, runId, "extract")
+        RunCheck.requireValid(root, runId, CheckStep.EXTRACT)
         val input = RunFiles.yaml.readValue<CoverageInput>(file.toFile())
         val accepted = acceptedRequirements(root, runId)
         val violations = mutableListOf<String>()
@@ -127,7 +127,7 @@ object Coverage {
             if (text.isDirectory()) {
                 text
                     .listDirectoryEntries()
-                    .filter { it.isDirectory() && SOURCE_ID.matches(it.name) }
+                    .filter { it.isDirectory() && RunFiles.SOURCE_ID.matches(it.name) }
                     .map { it.name }
                     .sorted()
             } else {
@@ -145,12 +145,12 @@ object Coverage {
                 RunFiles.yaml
                     .readTree(req.toFile())
                     .list("requirements")
-                    .map { Requirement(it.str("id"), it.str("section"), it.str("title")) }
+                    .map { Requirement(it.str("id").orEmpty(), it.str("section").orEmpty(), it.str("title").orEmpty()) }
             sections[id] =
                 RunFiles.yaml
                     .readTree(text.resolve("$id/toc.yaml").toFile())
                     .list("sections")
-                    .map { it.str("number") }
+                    .map { it.str("number").orEmpty() }
                     .toSet()
         }
         return Texts(sourceIds, requirements, sections)
@@ -226,16 +226,12 @@ object Coverage {
     ): Set<Pair<String, String>> {
         val located = Locate.run(root, runId)
         val tree = RunFiles.yaml.readTree(RunFiles.runDir(root, runId).resolve("candidates.yaml").toFile())
-        val sourceOf = (if (tree.isArray) tree else tree["candidates"]).associate { it.str("id") to it.str("source") }
+        val sourceOf = tree.listAt("candidates").orEmpty().associate { it.str("id").orEmpty() to it.str("source").orEmpty() }
         return located
             .filter { it.status == "gefunden" }
             .mapNotNull { r -> r.locator?.requirement?.let { sourceOf[r.candidate]?.to(it) } }
             .toSet()
     }
-
-    private fun JsonNode.str(key: String) = this[key]?.asText().orEmpty()
-
-    private fun JsonNode.list(key: String): List<JsonNode> = this[key]?.takeIf { it.isArray }?.toList().orEmpty()
 }
 
 /** Abschnitt „Abdeckung“ des Prüfberichts aus `coverage-result.yaml`. */
@@ -244,10 +240,6 @@ internal object CoverageReport {
         val markdown: String,
         val checks: List<String>,
     )
-
-    private fun JsonNode.str(key: String) = this[key]?.takeIf { !it.isNull }?.asText().orEmpty()
-
-    private fun JsonNode.list(key: String): List<JsonNode> = this[key]?.takeIf { it.isArray }?.toList().orEmpty()
 
     /** `null`, wenn `coverage-result.yaml` fehlt. */
     fun part(dir: Path): Part? {
@@ -258,28 +250,37 @@ internal object CoverageReport {
         val checks = mutableListOf<String>()
         if (sources.isEmpty()) md.append("Keine Quelle mit Anforderungen.\n\n")
         for (s in sources) {
-            val name = s.str("source")
+            val name = s.str("source").orEmpty()
             val open = s.list("open").map { it.asText() }
             val unread = s.list("unread")
             md.append(
-                "- **$name**: ${s.str("requirements")} Anforderungen in gelesenen Abschnitten (${s.str("readSections")} Abschnitte), " +
-                    "${s.str("accepted")} aufgenommen, ${s.list("rejected").size} verworfen, ${open.size} offen\n",
+                "- **$name**: ${s.str(
+                    "requirements",
+                ).orEmpty()} Anforderungen in gelesenen Abschnitten (${s.str("readSections").orEmpty()} Abschnitte), " +
+                    "${s.str("accepted").orEmpty()} aufgenommen, ${s.list("rejected").size} verworfen, ${open.size} offen\n",
             )
-            s.list("rejected").forEach { md.append("  - verworfen: ${it.str("id")}: ${it.str("reason").replace("|", "\\|")}\n") }
+            s
+                .list(
+                    "rejected",
+                ).forEach { md.append("  - verworfen: ${it.str("id").orEmpty()}: ${it.str("reason").orEmpty().replace("|", "\\|")}\n") }
             if (open.isNotEmpty()) md.append("  - offen: ${open.joinToString(", ")}\n")
             if (unread.isNotEmpty()) {
-                md.append("  - nicht gelesen: ${unread.joinToString(", ") { "${it.str("section")} (${it.str("requirements")})" }}\n")
+                md.append(
+                    "  - nicht gelesen: ${unread.joinToString(
+                        ", ",
+                    ) { "${it.str("section").orEmpty()} (${it.str("requirements").orEmpty()})" }}\n",
+                )
             }
             if (open.isNotEmpty()) {
                 checks +=
                     "Abdeckung $name: ${open.size} Anforderungen weder aufgenommen noch verworfen (${open.joinToString(", ")})"
             }
             if (unread.isNotEmpty()) {
-                val total = unread.sumOf { it.str("requirements").toInt() }
+                val total = unread.sumOf { it.str("requirements").orEmpty().toInt() }
                 checks +=
                     "Abdeckung $name: ${unread.size} Abschnitte mit $total Anforderungen nicht gelesen (${unread.joinToString(
                         ", ",
-                    ) { it.str("section") }})"
+                    ) { it.str("section").orEmpty() }})"
             }
         }
         return Part(md.append("\n").toString(), checks)

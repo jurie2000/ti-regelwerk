@@ -294,4 +294,21 @@ class ReviewTest {
         list.writeText(list.readText().replaceFirst("status: offen", "status: behoben").replaceFirst("nachweis: null", "nachweis: abc"))
         assertEquals(emptyList(), check(root))
     }
+
+    @Test
+    fun `fact ID check skips unreadable fact files, code reviews and IDs outside ort`() {
+        val root = repo()
+        val facts = root.resolve("data/facts").createDirectories()
+        facts.resolve("q.yaml").writeText("- {id: F-KT-001}\n")
+        val daten = root.resolve("review/13.yaml")
+        val code = root.resolve("review/12.yaml")
+        daten.writeText(daten.readText().replaceFirst("befund: ", "befund: F-KT-389 fehlt. "))
+        code.writeText(code.readText().replaceFirst(Regex("ort: .*"), "ort: F-KT-389"))
+        assertEquals(emptyList(), check(root))
+
+        daten.writeText(daten.readText().replaceFirst(Regex("ort: .*"), "ort: F-KT-389"))
+        assertEquals(1, check(root).size)
+        facts.resolve("defekt.yaml").writeText("a: b: c\n")
+        assertEquals(emptyList(), check(root))
+    }
 }

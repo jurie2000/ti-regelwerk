@@ -1,6 +1,9 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.RunFiles.list
+import de.tiregelwerk.sync.RunFiles.listAt
+import de.tiregelwerk.sync.RunFiles.str
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -16,22 +19,13 @@ internal object ReportInput {
 
     fun cell(s: String?) = norm(s).replace("|", "\\|")
 
-    fun JsonNode?.str(key: String): String? = this?.get(key)?.takeIf { !it.isNull }?.asText()
-
-    fun JsonNode?.list(key: String): List<JsonNode> =
-        this
-            ?.get(key)
-            ?.takeIf { it.isArray }
-            ?.toList()
-            .orEmpty()
-
     fun listFile(
         file: Path,
         key: String,
     ): List<JsonNode> {
         if (!Files.exists(file)) return emptyList()
         val tree = RunFiles.yaml.readTree(file.toFile())
-        return if (tree.isArray) tree.toList() else tree.list(key)
+        return tree.listAt(key).orEmpty()
     }
 
     /** Geänderte Datei unter `data/`: [added] = neu angelegt, [old] = Stand in `HEAD`. */
@@ -77,7 +71,7 @@ internal object ReportInput {
         idToCandidate: Map<String, String?>?,
     ) {
         val links = candidates.map { Link(it, verified[it.str("id")], located[it.str("id")]) }
-        val accepted = links.filter { it.verdict == "belegt" || it.verdict == "teilweise" }
+        val accepted = links.filter { it.verdict in Verdicts.KEPT }
         val questions = links.flatMap { l -> l.verified.list("questions").map { l to it } }
         val coverage = CoverageReport.part(dir)
 
@@ -93,7 +87,7 @@ internal object ReportInput {
             }
 
         fun statementOf(l: Link) =
-            norm((if (l.verdict == "teilweise") l.verified.str("suggestedStatement") else null) ?: l.candidate.str("statement"))
+            norm(Verdicts.adoptedStatement(l.verdict, l.candidate.str("statement"), l.verified.str("suggestedStatement")))
 
         fun locator(l: Link): JsonNode? =
             l.verified?.get("locator")?.takeIf { it.isObject } ?: located[l.candidate.str("id")]?.get("locator")?.takeIf { it.isObject }
