@@ -92,8 +92,8 @@ internal val COMMANDS =
             },
         "check-updates" to
             Command(emptyList(), listOf("root", "fixtures", "known")) { o, out ->
-                val checker = CheckUpdates(Fetcher(fixtures = fixtures(o)), SourcesChecker(fixtures = fixtures(o)))
-                out.println(checker.run(root(o), o["known"]?.let { Path.of(it) }).headline())
+                val checkUpdates = CheckUpdates(Fetcher(fixtures = fixtures(o)), SourcesChecker(fixtures = fixtures(o)))
+                out.println(checkUpdates.run(root(o), o["known"]?.let { Path.of(it) }).headline())
             },
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->
@@ -125,7 +125,7 @@ internal fun run(
         err.println(e.message)
         1
     } catch (e: IOException) {
-        err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt, z. B. state.json?): ${e.message}")
+        err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt?): ${e.message}")
         3
     }
 }

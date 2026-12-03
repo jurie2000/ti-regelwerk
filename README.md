@@ -139,9 +139,16 @@ oder entfallenen Dokumente. Eine vorhandene Datei ändert er nie. Neuer Stand:
 **Wochenlauf:** Der Workflow `spec-sync` führt den Befehl montags und per
 Hand-Start aus. Neue Funde kommen in das offene Issue mit Label
 `check-updates` (sonst entsteht eines), schon gemeldete nicht noch einmal,
-auch nicht nach dem Schließen. Ohne neue Funde passiert nichts. Der Bericht
+auch nicht nach dem Schließen. Ausnahme `unklar`: Diese Funde gelten nur als
+gemeldet, solange ihr Issue offen ist. Ohne neue Funde passiert nichts. Der Bericht
 hängt als Artefakt `check-updates` am Lauf. Ein Pflege-Lauf wird nicht
 automatisch gestartet, `data/` bleibt unverändert.
+
+**Roter Lauf:** Im Log den fehlgeschlagenen Schritt öffnen. Bei einer nicht
+abrufbaren oder leeren Einstiegsseite nennt die Meldung die URL: Seite im
+Browser prüfen, bei vorübergehender Störung den Lauf neu starten, bei
+geändertem Seitenaufbau ein Issue anlegen. Ein roter Lauf sagt nichts darüber,
+ob sich Quellen geändert haben.
 
 ## Lizenzen
 

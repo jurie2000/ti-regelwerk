@@ -80,7 +80,9 @@ class SourcesCheckTest {
     fun stop() = server.stop(0)
 
     private fun checker(maxBytes: Int = 1024 * 1024) =
-        SourcesChecker(setOf("localhost"), setOf("http"), Duration.ofSeconds(5), maxBytes) { LocalDate.parse("2026-12-07") }
+        SourcesChecker(setOf("localhost"), setOf("http"), Duration.ofSeconds(5), maxBytes, retryPause = Duration.ZERO) {
+            LocalDate.parse("2026-12-07")
+        }
 
     private fun check(
         path: String,
@@ -133,8 +135,82 @@ class SourcesCheckTest {
     }
 
     @Test
-    fun `Weiterleitung auf nicht erlaubten Host wird abgelehnt`() {
-        assertThrows<IllegalArgumentException> { check("/raus/") }
+    fun `Weiterleitung auf nicht erlaubten Host ist je Quelle unklar`() {
+        val r = check("/raus/")
+        assertEquals("unklar", r.status)
+        assertTrue(r.note!!.contains("Weiterleitung abgelehnt"))
+        assertEquals(1, hits.get(), "Ziel darf nicht abgerufen werden")
+    }
+
+    @Test
+    fun `Allowlist lässt nur genaue Hosts, Port 443 und keine Userinfo zu`() {
+        val fetcher = Fetcher()
+
+        fun allowed(url: String) = fetcher.isAllowed(java.net.URI.create(url))
+        listOf("https://gematik.de/", "https://www.gematik.de/", "https://gemspec.gematik.de:443/x", "https://fachportal.gematik.de/")
+            .forEach { assertTrue(allowed(it), it) }
+        listOf("https://alt.gematik.de/", "https://gemspec.gematik.de:8443/", "https://u@gemspec.gematik.de/")
+            .forEach { assertFalse(allowed(it), it) }
+    }
+
+    @Test
+    fun `vorübergehende Fehler werden höchstens dreimal versucht, 404 nicht`() {
+        val calls = mutableMapOf<String, Int>()
+
+        fun answer(
+            path: String,
+            vararg statuses: Int,
+        ) = server.createContext(path) {
+            val n = calls.merge(path, 1, Int::plus)!!
+            it.sendResponseHeaders(statuses[minOf(n, statuses.size) - 1], -1)
+            it.close()
+        }
+        answer("/immer503/", 503)
+        answer("/dann200/", 429, 200)
+        answer("/weg/", 404)
+        check("/immer503/")
+        check("/dann200/")
+        check("/weg/")
+        assertEquals(mapOf("/immer503/" to 3, "/dann200/" to 2, "/weg/" to 1), calls)
+    }
+
+    @Test
+    fun `zurückgehaltener Antwortkörper läuft in das Zeitlimit`() {
+        val release = java.util.concurrent.CountDownLatch(1)
+        // eigener Server mit Thread-Pool: hängende Anfragen dürfen die Wiederholungen nicht blockieren
+        val slow = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val pool =
+            java.util.concurrent.Executors
+                .newCachedThreadPool()
+        slow.executor = pool
+        slow.createContext("/haengt/") {
+            it.sendResponseHeaders(200, 10)
+            it.responseBody.write(1)
+            it.responseBody.flush()
+            release.await()
+            it.close()
+        }
+        slow.start()
+        val fetcher = Fetcher(setOf("localhost"), setOf("http"), Duration.ofMillis(300), retryPause = Duration.ZERO)
+        try {
+            val error =
+                org.junit.jupiter.api.Assertions.assertTimeoutPreemptively(
+                    Duration.ofSeconds(10),
+                    org.junit.jupiter.api.function.ThrowingSupplier {
+                        assertThrows<java.io.IOException> {
+                            fetcher.fetch(
+                                java.net.URI.create("http://localhost:${slow.address.port}/haengt/"),
+                                "x",
+                            )
+                        }
+                    },
+                )
+            assertTrue(error.message!!.contains("Zeitlimit"), error.message)
+        } finally {
+            release.countDown()
+            slow.stop(0)
+            pool.shutdown()
+        }
     }
 
     @Test

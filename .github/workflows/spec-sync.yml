@@ -19,9 +19,7 @@ on:
         default: ''
         type: string
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
 
 concurrency:
   group: spec-sync
@@ -42,7 +40,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Validator auf dem Repo
         id: validate
         continue-on-error: true
@@ -61,10 +59,10 @@ jobs:
         id: check
         if: steps.known.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 10
         run: |
           set -euo pipefail
-          ./gradlew -q :tooling:sync:run --args="check-updates --known $RUNNER_TEMP/issues.json" \
-            2>&1 | tee "$RUNNER_TEMP/check.txt"
+          ./gradlew -q :tooling:sync:run --args="check-updates --known $RUNNER_TEMP/issues.json"
           cat runs/check-updates/summary.md >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$(git status --porcelain -- monitoring)" ]; then
             echo "::warning::Kein Vergleichsstand im Repo. catalog.yaml aus dem Artefakt check-updates per PR als monitoring/catalog.yaml einchecken."
@@ -77,6 +75,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          printf '\nLauf: %s/%s/actions/runs/%s\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" \
+            >> runs/check-updates/issue.md
           open=$(jq -r '[.[] | select(.state == "OPEN" and .author.login == "app/github-actions")][0].number // empty' \
             "$RUNNER_TEMP/issues.json")
           if [ -n "$open" ]; then
@@ -92,6 +92,7 @@ jobs:
         env:
           AUFTRAG: ${{ inputs.auftrag }}
           RUN_ID: ${{ github.run_id }}
+          SCHEDULE: ${{ github.event.schedule }}
           VALIDATOR: ${{ steps.validate.outcome }}
           KNOWN: ${{ steps.known.outcome }}
           CHECK: ${{ steps.check.outcome }}
@@ -100,11 +101,15 @@ jobs:
           set -euo pipefail
           if [ "$VALIDATOR" = "success" ]; then
             validate="done"; validateNote="Validator ok"
+          elif [ "$VALIDATOR" = "skipped" ]; then
+            validate="failed"; validateNote="Setup fehlgeschlagen"
           else
             validate="failed"; validateNote="Validator fehlgeschlagen"
           fi
-          if [ "$KNOWN" = "skipped" ]; then
+          if [ "$SCHEDULE" = "0 6 1 * *" ]; then
             check="skipped"; checkNote="Monatslauf ohne Quellenprüfung"
+          elif [ "$KNOWN" = "skipped" ]; then
+            check="failed"; checkNote="Setup fehlgeschlagen"
           elif [ "$CHECK" = "success" ] && [ "$REPORT" != "failure" ]; then
             # erste Zeile der Zusammenfassung: Anzahl Dokumente, Quellen und Funde
             check="done"; checkNote=$(head -n 1 runs/check-updates/summary.md)
@@ -171,7 +176,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
       - name: Archiv ausführen
         run: ./gradlew --quiet :tooling:validate:archive | tee "$RUNNER_TEMP/archive.txt"
       - name: Ergebnis prüfen
