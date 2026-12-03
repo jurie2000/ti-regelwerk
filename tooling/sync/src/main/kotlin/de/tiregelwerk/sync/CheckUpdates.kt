@@ -1,6 +1,5 @@
 package de.tiregelwerk.sync
 
-import com.fasterxml.jackson.annotation.JsonIgnore
 import com.fasterxml.jackson.annotation.JsonValue
 import com.fasterxml.jackson.module.kotlin.readValue
 import java.io.IOException
@@ -46,7 +45,6 @@ data class Finding(
     val note: String? = null,
 ) {
     /** Kennung für die Dublettenprüfung im Issue; `note` zählt nicht, Fehlermeldungen schwanken. */
-    @get:JsonIgnore
     val key: String
         get() = sha256Hex(listOf(type.code, url, oldVersion, version, sha256).joinToString("\n").toByteArray())
 }
