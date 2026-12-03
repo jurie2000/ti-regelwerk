@@ -16,7 +16,8 @@ private const val USAGE =
   sections --run <id> [--root <pfad>]
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
-  assign-ids --run <id> [--root <pfad>]"""
+  assign-ids --run <id> [--root <pfad>]
+  check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
 
 internal class Command(
     val required: List<String>,
@@ -89,6 +90,11 @@ internal val COMMANDS =
                 r.sources.forEach { out.println(it.line()) }
                 require(r.violations.isEmpty()) { r.violations.joinToString("\n") }
             },
+        "check-updates" to
+            Command(emptyList(), listOf("root", "fixtures", "known")) { o, out ->
+                val checkUpdates = CheckUpdates(Fetcher(fixtures = fixtures(o)), SourcesChecker(fixtures = fixtures(o)))
+                out.println(checkUpdates.run(root(o), o["known"]?.let { Path.of(it) }).headline())
+            },
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
@@ -119,7 +125,7 @@ internal fun run(
         err.println(e.message)
         1
     } catch (e: IOException) {
-        err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt, z. B. state.json?): ${e.message}")
+        err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt?): ${e.message}")
         3
     }
 }

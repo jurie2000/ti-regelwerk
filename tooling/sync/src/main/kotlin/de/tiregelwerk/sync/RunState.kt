@@ -112,7 +112,7 @@ class RunStateStore(
         }
         require(pr == null || PR_URL.matches(pr)) { "Ungültige PR-URL (erwartet: https://github.com/<owner>/<repo>/pull/<nr>)" }
         val file = root.resolve("runs/$runId/state.json")
-        val old = if (file.exists()) json.readValue<RunState>(file.toFile()) else RunState.new(runId, auftrag, clock())
+        val old = if (file.exists()) reading(file) { json.readValue<RunState>(file.toFile()) } else RunState.new(runId, auftrag, clock())
         require(old.steps.any { it.id == step }) { "Schritt $step fehlt in ${root.relativize(file)}" }
         require(auftrag.isEmpty() || auftrag == old.auftrag) { "Auftrag weicht von dem des bestehenden Laufs ab" }
         val steps = old.steps.map { if (it.id == step) StepState(step, status, note ?: it.note) else it }
