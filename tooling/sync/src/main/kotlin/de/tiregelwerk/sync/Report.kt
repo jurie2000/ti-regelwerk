@@ -5,10 +5,10 @@ import de.tiregelwerk.sync.ReportInput.Entry
 import de.tiregelwerk.sync.ReportInput.Inputs
 import de.tiregelwerk.sync.ReportInput.Link
 import de.tiregelwerk.sync.ReportInput.cell
-import de.tiregelwerk.sync.ReportInput.list
 import de.tiregelwerk.sync.ReportInput.load
 import de.tiregelwerk.sync.ReportInput.norm
-import de.tiregelwerk.sync.ReportInput.str
+import de.tiregelwerk.sync.RunFiles.list
+import de.tiregelwerk.sync.RunFiles.str
 import java.nio.file.Files
 import java.nio.file.Path
 

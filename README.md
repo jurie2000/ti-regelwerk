@@ -108,6 +108,45 @@ kopiert ihn nur nach `.claude/skills/` des Projekts. Die Ordner
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
+## Pflege-Werkzeuge
+
+Aufruf: `./gradlew -q :tooling:sync:run --args="<befehl> --run <id>"`.
+
+### Ausgaben der Agent-Schritte prüfen
+
+`check --run <id> --step <triage|extract|verify>` liest die Dateien des
+Schritts und endet mit Exit 1 und einer Meldung je Zeile. Fehlt eine
+Eingabedatei (auch `coverage.yaml`, ebenso beim Befehl `coverage`), meldet er
+`Datei fehlt: <datei>` mit Exit 3.
+
+| Schritt | Dateien | Prüfung |
+|---|---|---|
+| `triage` | `triage.yaml`, `selection.yaml` (falls vorhanden) | `mode` oder `question`, Listenfelder, `url` je Auswahl |
+| `extract` | `candidates.yaml`, `coverage.yaml` | Pflichtfelder als Text, eindeutige IDs, Datenlint auf `statement` |
+| `verify` | `verified.yaml` | ein Urteil je Kandidat, `verdict`, `reason`, `suggestedStatement`, `questions.class`, Datenlint auf der übernommenen Aussage |
+
+Alle drei verlangen gültiges YAML mit genau einem nicht leeren Dokument ohne
+doppelte Schlüssel. `scope`,
+`coverage` und `assign-ids` führen die passende Prüfung selbst aus
+(`assign-ids` duldet dabei fehlende Urteile, `check` meldet sie). Der
+Datenlint nimmt `rules/vocabulary.yaml` (Wortschatz, Schlüsselwörter,
+Anfänge, Punkt am Ende, höchstens 300 Zeichen).
+
+### Lauf nach Quellen teilen
+
+`split --run <id> --to <neue-id> --sources <quelle,quelle>` legt einen neuen
+Lauf an, der nur diese Quellen enthält. Der alte Lauf bleibt unverändert,
+Kandidaten- und Fakt-IDs bleiben gleich. Für zwei Daten-PRs zweimal aufrufen,
+am besten vor `propose`. Nicht übernommen werden Laufstatus,
+`coverage-result.yaml`, `proposal.md`, Berichte und `data/`: den Status legt
+`run-state` neu an, `coverage` läuft erneut. Die Liste `entries` in
+`scope.yaml` bleibt vollständig.
+
+### Fakt-IDs in Befundlisten
+
+Bei Daten-PRs (außer `archiv`) meldet der Validator eine Fakt-ID im Feld `ort`
+eines offenen Befunds, die es in `data/facts/` nicht gibt.
+
 ## Pflege-Lauf: Werkzeuge vor den Agents
 
 Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree. Zwei

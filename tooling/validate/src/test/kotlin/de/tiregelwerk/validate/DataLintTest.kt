@@ -251,4 +251,11 @@ class DataLintTest {
         assertEquals(1, run(arrayOf(root.toString()), PrintStream(out)))
         assertTrue("Kartenleser" in out.toString())
     }
+
+    @Test
+    fun `statement allows 300 characters and rejects 301`() {
+        val vocab = Vocabulary.read(rules.resolve("vocabulary.yaml"))
+        assertEquals(emptyList(), DataLint.statement(vocab, "x".repeat(299) + "."))
+        assertEquals(listOf("länger als 300 Zeichen"), DataLint.statement(vocab, "x".repeat(300) + "."))
+    }
 }

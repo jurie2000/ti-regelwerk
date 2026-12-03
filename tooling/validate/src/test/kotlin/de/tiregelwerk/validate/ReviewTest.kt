@@ -271,4 +271,44 @@ class ReviewTest {
         assertEquals(1, run(arrayOf(root.toString()), PrintStream(out)))
         assertTrue("review/12.yaml:befunde[B-01].nachweis: Status behoben braucht einen Nachweis" in out.toString(), out.toString())
     }
+
+    @Test
+    fun `open data finding must name existing fact IDs in ort`() {
+        val root = repo()
+        root
+            .resolve("data/facts")
+            .createDirectories()
+            .resolve("q.yaml")
+            .writeText("- {id: F-KT-001}\n")
+        val list = root.resolve("review/13.yaml")
+        val ort = "ort: data/model/components/bsp-terminal.yaml:summary"
+
+        fun with(text: String) = list.writeText(fixtures.resolve("13.yaml").readText().replaceFirst(ort, "ort: $text"))
+        with("F-KT-001 und F-KT-389")
+        assertEquals(listOf("Fakt F-KT-389 gibt es nicht in data/facts/"), check(root).map { it.message })
+        with("F-KT-001")
+        assertEquals(emptyList(), check(root))
+        list.writeText(list.readText().replaceFirst("F-KT-001", "F-KT-389").replace("art: neu", "art: archiv"))
+        assertEquals(emptyList(), check(root))
+        with("F-KT-389")
+        list.writeText(list.readText().replaceFirst("status: offen", "status: behoben").replaceFirst("nachweis: null", "nachweis: abc"))
+        assertEquals(emptyList(), check(root))
+    }
+
+    @Test
+    fun `fact ID check skips unreadable fact files, code reviews and IDs outside ort`() {
+        val root = repo()
+        val facts = root.resolve("data/facts").createDirectories()
+        facts.resolve("q.yaml").writeText("- {id: F-KT-001}\n")
+        val daten = root.resolve("review/13.yaml")
+        val code = root.resolve("review/12.yaml")
+        daten.writeText(daten.readText().replaceFirst("befund: ", "befund: F-KT-389 fehlt. "))
+        code.writeText(code.readText().replaceFirst(Regex("ort: .*"), "ort: F-KT-389"))
+        assertEquals(emptyList(), check(root))
+
+        daten.writeText(daten.readText().replaceFirst(Regex("ort: .*"), "ort: F-KT-389"))
+        assertEquals(1, check(root).size)
+        facts.resolve("defekt.yaml").writeText("a: b: c\n")
+        assertEquals(emptyList(), check(root))
+    }
 }

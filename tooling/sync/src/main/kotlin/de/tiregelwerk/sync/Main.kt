@@ -1,7 +1,9 @@
 package de.tiregelwerk.sync
 
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
@@ -17,6 +19,8 @@ private const val USAGE =
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
   assign-ids --run <id> [--root <pfad>]
+  check --run <id> --step <triage|extract|verify> [--root <pfad>]
+  split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   agent-input --run <id> --agent <name> [--root <worktree>]
   check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
@@ -101,6 +105,17 @@ internal val COMMANDS =
             Command(listOf("run"), listOf("root")) { o, out ->
                 AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
             },
+        "check" to
+            Command(listOf("run", "step"), listOf("root")) { o, out ->
+                RunCheck.requireValid(root(o), o.getValue("run"), CheckStep.of(o.getValue("step")))
+                out.println("${o.getValue("step")}: ok")
+            },
+        "split" to
+            Command(listOf("run", "to", "sources"), listOf("root")) { o, out ->
+                val sources = o.getValue("sources").split(',').toSet()
+                val n = Split.run(root(o), o.getValue("run"), o.getValue("to"), sources)
+                out.println("${o.getValue("to")}: $n Kandidaten aus ${sources.joinToString()}")
+            },
         "preflight" to
             Command(emptyList(), listOf("root", "session")) { o, out ->
                 val session = (o["session"] ?: System.getenv("CLAUDE_PROJECT_DIR"))?.let { Path.of(it) }
@@ -135,10 +150,22 @@ internal fun run(
     } catch (e: IllegalArgumentException) {
         err.println(e.message)
         1
+    } catch (e: NoSuchFileException) {
+        missing(err, e.file)
+    } catch (e: FileNotFoundException) {
+        missing(err, e.message)
     } catch (e: IOException) {
         err.println("Lesen/Schreiben fehlgeschlagen (Datei defekt?): ${e.message}")
         3
     }
+}
+
+private fun missing(
+    err: PrintStream,
+    file: String?,
+): Int {
+    err.println("Datei fehlt: $file")
+    return 3
 }
 
 private fun usage(

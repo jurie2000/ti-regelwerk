@@ -1,6 +1,8 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.RunFiles.listAt
+import de.tiregelwerk.sync.RunFiles.str
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -32,27 +34,19 @@ data class FactIds(
 object AssignIds {
     /** Ausgabedatei im Lauf; Report, Skill `propose` und Agent `bearbeiter` lesen sie. */
     const val OUTPUT = "fact-ids.yaml"
-    private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private val PREFIX = Regex("[A-Z0-9]{2,8}")
     private val WS = Regex("\\s+")
-    private val KEPT = setOf("belegt", "teilweise")
 
     private fun norm(s: String?) = s.orEmpty().replace(WS, " ").trim()
-
-    private fun JsonNode?.str(key: String): String? = this?.get(key)?.takeIf { !it.isNull }?.asText()
 
     private fun list(
         file: Path,
         key: String,
     ): List<JsonNode> {
         val tree = RunFiles.yaml.readTree(file.toFile())
-        return when {
-            tree == null || tree.isMissingNode || tree.isNull -> emptyList()
-            tree.isArray -> tree.toList()
-            tree[key]?.isArray == true -> tree[key].toList()
-            else -> throw IllegalArgumentException("${file.fileName}: Liste `$key` fehlt")
-        }
+        if (tree == null || tree.isMissingNode || tree.isNull) return emptyList()
+        return requireNotNull(tree.listAt(key)) { "${file.fileName}: Liste `$key` fehlt" }
     }
 
     /** Vorschlag für den `factPrefix`: Quellen-ID ohne den Anfang bis zum ersten Unterstrich, groß, nur A-Z0-9, höchstens 8 Zeichen. */
@@ -73,6 +67,7 @@ object AssignIds {
         runId: String,
     ): FactIds {
         val dir = RunFiles.runDir(root, runId)
+        RunCheck.requireValid(root, runId, CheckStep.VERIFY, complete = false)
         val result = compute(root, dir)
         RunFiles.writeYaml(dir.resolve(OUTPUT), result)
         return result
@@ -100,11 +95,11 @@ object AssignIds {
                 val id = n.str("id") ?: throw IllegalArgumentException("candidates.yaml: Kandidat ohne id")
                 require(seen.add(id)) { "candidates.yaml: Kandidat $id doppelt" }
                 val v = verified[id]
-                if (v.str("verdict") !in KEPT) return@mapNotNull null
+                if (v.str("verdict") !in Verdicts.KEPT) return@mapNotNull null
                 val source = n.str("source").orEmpty()
-                require(SOURCE_ID.matches(source)) { "Ungültige Quellen-ID bei $id: $source" }
+                require(RunFiles.SOURCE_ID.matches(source)) { "Ungültige Quellen-ID bei $id: $source" }
                 val loc = v?.get("locator")?.takeIf { it.isObject } ?: located[id]?.get("locator")?.takeIf { it.isObject }
-                val statement = (if (v.str("verdict") == "teilweise") v.str("suggestedStatement") else null) ?: n.str("statement")
+                val statement = Verdicts.adoptedStatement(v.str("verdict"), n.str("statement"), v.str("suggestedStatement"))
                 Cand(id, source, n.str("section").orEmpty(), n.str("quote").orEmpty(), norm(statement), loc.str("requirement"))
             }
         val bySource = kept.groupBy { it.source }.toSortedMap()

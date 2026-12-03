@@ -36,6 +36,7 @@ object Scope {
         fetcher: Fetcher = Fetcher(),
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
+        RunCheck.requireValid(root, runId, CheckStep.TRIAGE)
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
         val mode = RunFiles.mode(triage)
 

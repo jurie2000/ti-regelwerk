@@ -294,7 +294,7 @@ class CoverageTest {
     fun `fehlende coverage yaml wird abgelehnt`() {
         fixture(read21)
         runDir.resolve("coverage.yaml").deleteExisting()
-        assertThrows<IllegalArgumentException> { Coverage.run(root, "r1") }
+        assertThrows<java.nio.file.NoSuchFileException> { Coverage.run(root, "r1") }
     }
 
     @Test

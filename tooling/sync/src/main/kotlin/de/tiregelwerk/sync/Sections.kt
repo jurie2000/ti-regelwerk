@@ -168,7 +168,6 @@ object Sectioner {
 
 /** `sections`: `runs/<id>/sources.yaml` → `text/<quelle>/<abschnitt>.txt` + `toc.yaml`. */
 object SectionsRunner {
-    private val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private val PROCESSED = setOf("neu", "geändert")
 
     /** Liefert je verarbeiteter Quelle die Zahl der Abschnitte. Quellen mit anderem Status werden übersprungen. */
@@ -179,7 +178,7 @@ object SectionsRunner {
     ): Map<String, Int> {
         val dir = RunFiles.runDir(root, runId)
         val sources = RunFiles.yaml.readValue<Map<String, List<SourceResult>>>(dir.resolve("sources.yaml").toFile())["sources"].orEmpty()
-        sources.forEach { require(SOURCE_ID.matches(it.id)) { "Ungültige Quellen-ID: ${it.id}" } }
+        sources.forEach { require(RunFiles.SOURCE_ID.matches(it.id)) { "Ungültige Quellen-ID: ${it.id}" } }
         return sources.filter { it.status in PROCESSED }.associate { it.id to write(dir, it, fetcher) }
     }
 

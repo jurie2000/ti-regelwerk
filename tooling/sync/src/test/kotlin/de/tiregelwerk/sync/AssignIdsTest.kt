@@ -60,7 +60,10 @@ class AssignIdsTest {
             },
         )
         rd.resolve("verified.yaml").writeText(
-            cands.joinToString("") { (id, _) -> "- {candidate: $id, verdict: ${verdict(id)}}\n" },
+            cands.joinToString("") { (id, _) ->
+                "- {candidate: $id, verdict: ${verdict(id)}, reason: Test., " +
+                    "suggestedStatement: ${cands.toMap().getValue(id).third}}\n"
+            },
         )
         rd.resolve("located.yaml").writeText(
             "results:\n" +
@@ -254,12 +257,12 @@ class AssignIdsTest {
     @Test
     fun `nicht belegte, widersprüchliche und unbeurteilte Kandidaten bekommen keine ID, teilweise schon`() {
         rd.resolve("verified.yaml").writeText(
-            "- {candidate: K-1, verdict: nicht_belegt}\n" +
-                "- {candidate: K-2, verdict: teilweise, suggestedStatement: Gekürzt.}\n" +
-                "- {candidate: K-3, verdict: widersprüchlich}\n",
+            "- {candidate: K-1, verdict: nicht_belegt, reason: T.}\n" +
+                "- {candidate: K-2, verdict: teilweise, reason: T., suggestedStatement: Gekürzt.}\n" +
+                "- {candidate: K-3, verdict: widersprüchlich, reason: T.}\n",
         )
         assertEquals(mapOf("K-2" to "F-KT-001"), ids())
-        rd.resolve("verified.yaml").writeText("- {candidate: K-1, verdict: belegt}\n")
+        rd.resolve("verified.yaml").writeText("- {candidate: K-1, verdict: belegt, reason: T.}\n")
         assertEquals(mapOf("K-1" to "F-KT-001"), ids())
     }
 
@@ -267,8 +270,8 @@ class AssignIdsTest {
     fun `bei teilweise zählt der vorgeschlagene Satz für den Vergleich mit dem Bestand`() {
         facts("- {id: F-KT-001, source: gemSpec_KT, section: \"1.1\", statement: Gekürzt., revision: 1, locator: {requirement: A_1}}\n")
         rd.resolve("verified.yaml").writeText(
-            "- {candidate: K-1, verdict: belegt}\n- {candidate: K-2, verdict: belegt}\n" +
-                "- {candidate: K-3, verdict: teilweise, suggestedStatement: Gekürzt.}\n",
+            "- {candidate: K-1, verdict: belegt, reason: T.}\n- {candidate: K-2, verdict: belegt, reason: T.}\n" +
+                "- {candidate: K-3, verdict: teilweise, reason: T., suggestedStatement: Gekürzt.}\n",
         )
         val e = AssignIds.run(root, "r1").ids.first { it.candidate == "K-3" }
         assertEquals("F-KT-001" to "gleich", e.id to e.change)
@@ -301,7 +304,7 @@ class AssignIdsTest {
         rd.resolve("candidates.yaml").writeText(
             rd.resolve("candidates.yaml").readText() + "- {id: K-4, source: gemProdT_KT, section: \"1.1\", quote: x, statement: y}\n",
         )
-        rd.resolve("verified.yaml").writeText(rd.resolve("verified.yaml").readText() + "- {candidate: K-4, verdict: belegt}\n")
+        rd.resolve("verified.yaml").writeText(rd.resolve("verified.yaml").readText() + "- {candidate: K-4, verdict: belegt, reason: T.}\n")
         assertTrue("kollidiert" in fail())
     }
 
@@ -311,7 +314,7 @@ class AssignIdsTest {
         assertTrue("Inhaltsverzeichnis" in fail())
         setup()
         rd.resolve("candidates.yaml").writeText("- {id: K-1, source: \"../x\", section: \"1.1\", quote: q, statement: s}\n")
-        rd.resolve("verified.yaml").writeText("- {candidate: K-1, verdict: belegt}\n")
+        rd.resolve("verified.yaml").writeText("- {candidate: K-1, verdict: belegt, reason: T.}\n")
         assertTrue("Quellen-ID" in fail())
         setup()
         rd.resolve("candidates.yaml").writeText(rd.resolve("candidates.yaml").readText() + "- {id: K-1, source: gemSpec_KT}\n")

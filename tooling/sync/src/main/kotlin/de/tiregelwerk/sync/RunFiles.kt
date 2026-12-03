@@ -27,9 +27,32 @@ internal object RunFiles {
         com.fasterxml.jackson.databind
             .ObjectMapper()
 
-    private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+    val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 
-    private val MODES = setOf("neu", "spec", "korrektur")
+    /** Textwert des Felds [key]; `null`, wenn es fehlt oder `null` ist. */
+    fun JsonNode?.str(key: String): String? = this?.get(key)?.takeIf { !it.isNull }?.asText()
+
+    /** Liste unter [key]; leer, wenn sie fehlt. */
+    fun JsonNode?.list(key: String): List<JsonNode> =
+        this
+            ?.get(key)
+            ?.takeIf { it.isArray }
+            ?.toList()
+            .orEmpty()
+
+    /** Liste als ganze Datei oder unter [key]; `null`, wenn es keine ist. */
+    fun JsonNode?.listAt(key: String): List<JsonNode>? =
+        (
+            if (this?.isArray ==
+                true
+            ) {
+                this
+            } else {
+                this?.get(key)
+            }
+        )?.takeIf { it.isArray }?.toList()
+
+    private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
     fun triage(file: Path): JsonNode = reading("triage.yaml") { yaml.readTree(file.toFile()) }
 

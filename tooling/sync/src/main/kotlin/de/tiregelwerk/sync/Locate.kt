@@ -49,7 +49,6 @@ internal data class Toc(
 
 /** `locate`: findet das Prüfzitat im zitierten Abschnitt und baut die Fundstelle. */
 object Locate {
-    internal val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     internal val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private val CANDIDATE_ID = Regex("K-[0-9]{3,6}")
     private const val REQ = """(?:[A-Z]+\d?-)?A_\d+(?:-\d+)?"""
@@ -257,7 +256,7 @@ object Locate {
 
         // Entscheidung: nicht auffindbar heißt `mittel` (nichts bestätigt), damit das Feld immer gesetzt ist.
         fun missing(reason: String) = LocateResult(c.id, "nicht_auffindbar", reason, confidence = "mittel", warnings = warnings)
-        if (!SOURCE_ID.matches(c.source)) return missing("Ungültige Quellen-ID: ${c.source}")
+        if (!RunFiles.SOURCE_ID.matches(c.source)) return missing("Ungültige Quellen-ID: ${c.source}")
         val source = sources.firstOrNull { it.id == c.source } ?: return missing("Quelle ${c.source} nicht in sources.yaml")
         val tocFile = dir.resolve("text/${c.source}/toc.yaml")
         if (!Files.exists(tocFile)) return missing("Kein Inhaltsverzeichnis für ${c.source} (sections gelaufen?)")

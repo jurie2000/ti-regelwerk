@@ -194,7 +194,8 @@ class PipelineTest {
         assertEquals("waiting_for_human", status(pipeline("a").run(), "discover"))
         fx.resolve("llm/selection.yaml").writeText(Path.of("src/test/resources/dryrun/llm/selection.yaml").readText())
         fx.resolve("llm/verified.yaml").writeText(
-            "- {candidate: K-001, verdict: belegt, questions: [{q: \"Gilt das auch beim TI-Gateway?\", blocking: ja}]}\n",
+            "- {candidate: K-001, verdict: belegt, reason: T., questions: " +
+                "[{q: \"Gilt das auch beim TI-Gateway?\", class: entscheidung, blocking: ja}]}\n",
         )
         val state = pipeline("b").run()
         assertEquals("waiting_for_human", status(state, "verify"))
@@ -504,5 +505,23 @@ class PipelineTest {
         assertEquals(first.keys.sorted(), second.keys.sorted())
         assertTrue(first.keys.size > 20, "zu wenige Dateien: ${first.keys}")
         first.keys.sorted().forEach { assertEquals(first[it], second[it], "$it weicht ab") }
+    }
+
+    @Test
+    fun `Prüfmeldungen stehen einzeilig in der Notiz, eine Kürzung nennt ihre Anzahl`() {
+        fx.resolve("llm/verified.yaml").writeText("- {candidate: K-001, verdict: belegt}\n- {candidate: K-X}\n")
+        val short = pipeline("a").run().steps.first { it.id == "verify" }
+        assertEquals("failed", short.status)
+        assertTrue("reason fehlt" in short.note!! && "; verified.yaml: K-X" in short.note!!, short.note)
+
+        fx.resolve("llm/verified.yaml").writeText((1..20).joinToString("") { "- {candidate: K-$it}\n" })
+        switchToNewRepo("zweites")
+        val long =
+            pipeline("b")
+                .run()
+                .steps
+                .first { it.id == "verify" }
+                .note!!
+        assertTrue(long.length <= 300 && Regex("""\(gekürzt, Meldungen: \d+\)$""").containsMatchIn(long), long)
     }
 }

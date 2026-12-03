@@ -105,7 +105,7 @@ object AgentInput {
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
         // Der Name selbst steht nicht in der Meldung: Sie geht an die Hauptsitzung.
-        require(sources.all { Locate.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
+        require(sources.all { RunFiles.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
         val sections = sources.flatMap { matching(it, keywords) }
         val file = dir.resolve("extract-input.yaml")
         RunFiles.writeYaml(file, mapOf("sections" to sections))

@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.RunFiles.listAt
 import de.tiregelwerk.validate.Review
 import de.tiregelwerk.validate.Severity
 import de.tiregelwerk.validate.Validator
@@ -63,9 +64,9 @@ class Pipeline(
                 try {
                     exec(step)
                 } catch (e: IllegalArgumentException) {
-                    return store.update(runId, step, "failed", note = e.message?.take(300))
+                    return store.update(runId, step, "failed", note = note(e))
                 } catch (e: IOException) {
-                    return store.update(runId, step, "failed", note = e.message?.take(300))
+                    return store.update(runId, step, "failed", note = note(e))
                 }
             when (outcome) {
                 is Outcome.Done -> state = store.update(runId, step, "done", note = outcome.note)
@@ -78,6 +79,15 @@ class Pipeline(
             if (step == stopAfter && i < RunState.STEPS.lastIndex) return state
         }
         return state!!
+    }
+
+    /** Eine Notiz ist eine Zeile; mehrere Meldungen werden verbunden, eine Kürzung nennt ihre Anzahl. */
+    private fun note(e: Exception): String? {
+        val lines = e.message?.lines()?.map { it.replace(UNPRINTABLE, " ") } ?: return null
+        val text = lines.joinToString("; ")
+        if (text.length <= MAX_NOTE) return text
+        val suffix = " … (gekürzt, Meldungen: ${lines.size})"
+        return text.take(MAX_NOTE - suffix.length) + suffix
     }
 
     private fun exec(step: String): Outcome =
@@ -140,12 +150,12 @@ class Pipeline(
 
     private fun extract(): Outcome {
         val tree = fixtureTree("candidates.yaml")
-        val list = if (tree.isArray) tree else tree["candidates"]
-        if (list == null || list.isEmpty) return Outcome.SkipRest("Keine Kandidaten")
+        val list = tree.listAt("candidates")
+        if (list.isNullOrEmpty()) return Outcome.SkipRest("Keine Kandidaten")
         copy("coverage.yaml")
         val c = Coverage.run(root, runId)
         return if (c.violations.isEmpty()) {
-            Outcome.Done("${list.size()} Kandidaten, Abdeckung vollständig")
+            Outcome.Done("${list.size} Kandidaten, Abdeckung vollständig")
         } else {
             Outcome.Stop("Abdeckung: ${c.violations.joinToString("; ")}")
         }
@@ -155,7 +165,8 @@ class Pipeline(
         val located = Locate.run(root, runId)
         AgentInput.run(root, runId, Agent.GEGENPRUEFER)
         val tree = fixtureTree("verified.yaml")
-        val items = if (tree.isArray) tree.toList() else tree["verified"]?.toList().orEmpty()
+        RunCheck.requireValid(root, runId, CheckStep.VERIFY)
+        val items = tree.listAt("verified").orEmpty()
         val blocked =
             items.filter { v ->
                 v["verdict"]?.asText() == "widersprüchlich" ||
@@ -302,6 +313,7 @@ class Pipeline(
     }
 
     private companion object {
+        const val MAX_NOTE = 300
         val PR_NUMBER = Regex("[0-9]{1,6}")
     }
 
