@@ -28,7 +28,6 @@ data class Selected(
  * und auf einem erlaubten Host liegen.
  */
 object Scope {
-    private val MODES = setOf("neu", "spec", "korrektur")
     private val DOC_NAME = Regex("""/docs/([A-Za-z]+)/(\1_[^/]+)/""")
 
     fun run(
@@ -38,8 +37,7 @@ object Scope {
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
-        val mode = triage["mode"]?.asText()
-        require(mode in MODES) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
+        val mode = RunFiles.mode(triage)
 
         fun list(key: String) = triage[key]?.map { it.asText() }.orEmpty().filter { it.isNotBlank() }
         val terms = (list("keywords") + list("sourceHints")).map { it.lowercase() }
@@ -78,7 +76,7 @@ object Scope {
                 .toMutableList()
 
         val newSources = if (mode == "neu") selectNew(dir, fetcher, sources.map { it.id }.toSet()) else emptyList()
-        val result = ScopeResult(mode!!, sources + newSources, entries, newSources.map { it.id })
+        val result = ScopeResult(mode, sources + newSources, entries, newSources.map { it.id })
         RunFiles.writeYaml(dir.resolve("scope.yaml"), result)
         return result
     }

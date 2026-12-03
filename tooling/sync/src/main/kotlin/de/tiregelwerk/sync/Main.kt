@@ -17,6 +17,8 @@ private const val USAGE =
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
   assign-ids --run <id> [--root <pfad>]
+  preflight [--root <worktree>] [--session <pfad>]
+  agent-input --run <id> --agent <name> [--root <worktree>]
   check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
 
 internal class Command(
@@ -98,6 +100,15 @@ internal val COMMANDS =
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
+            },
+        "preflight" to
+            Command(emptyList(), listOf("root", "session")) { o, out ->
+                val session = (o["session"] ?: System.getenv("CLAUDE_PROJECT_DIR"))?.let { Path.of(it) }
+                out.println("preflight ok: ${Preflight().run(root(o), session)}")
+            },
+        "agent-input" to
+            Command(listOf("run", "agent"), listOf("root")) { o, out ->
+                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent"))))
             },
     )
 

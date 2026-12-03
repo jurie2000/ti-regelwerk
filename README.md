@@ -108,6 +108,43 @@ kopiert ihn nur nach `.claude/skills/` des Projekts. Die Ordner
 `.claude/skills/` (ein Projekt) oder `~/.claude/skills/` (alle Projekte)
 kopieren.
 
+## Pflege-Lauf: Werkzeuge vor den Agents
+
+Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree. Zwei
+Werkzeuge prüfen den Lauf und bauen die Eingaben der Agents. `/spec-sync` ruft
+sie noch nicht auf (Einbindung folgt in einem eigenen PR), bis dahin ruft man
+sie von Hand auf, mit dem absoluten Worktree-Pfad `<wt>`:
+
+```
+./gradlew -p <wt> -q :tooling:sync:run --args="preflight --root <wt>"
+./gradlew -p <wt> -q :tooling:sync:run --args="agent-input --run <id> --agent <name> --root <wt>"
+```
+
+**`preflight`** gehört vor den ersten Agenten und noch einmal vor `propose`. Es
+prüft: `<wt>` ist die Wurzel eines Worktrees (nicht der Haupt-Checkout), steht
+nach `git fetch` auf `origin/main`, hat keine Änderungen und alle Ordner,
+`runs/`, `review/` und `.herdr/` sind ignoriert, die Sitzung läuft im
+Haupt-Checkout (`--session <pfad>`, sonst `CLAUDE_PROJECT_DIR`; ohne beides
+ungeprüft), die versionierten Dateien in `.claude/` und `playbooks/` gleichen
+dort dem Worktree (von dort kommen Agents und Hook), dort liegen keine
+unversionierten Dateien (außer `.DS_Store` und `settings*.json`),
+`disableAllHooks` steht weder in `.claude/settings.json`,
+`.claude/settings.local.json` noch `~/.claude/settings.json`, und der Hook
+antwortet mit den erwarteten Profilen. Andere Einstellungsquellen (z. B.
+verwaltete Richtlinien) prüft es nicht. Bei Abweichungen endet es mit Exit 1
+und nennt jede samt Abhilfe. Es ändert nichts außer dem Fetch.
+
+**`agent-input`** gibt den Auftragstext für `extractor`, `gegenpruefer`,
+`bearbeiter`, `pruefer`, `nachpruefer` oder `abnahme` aus (Lauf-ID und
+Worktree-Pfad) und schreibt die Eingabedatei:
+
+| Agent | Voraussetzung | Eingabedatei unter `runs/<id>/` | Zusätzlich im Auftrag |
+|---|---|---|---|
+| `extractor` | `triage.yaml`, `sections` | `extract-input.yaml`: Abschnitte, deren Titel oder Anforderungstitel ein Stichwort enthält | Pfade der Quellen und Abschnitte (Vorauswahl) |
+| `gegenpruefer` | `locate` | `verify-input.yaml`: Kandidaten mit Fundstelle, ohne `note` und `confidence` | Pfad der Datei |
+| `bearbeiter` | `triage.yaml` | keine | Modus |
+| übrige | Lauf vorhanden | keine | nichts weiter |
+
 ## Quellen auf Änderungen prüfen
 
 `check-updates` vergleicht ohne KI und ohne `triage.yaml` die Quellen aus
