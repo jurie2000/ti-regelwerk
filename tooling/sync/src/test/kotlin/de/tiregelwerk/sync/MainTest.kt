@@ -56,6 +56,26 @@ class MainTest {
     }
 
     @Test
+    fun `agent-input gibt den Auftrag aus, Fehler enden mit 1 bzw 2`() {
+        cli(*base())
+        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "pruefer")
+        assertEquals(0, code)
+        assertContains(out, "Lauf-ID: r1")
+        val (unknown, _, err) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "nix")
+        assertEquals(1, unknown)
+        assertContains(err, "Unbekannter Agent")
+        assertEquals(2, cli("agent-input", "--root", "$root", "--run", "r1").first)
+    }
+
+    @Test
+    fun `preflight endet bei Abweichung mit 1, bei falschem Aufruf mit 2`() {
+        val (code, _, err) = cli("preflight", "--root", "${root.resolve("fehlt")}", "--session", "$root")
+        assertEquals(1, code)
+        assertContains(err, "preflight:")
+        assertEquals(2, cli("preflight", "--stand", "x").first)
+    }
+
+    @Test
     fun `defekte state json endet mit 3`() {
         root.resolve("runs/r1").createDirectories()
         root.resolve("runs/r1/state.json").writeText("{\"runId\":")

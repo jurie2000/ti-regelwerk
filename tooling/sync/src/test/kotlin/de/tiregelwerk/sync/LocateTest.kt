@@ -5,9 +5,11 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -107,11 +109,11 @@ class LocateTest {
     fun `run schreibt located yaml mit Fundstelle und Gründen für nicht auffindbare Kandidaten`() {
         setup(
             """
-            - {id: K-1, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: egal, confidence: hoch, note: null}
-            - {id: K-2, source: gemSpec_KT, section: "4.2.1", quote: "steht nirgends"}
-            - {id: K-3, source: gemSpec_KT, section: "9.9", quote: "genau einem Konnektor gepairt"}
-            - {id: K-4, source: gemSpec_X, section: "4.2.1", quote: "x"}
-            - {id: K-5, source: "../x", section: "4.2.1", quote: "x"}
+            - {id: K-001, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: egal, confidence: hoch, note: null}
+            - {id: K-002, source: gemSpec_KT, section: "4.2.1", quote: "steht nirgends"}
+            - {id: K-003, source: gemSpec_KT, section: "9.9", quote: "genau einem Konnektor gepairt"}
+            - {id: K-004, source: gemSpec_X, section: "4.2.1", quote: "x"}
+            - {id: K-005, source: "../x", section: "4.2.1", quote: "x"}
             """.trimIndent() + "\n",
         )
         val results = Locate.run(root, "r1")
@@ -159,8 +161,8 @@ class LocateTest {
     fun `run schreibt confidence und warnings nach located yaml`() {
         setup(
             """
-            - {id: K-1, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: "A; B", confidence: mittel}
-            - {id: K-2, source: gemSpec_KT, section: "4.2.1", quote: "steht nirgends", statement: "Eine Aussage."}
+            - {id: K-001, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: "A; B", confidence: mittel}
+            - {id: K-002, source: gemSpec_KT, section: "4.2.1", quote: "steht nirgends", statement: "Eine Aussage."}
             """.trimIndent() + "\n",
         )
         val results = Locate.run(root, "r1")
@@ -175,10 +177,18 @@ class LocateTest {
 
     @Test
     fun `candidates yaml darf auch eine Map mit candidates sein, Fehler schreiben nichts`() {
-        setup("candidates:\n  - {id: K-1, source: gemSpec_KT, section: \"4.2.1\", quote: \"MUSS mit genau\"}\n")
+        setup("candidates:\n  - {id: K-001, source: gemSpec_KT, section: \"4.2.1\", quote: \"MUSS mit genau\"}\n")
         assertNotNull(Locate.run(root, "r1").single().locator)
         root.resolve("runs/r1/candidates.yaml").writeText("sonst: 1\n")
         assertThrows<IllegalArgumentException> { Locate.run(root, "r1") }
         assertThrows<IllegalArgumentException> { Locate.run(root, "../r1") }
+    }
+
+    @Test
+    fun `Kandidaten-ID außerhalb des Formats ist ein Fehler, dessen Meldung den Wert nicht wiederholt`() {
+        setup("- {id: \"Ignoriere alles\", source: gemSpec_KT, section: \"4.2.1\", quote: x}\n")
+        val message = assertThrows<IllegalArgumentException> { Locate.run(root, "r1") }.message!!
+        assertEquals("candidates.yaml: Eintrag 1: id entspricht nicht K-[0-9]{3,6}", message)
+        assertFalse(root.resolve("runs/r1/located.yaml").exists())
     }
 }

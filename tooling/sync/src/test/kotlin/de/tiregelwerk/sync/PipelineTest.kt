@@ -88,6 +88,7 @@ class PipelineTest {
             "coverage.yaml",
             "coverage-result.yaml",
             "located.yaml",
+            "verify-input.yaml",
             "verified.yaml",
             "fact-ids.yaml",
             "proposal.md",
@@ -138,6 +139,21 @@ class PipelineTest {
         assertTrue(run.resolve("pr-body.md").readText().startsWith("# Demo-Kartenterminal aufnehmen"))
         assertTrue(run.resolve("pr-body.md").readText().contains("## Prüfbericht"))
         assertTrue("`proposal.md` fehlt" !in run.resolve("pruefbericht.md").readText(), "feste Überschriften der Fixture vollständig")
+    }
+
+    @Test
+    fun `Trockenlauf hinterlässt außerhalb von runs nur den Daten-Commit`() {
+        Files.copy(Path.of("../../.gitignore"), repo.resolve(".gitignore"))
+        sh("git", "add", ".gitignore")
+        sh("git", "commit", "-q", "-m", "gitignore")
+
+        pipeline().run()
+
+        assertEquals("", sh("git", "status", "--porcelain", "--untracked-files=all"))
+        val committed = sh("git", "diff", "--name-only", "main", "HEAD").lines()
+        assertTrue(committed.isNotEmpty() && committed.all { it.startsWith("data/") }, "$committed")
+        val ignored = sh("git", "ls-files", "--others", "--ignored", "--exclude-standard").lines()
+        assertTrue(ignored.all { it.startsWith("runs/") }, "$ignored")
     }
 
     @Test

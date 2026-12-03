@@ -3,6 +3,7 @@ package de.tiregelwerk.sync
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Duration
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
@@ -23,9 +24,17 @@ fun interface Runner {
 }
 
 object SystemRunner : Runner {
+    private val TIMEOUT = Duration.ofSeconds(120)
+
     override fun run(
         dir: Path,
         cmd: List<String>,
+    ) = run(dir, cmd, TIMEOUT)
+
+    internal fun run(
+        dir: Path,
+        cmd: List<String>,
+        timeout: Duration,
     ): ProcResult {
         val out = Files.createTempFile("sync-out", ".txt")
         val err = Files.createTempFile("sync-err", ".txt")
@@ -35,11 +44,16 @@ object SystemRunner : Runner {
                     .directory(dir.toFile())
                     .redirectOutput(out.toFile())
                     .redirectError(err.toFile())
-                    .start()
+                    // Ohne Terminal darf git nicht auf Passwort oder Passphrase warten.
+                    .also {
+                        it.environment().putIfAbsent("GIT_TERMINAL_PROMPT", "0")
+                        it.environment().putIfAbsent("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
+                    }.start()
                     .also { it.outputStream.close() }
-            if (!p.waitFor(120, TimeUnit.SECONDS)) {
+            if (!p.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
+                p.descendants().forEach { it.destroyForcibly() }
                 p.destroyForcibly()
-                throw IOException("Zeitüberschreitung: ${cmd.joinToString(" ")}")
+                throw IOException("Zeitüberschreitung nach ${timeout.toMillis()} ms in $dir: ${cmd.joinToString(" ")}")
             }
             return ProcResult(p.exitValue(), Files.readString(out), Files.readString(err))
         } finally {
@@ -85,8 +99,7 @@ object Pr {
     ): PrResult {
         val dir = RunFiles.runDir(root, runId)
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
-        val mode = triage["mode"]?.asText()
-        require(mode in MODES) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
+        val mode = RunFiles.mode(triage)
         val area = triage["area"]?.asText().orEmpty()
         val short = slug(area).ifEmpty { slug(triage["keywords"]?.firstOrNull()?.asText().orEmpty()) }.ifEmpty { slug(runId) }
         val proposalFile = dir.resolve("proposal.md")
@@ -119,7 +132,7 @@ object Pr {
         val commit = gitOk("rev-parse", "HEAD")
 
         val bodyFile = dir.resolve("pr-body.md").also { Files.writeString(it, body) }
-        return publish(root, runner, Draft(branch, commit, title, mode!!, bodyFile))
+        return publish(root, runner, Draft(branch, commit, title, mode, bodyFile))
     }
 
     /** `proposal.md` plus Prüfbericht (6.5); ohne `verified.yaml` ein handgeschriebener Bericht, falls vorhanden. */

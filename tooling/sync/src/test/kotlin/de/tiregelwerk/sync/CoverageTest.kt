@@ -101,7 +101,7 @@ class CoverageTest {
         text: String,
     ) = runDir.resolve(rel).also { it.parent.createDirectories() }.writeText(text.trimIndent() + "\n")
 
-    /** Quelle gemSpec_KT: 2.1 (A_1, A_2, A_3), 2.2 (A_4), 3 (A_5, A_6). Kandidaten K-1 zu A_1 und K-2 zu A_2. */
+    /** Quelle gemSpec_KT: 2.1 (A_1, A_2, A_3), 2.2 (A_4), 3 (A_5, A_6). Kandidaten K-001 zu A_1 und K-002 zu A_2. */
     private fun fixture(coverage: String) {
         write(
             "sources.yaml",
@@ -139,8 +139,8 @@ class CoverageTest {
         write(
             "candidates.yaml",
             """
-            - {id: K-1, source: gemSpec_KT, section: "2.1", quote: "MUSS A tun", statement: x, confidence: hoch, note: null}
-            - {id: K-2, source: gemSpec_KT, section: "2.1", quote: "SOLL B tun", statement: y, confidence: hoch, note: null}
+            - {id: K-001, source: gemSpec_KT, section: "2.1", quote: "MUSS A tun", statement: x, confidence: hoch, note: null}
+            - {id: K-002, source: gemSpec_KT, section: "2.1", quote: "SOLL B tun", statement: y, confidence: hoch, note: null}
             """,
         )
         write("coverage.yaml", coverage)

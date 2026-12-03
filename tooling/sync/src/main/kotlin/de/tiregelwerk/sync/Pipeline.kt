@@ -163,6 +163,7 @@ class Pipeline(
 
     private fun verify(): Outcome {
         val located = Locate.run(root, runId)
+        AgentInput.run(root, runId, Agent.GEGENPRUEFER)
         val tree = fixtureTree("verified.yaml")
         RunCheck.requireValid(root, runId, CheckStep.VERIFY)
         val items = tree.listAt("verified").orEmpty()
