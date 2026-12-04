@@ -168,6 +168,34 @@ class AgentInputTest {
     }
 
     @Test
+    fun `Pakete füllen sich der Reihe nach über Quellen hinweg`() {
+        file("triage.yaml", "{mode: neu, keywords: [Pairing]}")
+        for (s in listOf("a", "b")) {
+            file(
+                "text/$s/toc.yaml",
+                "sections:\n" + (1..10).joinToString("\n") { "  - {number: \"$it\", title: Pairing, chars: 1, file: $it.txt}" },
+            )
+            file("text/$s/requirements.yaml", "requirements: []")
+        }
+        prompt(Agent.EXTRACTOR)
+        val packages = RunFiles.yaml.readTree(read(Packages.FILE))["packages"]
+        assertEquals(List(10) { "a" } + List(5) { "b" }, packages[0]["sections"].map { it["source"].asText() })
+        assertEquals((6..10).map { "$it" }, packages[1]["sections"].map { it["section"].asText() })
+    }
+
+    @Test
+    fun `Packages teilt in volle Pakete und liefert ohne Abschnitte ein leeres Paket`() {
+        assertEquals(listOf(15, 15), Packages.of((1..30).toList()).map { it.size })
+        assertEquals(listOf(emptyList()), Packages.of(emptyList<Int>()))
+    }
+
+    @Test
+    fun `--paket gilt nur für den extractor`() {
+        val e = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.PRUEFER, paket = 2) }
+        assertEquals("--paket gilt nur für den extractor", e.message)
+    }
+
+    @Test
     fun `genau 15 Abschnitte sind ein Paket, ein fehlendes Paket ist ein Fehler`() {
         manySections(15)
         assertContains(prompt(Agent.EXTRACTOR), "Paket: 1 von 1")

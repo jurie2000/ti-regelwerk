@@ -182,6 +182,7 @@ object RunCheck {
             if (distinct > Packages.MAX_SECTIONS) {
                 out += "coverage.yaml: $distinct Abschnitte gelesen, höchstens ${Packages.MAX_SECTIONS} je Paket"
             }
+            otherPackageReads(read)
             // `rejected` darf leer sein; ohne Grund meldet `coverage`.
             if (coverage.hasNonNull("rejected") && !coverage["rejected"].isArray) out += "coverage.yaml: rejected muss eine Liste sein"
             coverage.list("rejected").forEachIndexed { i, r -> fields("coverage.yaml: rejected ${i + 1}", r, "id") }
@@ -200,6 +201,21 @@ object RunCheck {
             if (r.text("source")?.let(RunFiles.SOURCE_ID::matches) == false) out += "$at: source ist keine gültige Quellen-ID"
             if (r.text("section")?.let(SECTION::matches) == false) out += "$at: section ist keine Abschnittsnummer"
             if ((r.text("reason")?.length ?: 0) > MAX_REASON) out += "$at: reason länger als $MAX_REASON Zeichen"
+        }
+
+        /** Gelesene Abschnitte, die laut `packages.yaml` zu einem anderen Paket gehören, bearbeitet ein Folgelauf. */
+        private fun otherPackageReads(read: List<JsonNode>) {
+            val current = Packages.current(dir) ?: return
+            val owner =
+                Packages
+                    .packages(dir)
+                    .flatMap { p ->
+                        p.list("sections").map { (it.text("source") to it.text("section")) to p["number"]?.asInt() }
+                    }.toMap()
+            read.forEachIndexed { i, r ->
+                val other = owner[r.text("source") to r.text("section")]
+                if (other != null && other != current) out += "coverage.yaml: read ${i + 1} gehört zu Paket $other, nicht zu Paket $current"
+            }
         }
 
         fun verify(complete: Boolean) {

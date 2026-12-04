@@ -58,15 +58,16 @@ object AgentInput {
         root: Path,
         runId: String,
         agent: Agent,
-        paket: Int = 1,
+        paket: Int? = null,
     ): String {
+        require(paket == null || agent == Agent.EXTRACTOR) { "--paket gilt nur für den extractor" }
         val worktree = root.toAbsolutePath().normalize()
         val dir = RunFiles.runDir(worktree, runId)
         require(dir.isDirectory()) { "Lauf fehlt: $dir" }
         val head = listOf("Lauf-ID: $runId", "Worktree: $worktree (alle Pfade absolut unter diesem Pfad)")
         val agentLines =
             when (agent) {
-                Agent.EXTRACTOR -> writeExtractInput(dir, paket)
+                Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.triage(required(dir, "triage.yaml")))}")
                 Agent.PRUEFER, Agent.NACHPRUEFER, Agent.ABNAHME -> emptyList()
@@ -114,8 +115,8 @@ object AgentInput {
         require(paket in 1..packages.size) { "Paket $paket gibt es nicht (${packages.size} Pakete)" }
         val sections = packages[paket - 1]
         RunFiles.writeYaml(dir.resolve(Packages.FILE), Packages.plan(packages, keywords))
-        val file = dir.resolve("extract-input.yaml")
-        RunFiles.writeYaml(file, mapOf("package" to paket, "packages" to packages.size, "sections" to sections))
+        val file = dir.resolve(Packages.INPUT)
+        RunFiles.writeYaml(file, mapOf(Packages.KEY_PACKAGE to paket, Packages.KEY_PACKAGES to packages.size, "sections" to sections))
         val hint = if (keywords.isEmpty()) listOf("Keine Stichworte in triage.yaml, daher keine Vorauswahl.") else emptyList()
         return listOf("Quellen: ${sources.joinToString()}", "Paket: $paket von ${packages.size}", "Eingabe: $file") + hint +
             joinLocations(text, sections)

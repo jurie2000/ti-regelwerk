@@ -68,6 +68,18 @@ class MainTest {
         val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "pruefer", "--paket", "zwei")
         assertEquals(1, notNumber)
         assertContains(numberErr, "--paket muss eine Zahl sein")
+        val text = root.resolve("runs/r1/text/s").also { it.createDirectories() }
+        root.resolve("runs/r1/triage.yaml").writeText("{mode: neu, keywords: [Pairing]}")
+        text.resolve("toc.yaml").writeText(
+            "sections:\n" + (1..17).joinToString("\n") { "  - {number: \"$it\", title: Pairing, chars: 1, file: $it.txt}" },
+        )
+        text.resolve("requirements.yaml").writeText("requirements: []")
+        val (ok, second, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "extractor", "--paket", "2")
+        assertEquals(0, ok)
+        assertContains(second, "Paket: 2 von 2")
+        val (missing, _, missingErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "extractor", "--paket", "3")
+        assertEquals(1, missing)
+        assertContains(missingErr, "Paket 3 gibt es nicht")
     }
 
     @Test

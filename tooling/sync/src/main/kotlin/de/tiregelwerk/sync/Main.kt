@@ -124,7 +124,7 @@ internal val COMMANDS =
             },
         "agent-input" to
             Command(listOf("run", "agent"), listOf("paket", "root")) { o, out ->
-                val paket = o["paket"]?.let { requireNotNull(it.toIntOrNull()) { "--paket muss eine Zahl sein" } } ?: 1
+                val paket = o["paket"]?.let { requireNotNull(it.toIntOrNull()) { "--paket muss eine Zahl sein" } }
                 out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket))
             },
     )

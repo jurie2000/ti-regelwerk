@@ -2,6 +2,7 @@ package de.tiregelwerk.sync
 
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
@@ -322,18 +323,34 @@ class ReportTest {
         run.resolve("packages.yaml").writeText(
             "keywords: [x]\npackages:\n" +
                 "  - {number: 1, sections: [{source: gemSpec_Demo, section: \"4.1\"}, {source: gemSpec_Demo, section: \"4.2\"}, " +
-                "{source: gemSpec_X, section: \"1|2\"}]}\n" +
+                "{source: gemSpec_X, section: \"1|2\"}, {source: gemSpec_X, section: \"[x](https://e.example) @user\"}]}\n" +
                 "  - {number: 2, sections: [{source: gemSpec_Demo, section: \"5\"}]}\n" +
                 "  - {number: 3, sections: []}\n",
         )
         val r = report()
         val part = r.substring(r.indexOf("### Arbeitspakete"), r.indexOf("### Offene Punkte"))
         assertTrue(part.contains("Paket 2 von 3."), part)
-        assertTrue(part.contains("- offen: Paket 1: gemSpec_Demo 4.1, 4.2; gemSpec_X 1\\|2"), part)
-        assertTrue(part.contains("- offen: Paket 3: \n"), part)
+        assertTrue(
+            part.contains("- offen: Paket 1: gemSpec_Demo 4.1, 4.2; gemSpec_X 1\\|2, \\[x\\]\\(https://e.example\\) \\@user\n"),
+            part,
+        )
+        assertTrue(part.contains("- offen: Paket 3: (keine Vorauswahl)\n"), part)
         assertTrue(!part.contains("Paket 2:"), part)
         val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
         assertTrue(check.contains("Arbeitspakete: 2 weitere offen (Folgelauf mit demselben Auftrag und --paket <n>)"), check)
+    }
+
+    @Test
+    fun `ungültiges oder unbekanntes Paket in extract-input yaml bricht mit Datei und Feld ab`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("packages.yaml").writeText("packages:\n  - {number: 1, sections: []}\n")
+        run.resolve("extract-input.yaml").writeText("package: x\n")
+        assertEquals("extract-input.yaml: package fehlt oder ist keine Zahl", assertThrows<IllegalArgumentException> { report() }.message)
+        run.resolve("extract-input.yaml").writeText("package: 5\n")
+        assertEquals(
+            "extract-input.yaml: package steht nicht in packages.yaml",
+            assertThrows<IllegalArgumentException> { report() }.message,
+        )
     }
 
     @Test

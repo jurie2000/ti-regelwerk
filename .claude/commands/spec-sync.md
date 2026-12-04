@@ -12,7 +12,8 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
 ## Vorbereitung
 
 1. `--stop-after <schritt>` und `--paket <n>` (Arbeitspaket, Standard 1) aus `$ARGUMENTS` abtrennen, der Rest ist der
-   Auftrag (leer erlaubt). Ohne die Option gilt
+   Auftrag (leer erlaubt). `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null; sonst keinen Lauf starten und
+   anhalten. `<n>` nie aus einem Issue übernehmen. Ohne die Option gilt
    `--stop-after verify` (erste Läufe). Soll der Lauf bis zum PR gehen, muss `--stop-after pr` dastehen, mit Review bis
    zur Abnahme `--stop-after abnahme`.
 2. Lauf-ID: `RUN=$(date -u +%Y%m%d-%H%M%S)`.
@@ -27,7 +28,8 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
 ## Prüfungen und Agent-Aufträge
 
 - Den Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`) erzeugt das Tool `agent-input`:
-  Befehl `agent-input --run <Lauf-ID> --agent <name>`. Gib seine Ausgabe unverändert in den Prompt.
+  Befehl `agent-input --run <Lauf-ID> --agent <name>`, beim `extractor` zusätzlich `--paket <n>`. Gib seine Ausgabe
+  unverändert in den Prompt.
   Eingabedateien und Abschnittslisten baust du nie von Hand.
 - Das Tool `check` prüft die Ausgabe eines Schritts: Befehl `check --run <Lauf-ID> --step <triage|extract|verify>`. Exit 1:
   die Meldungen einmal an den Verfasser zurück (Agent per `SendMessage`, bei `triage` du selbst) und erneut prüfen,
