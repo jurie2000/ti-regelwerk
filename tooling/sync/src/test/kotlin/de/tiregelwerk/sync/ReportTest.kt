@@ -276,6 +276,34 @@ class ReportTest {
     }
 
     @Test
+    fun `Text ohne Anforderung steht im Bericht, offene Abschnitte unter Was prüfen`() {
+        repo.resolve("runs/r1/coverage-result.yaml").writeText(
+            """
+            sources:
+              - source: gemSpec_Demo
+                readSections: 3
+                requirements: 1
+                accepted: 1
+                rejected: []
+                open: []
+                unread: []
+                text: {sections: 3, accepted: 1, rejected: [{section: "4.1", reason: "Einleitung | ohne Aussage [x](https://e) @user"}], open: ["5"]}
+            violations: []
+            """.trimIndent() + "\n",
+        )
+        val r = report()
+        val cov = r.substring(r.indexOf("### Abdeckung"), r.indexOf("### Offene Punkte"))
+        assertTrue(cov.contains("  - Text ohne Anforderung: 3 Abschnitte, 1 aufgenommen, 1 verworfen, 1 offen"), cov)
+        assertTrue(
+            cov.contains("    - verworfen: 4.1: Einleitung \\| ohne Aussage \\[x\\]\\(https://e\\) \\@user") &&
+                cov.contains("    - offen: 5"),
+            cov,
+        )
+        val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
+        assertTrue(check.contains("1 Abschnitte mit Text ohne Anforderung weder aufgenommen noch verworfen (5)"), check)
+    }
+
+    @Test
     fun `vollständige Abdeckung erzeugt keinen Eintrag unter Was prüfen`() {
         repo.resolve("runs/r1/coverage-result.yaml").writeText(
             "sources:\n  - {source: gemSpec_Demo, readSections: 1, requirements: 1, accepted: 1, rejected: [], open: [], unread: []}\n" +
@@ -284,6 +312,7 @@ class ReportTest {
         val r = report()
         assertTrue(r.contains("### Abdeckung"))
         assertTrue(!r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge")).contains("Abdeckung"))
+        assertTrue(!r.contains("Text ohne Anforderung"), "ohne text-Schlüssel keine Zeile")
     }
 
     @Test

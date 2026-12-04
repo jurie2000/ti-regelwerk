@@ -56,6 +56,9 @@ object Locate {
 
     /** Kopfzeile einer Anforderung `<ID> - <Titel>` (Gruppe 1 = ID, Gruppe 2 = Titel); einzige Definition, auch für `requirements.yaml`. */
     internal val REQ_HEADING = Regex("""(?m)^\s*(?:\[=>]\s*)?($REQ)\s+[-–]\s+(\S.*)$""")
+
+    /** Endmarke eines Anforderungsblocks; Text danach gehört zu keiner Anforderung. */
+    internal const val REQ_END = "[<=]"
     private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
     private val MULTI_STATEMENT = Regex(""";|\bsowie\b""", RegexOption.IGNORE_CASE)
     private val CANONICAL =
@@ -142,17 +145,18 @@ object Locate {
         }
     }
 
-    /** Nächstliegende Anforderungs-ID vor oder im Zitat: bevorzugt eine Kopfzeile `ID - Titel`, sonst jede ID. */
+    /**
+     * Anforderung zum Zitat: die letzte Kopfzeile `ID - Titel` davor, außer ihr Block ist vor dem Zitat mit [REQ_END]
+     * geschlossen (dann `null`, Text ohne Anforderung). Ohne Kopfzeile davor jede ID davor.
+     */
     fun requirement(
         text: String,
         range: IntRange,
     ): String? {
         val before = text.substring(0, range.last + 1)
-        return REQ_HEADING
-            .findAll(before)
-            .lastOrNull()
-            ?.groupValues
-            ?.get(1) ?: REQ_ANY.findAll(before).lastOrNull()?.value
+        val heading = REQ_HEADING.findAll(before).lastOrNull() ?: return REQ_ANY.findAll(before).lastOrNull()?.value
+        val end = text.indexOf(REQ_END, heading.range.last + 1)
+        return if (end in 0 until range.first) null else heading.groupValues[1]
     }
 
     /** Erstes Schlüsselwort im Satz (bzw. in den Sätzen), die das Zitat enthalten; `null` ohne Treffer. */

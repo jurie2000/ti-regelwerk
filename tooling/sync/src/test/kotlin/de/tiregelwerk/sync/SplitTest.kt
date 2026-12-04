@@ -47,7 +47,11 @@ class SplitTest {
         write("sources.yaml", "sources:\n  - {id: s_KT}\n  - {id: s_KON}\n")
         write("scope.yaml", "mode: neu\nsources:\n  - {id: s_KT}\n  - {id: s_KON}\nentries: []\nnewSources: [s_KT, s_KON]\n")
         write("selection.yaml", "selected:\n  - {url: \"https://x/s_KT/v/\"}\n  - {url: \"https://x/s_KON/v/\"}\n")
-        write("coverage.yaml", "read:\n  - {source: s_KT}\n  - {source: s_KON}\nrejected:\n  - {id: A_1}\n  - {id: A_2}\n")
+        write(
+            "coverage.yaml",
+            "read:\n  - {source: s_KT}\n  - {source: s_KON}\nrejected:\n  - {id: A_1}\n  - {id: A_2}\n" +
+                "rejectedText:\n  - {source: s_KT, section: \"2\"}\n  - {source: s_KON, section: \"2\"}\n",
+        )
         write(
             "fact-ids.yaml",
             "prefixes: {s_KT: KT, s_KON: KON}\nproposedPrefixes: {s_KON: KON}\n" +

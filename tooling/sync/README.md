@@ -121,6 +121,12 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 - Schlägt die Auflösung fehl (Abruffehler oder kein gültiger Versionslink), bleibt der Eintrag unversioniert; `discover` gibt je Eintrag eine Warnung mit Titel, URL und Ursache aus.
 - Die Auswahl umfasst höchstens 3 Quellen je Lauf.
 
+### 6 `extract`: Abdeckung
+
+- `coverage` prüft je gelesenem Abschnitt jede Anforderung und den Text ohne Anforderung: vor der ersten Kopfzeile, nach der Endmarke `[<=]` oder im ganzen Abschnitt, wenn er keine Anforderung hat.
+- Text ohne Anforderung zählt ab 10 Wörtern. Er ist aufgenommen (ein Kandidat liegt dort), verworfen (`rejectedText` mit Grund) oder offen. Offen hält den Lauf an.
+- `locate` ordnet Text nach `[<=]` keiner Anforderung zu.
+
 ### Urteile in `verify`
 
 `belegt`, `teilweise`, `nicht_belegt`, `widersprüchlich`, `nicht_auffindbar`. Nach `data/` kommen nur `belegt` und `teilweise` mit Ersatzaussage.
@@ -185,7 +191,6 @@ Noch **nicht umgesetzt**, Einzelheiten in [#81](https://github.com/jurie2000/ti-
 | Pakete und Schritte nacheinander, nichts parallel | Ablauf | keine Pakete |
 | Fortschritt je Abschnitt: offen, erledigt, begründet verworfen | `extract`, `propose` | Abdeckung nur je Lauf |
 | Neue Dokumentversion: geänderte Stellen trotz vorhandener Fakten erneut prüfen | `extract`, `propose` | kein Fortschritt je Abschnitt |
-| Auch Text ohne Anforderungs-ID erfassen | `extract` | Abdeckung misst nur Anforderungen |
 | Relevanzkriterium mit begründetem Verwerfen | `extract`, `verify` | kein Kriterium |
 | Dopplungen gegen alle Fakten prüfen, nur Widersprüche erneut behandeln | `propose` | nur innerhalb derselben Quelle |
 | Mehrere Quellen je Fakt | `propose`, Schema | eine Quelle je Fakt |

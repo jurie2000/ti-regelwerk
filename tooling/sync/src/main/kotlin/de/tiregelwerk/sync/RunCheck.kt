@@ -41,6 +41,12 @@ object RunCheck {
     private val CLASSES = setOf("beantwortet", "quelle_fehlt", "entscheidung")
     private const val MAX_SHOWN = 80
 
+    /** Abschnittsnummer wie in `toc.yaml` (`4.2.1`, `Anhang A.1`). */
+    private val SECTION = Regex("""\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*""")
+
+    /** Höchstlänge eines Grunds laut Skill `spec-sync-extract`. */
+    private const val MAX_REASON = 120
+
     /**
      * Wirft [IllegalArgumentException] mit allen Meldungen, eine je Zeile. Ohne [complete] darf in `verify` ein Urteil
      * fehlen (`assign-ids` vergibt dann keine ID).
@@ -120,6 +126,21 @@ object RunCheck {
             // `rejected` darf leer sein; ohne Grund meldet `coverage`.
             if (coverage.hasNonNull("rejected") && !coverage["rejected"].isArray) out += "coverage.yaml: rejected muss eine Liste sein"
             coverage.list("rejected").forEachIndexed { i, r -> fields("coverage.yaml: rejected ${i + 1}", r, "id") }
+            if (coverage.hasNonNull("rejectedText") && !coverage["rejectedText"].isArray) {
+                out += "coverage.yaml: rejectedText muss eine Liste sein"
+            }
+            coverage.list("rejectedText").forEachIndexed { i, r -> rejectedText("coverage.yaml: rejectedText ${i + 1}", r) }
+        }
+
+        /** Werte gehen in Haltepunkt-Notiz und PR-Text, darum Format und Länge prüfen und sie nie wiederholen. */
+        private fun rejectedText(
+            at: String,
+            r: JsonNode,
+        ) {
+            fields(at, r, "source", "section")
+            if (r.text("source")?.let(RunFiles.SOURCE_ID::matches) == false) out += "$at: source ist keine gültige Quellen-ID"
+            if (r.text("section")?.let(SECTION::matches) == false) out += "$at: section ist keine Abschnittsnummer"
+            if ((r.text("reason")?.length ?: 0) > MAX_REASON) out += "$at: reason länger als $MAX_REASON Zeichen"
         }
 
         fun verify(complete: Boolean) {

@@ -19,6 +19,11 @@ internal object ReportInput {
 
     fun cell(s: String?) = norm(s).replace("|", "\\|")
 
+    private val MARKDOWN = Regex("[\\[\\]()<>!@`]")
+
+    /** Freitext des LLM im Prüfbericht und PR-Text: Links, Bilder, HTML und Erwähnungen werden zu reinem Text. */
+    fun inline(s: String?) = cell(s).replace(MARKDOWN) { "\\" + it.value }
+
     fun listFile(
         file: Path,
         key: String,
