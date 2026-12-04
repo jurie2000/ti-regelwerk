@@ -123,6 +123,17 @@ class DiscoverTest {
     }
 
     @Test
+    fun `Treffer auch nur über die URL und großgeschrieben, leere Hinweise treffen nichts`() {
+        val byUrl = discoverer().discover(pages(), listOf("GEMSPEC_KON"))
+        assertEquals(
+            listOf("gemSpec_Kon"),
+            byUrl.filter { it.hit }.map { it.url.substringAfterLast("/docs/gemSpec/").substringBefore('/') },
+        )
+        assertTrue(byUrl.single { it.hit }.title.startsWith("Konnektor"), "Titel enthält den Hinweis nicht, nur die URL")
+        assertTrue(discoverer().discover(pages(), listOf("", "  ")).none { it.hit })
+    }
+
+    @Test
     fun `Hinweis passt auch auf den Titel, Groß- und Kleinschreibung egal`() {
         val kon = discoverer().discover(pages(), listOf("KONNEKTOR")).first { it.title.startsWith("Konnektor") }
         assertEquals("5.0.0", kon.version)

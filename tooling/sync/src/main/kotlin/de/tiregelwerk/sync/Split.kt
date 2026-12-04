@@ -22,6 +22,9 @@ import kotlin.io.path.visitFileTree
  * Dateien mit unerwartetem Aufbau sind Fehler; dann entsteht kein neuer Lauf.
  */
 object Split {
+    /** Grund in `excluded` für Quellen, die ein anderer Teil-Lauf behält. */
+    internal const val OTHER_PART = "Gehört zu einem anderen Teil-Lauf."
+
     /** Liefert die Zahl der übernommenen Kandidaten. */
     @OptIn(ExperimentalPathApi::class)
     fun run(
@@ -105,7 +108,8 @@ object Split {
         }
 
         private fun copyUnchanged() {
-            listOf("triage.yaml", "catalog.yaml").forEach { copyFile(from.resolve(it), to.resolve(it)) }
+            // Die Lücken bleiben im Teil-Lauf entschieden, weil filterSelection fremde Quellen nach excluded verschiebt.
+            listOf("triage.yaml", "catalog.yaml", RunCheck.SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
             requireNoSymlink(from.resolve("text"))
             sources.forEach { copyTree("text/$it") }
         }
@@ -188,11 +192,12 @@ object Split {
             val tree = current("selection.yaml") ?: return
             val selected = tree.get("selected")
             require(tree is ObjectNode && selected is ArrayNode) { "selection.yaml: Liste `selected` fehlt oder ist keine Liste" }
-            val other = selected.filterNot { s -> sources.any { "/$it/" in s.str("url").orEmpty() } }
-            selected.dropIf { it in other }
+            val (own, other) = selected.partition { s -> sources.any { "/$it/" in s.str("url").orEmpty() } }
+            selected.removeAll()
+            selected.addAll(own)
             if (other.isNotEmpty()) {
                 val excluded = tree.get("excluded") as? ArrayNode ?: tree.putArray("excluded")
-                other.forEach { excluded.addObject().put("url", it.str("url")).put("reason", "Gehört zu einem anderen Teil-Lauf.") }
+                other.forEach { excluded.addObject().put("url", it.str("url")).put("reason", OTHER_PART) }
             }
             RunFiles.writeYaml(to.resolve("selection.yaml"), tree)
         }

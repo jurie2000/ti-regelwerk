@@ -131,14 +131,16 @@ class RunCheckTest {
     private val kon = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/"
     private val net = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Net/"
 
-    /** Katalog mit zwei Treffern (KT, Kon) und einem Eintrag ohne Treffer (Net). */
-    private fun catalog() =
+    /** Katalog mit zwei Treffern (KT, Kon) und einem Eintrag ohne Treffer (Net), dazu eine Lückenprüfung ohne Lücke. */
+    private fun catalog() {
+        write("selection-review.yaml", "gaps: []\n")
         write(
             "catalog.yaml",
             "entries:\n  - {title: KT, url: \"$kt\", docType: gemSpec, version: null, foundOn: x, hit: true}\n" +
                 "  - {title: Kon, url: \"$kon\", docType: gemSpec, version: null, foundOn: x, hit: true}\n" +
                 "  - {title: Net, url: \"$net\", docType: gemSpec, version: null, foundOn: x}\n",
         )
+    }
 
     @Test
     fun `jeder Treffer des Katalogs steht unter selected oder excluded, je mit Grund`() {
@@ -168,15 +170,16 @@ class RunCheckTest {
                 "  - {url: \"$kon\", reason: z}\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Fremd/\", reason: z}\n",
         )
         assertEquals(
-            "selection.yaml: eine URL steht unter selected und excluded\nselection.yaml: excluded 3: URL nicht im Katalog",
+            "selection.yaml: excluded 1 steht auch unter selected\nselection.yaml: excluded 3: URL nicht im Katalog",
             problems("triage"),
         )
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded: x\n")
-        assertTrue("selection.yaml: excluded muss eine Liste sein" in problems("triage"))
+        assertTrue("selection.yaml: Liste `excluded` fehlt" in problems("triage"), problems("triage"))
     }
 
     @Test
     fun `ohne Katalog und mit altem Katalog ohne hit gibt es keine Pflicht`() {
+        write("selection-review.yaml", "gaps: []\n")
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"https://x/\", reason: y}\n")
         assertEquals("", problems("triage"))
         write("catalog.yaml", "entries:\n  - {title: KT, url: \"$kt\", docType: gemSpec, version: null, foundOn: x}\n")
@@ -195,7 +198,7 @@ class RunCheckTest {
         )
         val p = problems("triage")
         assertEquals(
-            "selection-review.yaml: Lücke 1 steht weder unter selected noch unter excluded\n" +
+            "selection-review.yaml: Lücke 1: steht weder unter selected noch unter excluded\n" +
                 "selection-review.yaml: Lücke 3: URL nicht im Katalog\n" +
                 "selection-review.yaml: Lücke 4: reason fehlt oder ist kein Text (in Anführungszeichen setzen)",
             p,
@@ -209,6 +212,52 @@ class RunCheckTest {
         assertEquals("", problems("triage"))
         write("selection-review.yaml", "gaps: x\n")
         assertEquals("selection-review.yaml: Liste `gaps` fehlt", problems("triage"))
+    }
+
+    @Test
+    fun `ohne Katalog zählt bei Lücken nur die Entscheidung, Lücke ohne url meldet nur das Feld`() {
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
+        write("selection-review.yaml", "gaps:\n  - {url: \"$kt\", reason: a}\n")
+        assertEquals("", problems("triage"))
+        write("selection-review.yaml", "gaps:\n  - {url: \"$net\", reason: a}\n")
+        assertEquals("selection-review.yaml: Lücke 1: steht weder unter selected noch unter excluded", problems("triage"))
+        write("selection-review.yaml", "gaps:\n  - {reason: a}\n")
+        assertEquals("selection-review.yaml: Lücke 1: url fehlt oder ist kein Text (in Anführungszeichen setzen)", problems("triage"))
+    }
+
+    @Test
+    fun `Grund einer Lücke höchstens 200 Zeichen, ohne ihn zu wiederholen`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
+        write("selection-review.yaml", "gaps:\n  - {url: \"$kt\", reason: \"${"z".repeat(200)}\"}\n")
+        assertEquals("", problems("triage"))
+        write("selection-review.yaml", "gaps:\n  - {url: \"$kt\", reason: \"${"z".repeat(201)}\"}\n")
+        val p = problems("triage")
+        assertEquals("selection-review.yaml: Lücke 1: reason länger als 200 Zeichen", p)
+        assertFalse("zzz" in p)
+    }
+
+    @Test
+    fun `Katalog-URL in der Meldung ohne unsichtbare Steuerzeichen`() {
+        write("selection-review.yaml", "gaps: []\n")
+        write(
+            "catalog.yaml",
+            "entries:\n  - {title: KT, url: \"${kt}\\u202Eevil/\", docType: gemSpec, version: null, foundOn: x, hit: true}\n",
+        )
+        write("selection.yaml", "selected:\n  - {url: \"$net\", reason: x}\n")
+        val p = problems("triage")
+        assertTrue("passt zum Auftrag" in p && '\u202E' !in p, p)
+    }
+
+    @Test
+    fun `im Modus neu mit Auswahl ist die Lückenprüfung Pflicht, ohne Auswahl oder in anderen Modi nicht`() {
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
+        assertEquals("selection-review.yaml fehlt: lueckenpruefer ist nicht gelaufen", problems("triage"))
+        write("selection.yaml", "selected: []\nquestion: Kein Dokument passt.\n")
+        assertEquals("", problems("triage"))
+        write("triage.yaml", "mode: spec\nkeywords: [a]\n")
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
+        assertEquals("", problems("triage"))
     }
 
     @Test

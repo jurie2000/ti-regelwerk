@@ -190,6 +190,39 @@ class PipelineTest {
     }
 
     @Test
+    fun `discover nennt die Zahl der Lücken, entschiedene Lücke geht durch, Auswahl ohne Grund scheitert`() {
+        val first = pipeline("a").run(stopAfter = "discover")
+        assertTrue(
+            first.steps
+                .first { it.id == "discover" }
+                .note!!
+                .endsWith("1 gewählt, 0 Lücken"),
+            first.steps.toString(),
+        )
+        val anderes = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Anderes/"
+        fx.resolve("llm/selection-review.yaml").writeText("gaps:\n  - {url: \"$anderes\", reason: Gegenstelle fehlt.}\n")
+        fx.resolve("llm/selection.yaml").writeText(
+            Path
+                .of(
+                    "src/test/resources/dryrun/llm/selection.yaml",
+                ).readText() + "excluded:\n  - {url: \"$anderes\", reason: Kein Bezug.}\n",
+        )
+        val second = pipeline("b").run(stopAfter = "discover")
+        assertEquals("done", status(second, "discover"))
+        assertTrue(
+            second.steps
+                .first { it.id == "discover" }
+                .note!!
+                .endsWith("1 Lücken"),
+        )
+        fx
+            .resolve(
+                "llm/selection.yaml",
+            ).writeText("selected:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Demo/gemSpec_Demo_V1.0.0/\"}\n")
+        assertEquals("failed", status(pipeline("c").run(stopAfter = "discover"), "discover"))
+    }
+
+    @Test
     fun `offene Lücke des lueckenpruefer lässt discover scheitern`() {
         fx.resolve("llm/selection-review.yaml").writeText(
             "gaps:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Anderes/\", reason: Gegenstelle fehlt.}\n",
@@ -200,7 +233,7 @@ class PipelineTest {
             state.steps
                 .first { it.id == "discover" }
                 .note!!
-                .contains("Lücke 1 steht weder unter selected noch unter excluded"),
+                .contains("Lücke 1: steht weder unter selected noch unter excluded"),
         )
         assertEquals("pending", status(state, "scope"))
     }

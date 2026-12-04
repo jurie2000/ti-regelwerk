@@ -56,6 +56,11 @@ class SkillsTest {
                             m.groupValues[1]
                         }.toList()
                 }
+        // Zusätzliche Agents in Werkzeug-Schritten bringen ihren Skill nur über das Frontmatter mit; fehlt er, ist die Regex veraltet.
+        playbook["schritte"].filter { it["art"]?.asText() == "tool" }.mapNotNull { it["agent"]?.asText() }.forEach { agent ->
+            val text = Files.readString(Path.of("../../.claude/agents/$agent.md"))
+            assertTrue(AGENT_SKILL.containsMatchIn(text), "$agent: Skill nicht in der Form `  - spec-sync-…` im Frontmatter")
+        }
         // Seit R-006 folgt auf pr der Review-Ablauf (Skill review-ablauf).
         assertEquals(names.toSet() + "review-ablauf", referenced.toSet() + viaAgents)
     }

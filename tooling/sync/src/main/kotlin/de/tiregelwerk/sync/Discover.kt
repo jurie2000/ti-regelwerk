@@ -79,20 +79,13 @@ class Discoverer(
             }
         }
         val needles = hints.map { it.lowercase() }.filter { it.isNotBlank() }
-        return found.values.map { doc ->
-            if (needles.any {
-                    doc.title.lowercase().contains(
-                        it,
-                    ) ||
-                        doc.url.lowercase().contains(it)
-                }
-            ) {
-                resolveVersion(doc.copy(hit = true))
-            } else {
-                doc
-            }
-        }
+        return found.values.map { doc -> if (isHit(doc, needles)) resolveVersion(doc.copy(hit = true)) else doc }
     }
+
+    private fun isHit(
+        doc: CatalogEntry,
+        needles: List<String>,
+    ) = needles.any { it in doc.title.lowercase() || it in doc.url.lowercase() }
 
     /**
      * Links einer einzelnen Einstiegsseite ohne Versionsauflösung, für `check-updates`. Anders als [discover] zählen auf
@@ -198,7 +191,7 @@ class Discoverer(
 /** Prüft URLs gegen den Katalog (für `scope`, P-004): nur Katalog-URLs, außer sie stehen wörtlich im Auftrag. */
 object Catalog {
     /** Vergleichsform einer URL: ohne Schrägstrich am Ende, klein geschrieben. */
-    fun norm(url: String) = url.trimEnd('/').lowercase()
+    internal fun norm(url: String) = url.trimEnd('/').lowercase()
 
     fun requireListed(
         url: String,

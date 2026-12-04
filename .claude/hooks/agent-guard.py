@@ -29,7 +29,7 @@ PROFILES = {
     },
     # Liest Katalogtitel von gematik-Seiten (Prompt-Injection möglich), darum nur die drei Eingaben und eine Ausgabe.
     "lueckenpruefer": {
-        "read": [rf"{RUN}/(triage|catalog|selection)\.yaml"],
+        "read": [rf"{RUN}/(triage|catalog|selection|selection-review)\.yaml"],
         "write": [rf"{RUN}/selection-review\.yaml"],
         "bash": False,
     },

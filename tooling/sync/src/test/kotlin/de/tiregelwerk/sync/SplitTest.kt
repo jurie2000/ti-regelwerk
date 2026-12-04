@@ -155,6 +155,37 @@ class SplitTest {
     }
 
     @Test
+    fun `vorhandenes excluded bleibt, ohne fremde Quelle kommt nichts dazu, Lückenprüfung wird übernommen`() {
+        write(
+            "selection.yaml",
+            "selected:\n  - {url: \"https://x/s_KT/v/\", reason: x}\nexcluded:\n  - {url: \"https://x/vorher/\", reason: r}\n",
+        )
+        write("selection-review.yaml", "gaps: []\n")
+        Split.run(root, "a", "b", setOf("s_KT"))
+        val selection = RunFiles.yaml.readTree(read("selection.yaml"))
+        assertEquals(listOf("https://x/s_KT/v/"), selection["selected"].map { it["url"].asText() })
+        assertEquals(listOf("https://x/vorher/" to "r"), selection["excluded"].map { it["url"].asText() to it["reason"].asText() })
+        assertEquals("gaps: []\n", read("selection-review.yaml"))
+    }
+
+    @Test
+    fun `vorhandenes excluded bekommt die fremde Quelle angehängt, ungültiges selected bricht ab`() {
+        write(
+            "selection.yaml",
+            "selected:\n  - {url: \"https://x/s_KT/v/\", reason: x}\n  - {url: \"https://x/s_KON/v/\", reason: y}\n" +
+                "excluded:\n  - {url: \"https://x/vorher/\", reason: r}\n",
+        )
+        Split.run(root, "a", "b", setOf("s_KT"))
+        assertEquals(
+            listOf("https://x/vorher/", "https://x/s_KON/v/"),
+            RunFiles.yaml.readTree(read("selection.yaml"))["excluded"].map { it["url"].asText() },
+        )
+        write("selection.yaml", "selected: x\n")
+        val e = assertThrows<IllegalArgumentException> { Split.run(root, "a", "c", setOf("s_KT")) }
+        assertTrue("selection.yaml: Liste `selected`" in e.message.orEmpty(), e.message)
+    }
+
+    @Test
     fun `Symlinks im Lauf werden nicht verfolgt`() {
         val secret = root.resolve("secret.txt").also { it.writeText("geheim") }
         for (name in listOf("text/s_KT/x.txt", "catalog.yaml", "candidates.yaml")) {

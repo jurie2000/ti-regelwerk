@@ -137,6 +137,7 @@ class ScopeTest {
                 "  - {title: gemSpec_Kon, url: \"$base/gemSpec_Kon/\", docType: gemSpec, foundOn: x}\n",
         )
         dir.resolve("selection.yaml").writeText("selected:\n$selected")
+        dir.resolve("selection-review.yaml").writeText("gaps: []\n")
         if (auftrag != null) dir.resolve("state.json").writeText("""{"runId":"r1","auftrag":"$auftrag"}""")
     }
 
@@ -178,6 +179,7 @@ class ScopeTest {
                 "catalog.yaml",
             ).writeText("entries:\n  - {title: gemSpec_Zweit, url: \"$base/gemSpec_Zweit/\", docType: gemSpec, foundOn: x}\n")
         dir.resolve("selection.yaml").writeText("selected:\n  - {url: \"$base/gemSpec_Zweit/\", reason: passt}\n")
+        dir.resolve("selection-review.yaml").writeText("gaps: []\n")
         val r = Scope.run(root, "r1")
         assertEquals(listOf("gemSpec_Zweit"), r.sources.map { it.id })
         assertTrue(r.newSources.isEmpty())
