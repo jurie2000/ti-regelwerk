@@ -35,6 +35,7 @@ Dateizugriffe; jeder Fehler im Hook blockiert.
 |---|---|---|---|---|
 | `extractor` | `extractor` | Projekt | `runs/<id>/candidates.yaml`, `runs/<id>/coverage.yaml` | nein |
 | `gegenpruefer` | `gegenpruefer` | nur `runs/<id>/text/`, `runs/<id>/verify-input.yaml` | `runs/<id>/verified.yaml` | nein |
+| `lueckenpruefer` | `lueckenpruefer` | nur `runs/<id>/triage.yaml`, `runs/<id>/catalog.yaml`, `runs/<id>/selection.yaml` | `runs/<id>/selection-review.yaml` | nein |
 | `bearbeiter` | `bearbeiter` | Projekt | `data/`, `runs/<id>/proposal.md` | `./gradlew` offline, Suche |
 | `pruefer` | `pruefer` | Projekt | nichts | nein |
 | `nachpruefer` | `nachpruefer` | Projekt | nichts | nein |

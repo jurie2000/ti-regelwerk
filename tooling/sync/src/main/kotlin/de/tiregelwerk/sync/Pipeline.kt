@@ -123,7 +123,9 @@ class Pipeline(
         if (mode() != "neu") return Outcome.Done("${catalog.size} Dokumente im Katalog")
         val selected = fixtureTree("selection.yaml")["selected"]
         if (selected == null || selected.isEmpty) return Outcome.Stop("Kein passendes Dokument im Katalog")
-        return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt")
+        val gaps = fixtureTree("selection-review.yaml")["gaps"]?.size() ?: 0
+        RunCheck.requireValid(root, runId, CheckStep.TRIAGE)
+        return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt, $gaps Lücken")
     }
 
     private fun scope(): Outcome {

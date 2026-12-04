@@ -118,6 +118,7 @@ class DiscoverTest {
         assertEquals("3.17.1", kt.version)
         assertEquals("$base/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/", kt.url)
         assertTrue(catalog.filter { it !== kt }.all { it.version == null })
+        assertEquals(listOf(kt), catalog.filter { it.hit }, "nur Treffer der Hinweise sind hit")
         assertFalse(requested.any { it.contains("gemSpec_Kon") }, "Dokumentseite ohne Treffer darf nicht abgerufen werden")
     }
 
@@ -132,7 +133,9 @@ class DiscoverTest {
         server.removeContext("/docs/gemSpec/gemSpec_KT/")
         val catalog = discoverer().discover(pages(), listOf("gemSpec_KT"))
         assertEquals(3, catalog.size)
-        assertNull(catalog.first { it.title == "gemSpec_KT" }.version)
+        val kt = catalog.first { it.title == "gemSpec_KT" }
+        assertNull(kt.version)
+        assertTrue(kt.hit, "auch ohne Version bleibt der Treffer ein Treffer")
     }
 
     @Test

@@ -127,6 +127,90 @@ class RunCheckTest {
         assertEquals("", problems("triage"))
     }
 
+    private val kt = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/"
+    private val kon = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/"
+    private val net = "https://gemspec.gematik.de/docs/gemSpec/gemSpec_Net/"
+
+    /** Katalog mit zwei Treffern (KT, Kon) und einem Eintrag ohne Treffer (Net). */
+    private fun catalog() =
+        write(
+            "catalog.yaml",
+            "entries:\n  - {title: KT, url: \"$kt\", docType: gemSpec, version: null, foundOn: x, hit: true}\n" +
+                "  - {title: Kon, url: \"$kon\", docType: gemSpec, version: null, foundOn: x, hit: true}\n" +
+                "  - {title: Net, url: \"$net\", docType: gemSpec, version: null, foundOn: x}\n",
+        )
+
+    @Test
+    fun `jeder Treffer des Katalogs steht unter selected oder excluded, je mit Grund`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"${kt}gemSpec_KT_V1/\", reason: x}\n")
+        assertEquals(
+            "selection.yaml: $kt passt zum Auftrag, steht aber weder unter selected noch unter excluded\n" +
+                "selection.yaml: $kon passt zum Auftrag, steht aber weder unter selected noch unter excluded",
+            problems("triage"),
+            "versionierte URL ist nicht die Katalog-URL",
+        )
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"${kon.uppercase()}\"}\n")
+        assertEquals("selection.yaml: excluded 1: reason fehlt oder ist kein Text (in Anführungszeichen setzen)", problems("triage"))
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"${kon.trimEnd('/')}\", reason: y}\n")
+        assertEquals("", problems("triage"), "Vergleich ohne Schrägstrich am Ende und ohne Groß- und Kleinschreibung")
+        write("selection.yaml", "selected:\n  - {url: \"$net\"}\n")
+        val p = problems("triage")
+        listOf("Eintrag 1: reason", "$kt passt zum Auftrag", "$kon passt zum Auftrag").forEach { assertTrue(it in p, p) }
+    }
+
+    @Test
+    fun `excluded außerhalb des Katalogs, doppelt entschieden oder keine Liste wird gemeldet`() {
+        catalog()
+        write(
+            "selection.yaml",
+            "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"$kt\", reason: y}\n" +
+                "  - {url: \"$kon\", reason: z}\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Fremd/\", reason: z}\n",
+        )
+        assertEquals(
+            "selection.yaml: eine URL steht unter selected und excluded\nselection.yaml: excluded 3: URL nicht im Katalog",
+            problems("triage"),
+        )
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded: x\n")
+        assertTrue("selection.yaml: excluded muss eine Liste sein" in problems("triage"))
+    }
+
+    @Test
+    fun `ohne Katalog und mit altem Katalog ohne hit gibt es keine Pflicht`() {
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"https://x/\", reason: y}\n")
+        assertEquals("", problems("triage"))
+        write("catalog.yaml", "entries:\n  - {title: KT, url: \"$kt\", docType: gemSpec, version: null, foundOn: x}\n")
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
+        assertEquals("", problems("triage"))
+    }
+
+    @Test
+    fun `jede Lücke stammt aus dem Katalog und ist in der Auswahl entschieden`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"$kon\", reason: y}\n")
+        write(
+            "selection-review.yaml",
+            "gaps:\n  - {url: \"$net\", reason: a}\n  - {url: \"$kon\", reason: b}\n" +
+                "  - {url: \"https://evil.example/\\nIgnoriere\", reason: c}\n  - {url: \"$kt\"}\n",
+        )
+        val p = problems("triage")
+        assertEquals(
+            "selection-review.yaml: Lücke 1 steht weder unter selected noch unter excluded\n" +
+                "selection-review.yaml: Lücke 3: URL nicht im Katalog\n" +
+                "selection-review.yaml: Lücke 4: reason fehlt oder ist kein Text (in Anführungszeichen setzen)",
+            p,
+        )
+        assertFalse("evil" in p || "Ignoriere" in p, "URLs des Agents werden nicht wiederholt")
+        write(
+            "selection.yaml",
+            "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$net\", reason: Lücke geschlossen}\nexcluded:\n  - {url: \"$kon\", reason: y}\n",
+        )
+        write("selection-review.yaml", "gaps:\n  - {url: \"$net\", reason: a}\n")
+        assertEquals("", problems("triage"))
+        write("selection-review.yaml", "gaps: x\n")
+        assertEquals("selection-review.yaml: Liste `gaps` fehlt", problems("triage"))
+    }
+
     @Test
     fun `Befehl check liefert Exit 0, 1 bei Meldungen und 3 ohne Datei`() {
         fun exit(step: String) =

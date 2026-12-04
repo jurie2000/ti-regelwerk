@@ -144,7 +144,7 @@ object Split {
             filter("sources.yaml", "sources") { it.str("id") in sources }
             filter("scope.yaml", "sources") { it.str("id") in sources }
             filter("scope.yaml", "newSources", optional = true) { it.asText() in sources }
-            filter("selection.yaml", "selected") { s -> sources.any { "/$it/" in s.str("url").orEmpty() } }
+            filterSelection()
         }
 
         private fun filterCoverage() {
@@ -178,6 +178,23 @@ object Split {
             require(list is ArrayNode) { "$name: Liste `$key` fehlt oder ist keine Liste" }
             list.dropIf { !keep(it) }
             RunFiles.writeYaml(to.resolve(name), tree)
+        }
+
+        /**
+         * Gewählte Quellen anderer Teil-Läufe wandern nach `excluded`, damit `check --step triage` (über `scope`) die
+         * Treffer des Katalogs weiter als entschieden sieht.
+         */
+        private fun filterSelection() {
+            val tree = current("selection.yaml") ?: return
+            val selected = tree.get("selected")
+            require(tree is ObjectNode && selected is ArrayNode) { "selection.yaml: Liste `selected` fehlt oder ist keine Liste" }
+            val other = selected.filterNot { s -> sources.any { "/$it/" in s.str("url").orEmpty() } }
+            selected.dropIf { it in other }
+            if (other.isNotEmpty()) {
+                val excluded = tree.get("excluded") as? ArrayNode ?: tree.putArray("excluded")
+                other.forEach { excluded.addObject().put("url", it.str("url")).put("reason", "Gehört zu einem anderen Teil-Lauf.") }
+            }
+            RunFiles.writeYaml(to.resolve("selection.yaml"), tree)
         }
 
         /** `prefixes` und `proposedPrefixes` in `fact-ids.yaml` sind Maps je Quelle. */

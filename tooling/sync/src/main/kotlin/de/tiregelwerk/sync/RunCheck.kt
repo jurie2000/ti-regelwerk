@@ -41,6 +41,9 @@ object RunCheck {
     private val CLASSES = setOf("beantwortet", "quelle_fehlt", "entscheidung")
     private const val MAX_SHOWN = 80
 
+    /** Ergebnis des `lueckenpruefer` (Schritt `discover`). */
+    private const val GAPS = "selection-review.yaml"
+
     /** Abschnittsnummer wie in `toc.yaml` (`4.2.1`, `Anhang A.1`). */
     private val SECTION = Regex("""\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*""")
 
@@ -109,8 +112,62 @@ object RunCheck {
                 .forEach { out += "triage.yaml: $it muss eine Liste sein" }
         }
 
+        /**
+         * Auswahl aus dem Katalog: jeder Treffer (`hit`) und jede Lücke des `lueckenpruefer` steht unter `selected` oder
+         * `excluded`, je mit Grund. URLs aus der Auswahl werden nie wiederholt, nur solche aus dem Katalog.
+         */
         private fun selection() {
-            entries("selection.yaml", "selected").forEachIndexed { i, s -> fields("selection.yaml: Eintrag ${i + 1}", s, "url") }
+            val selected = entries("selection.yaml", "selected")
+            val excluded = optionalEntries("selection.yaml", "excluded")
+            selected.forEachIndexed { i, s -> fields("selection.yaml: Eintrag ${i + 1}", s, "url", "reason") }
+            excluded.forEachIndexed { i, s -> fields("selection.yaml: excluded ${i + 1}", s, "url", "reason") }
+            val chosen = urls(selected)
+            val dropped = urls(excluded)
+            if ((chosen intersect dropped).isNotEmpty()) out += "selection.yaml: eine URL steht unter selected und excluded"
+            val catalog = if (Files.exists(dir.resolve("catalog.yaml"))) entries("catalog.yaml", "entries") else null
+            val listed = catalog?.let(::urls)
+            excluded.forEachIndexed { i, s -> if (unlisted(s, listed)) out += "selection.yaml: excluded ${i + 1}: URL nicht im Katalog" }
+            catalog
+                .orEmpty()
+                .filter { it["hit"]?.asBoolean() == true }
+                .mapNotNull { it.text("url") }
+                .filter { Catalog.norm(it) !in chosen + dropped }
+                .forEach { out += "selection.yaml: $it passt zum Auftrag, steht aber weder unter selected noch unter excluded" }
+            if (Files.exists(dir.resolve(GAPS))) gaps(chosen + dropped, listed)
+        }
+
+        /** Jede Lücke aus `selection-review.yaml` stammt aus dem Katalog und ist in der Auswahl entschieden. */
+        private fun gaps(
+            covered: Set<String>,
+            listed: Set<String>?,
+        ) {
+            entries(GAPS, "gaps").forEachIndexed { i, g ->
+                val at = "$GAPS: Lücke ${i + 1}"
+                fields(at, g, "url", "reason")
+                when {
+                    unlisted(g, listed) -> out += "$at: URL nicht im Katalog"
+                    g.text("url")?.let { Catalog.norm(it) !in covered } == true ->
+                        out +=
+                            "$at steht weder unter selected noch unter excluded"
+                }
+            }
+        }
+
+        private fun urls(nodes: List<JsonNode>) = nodes.mapNotNull { it.text("url") }.map(Catalog::norm).toSet()
+
+        /** `true`, wenn es einen Katalog gibt und die URL von [node] nicht darin steht. */
+        private fun unlisted(
+            node: JsonNode,
+            listed: Set<String>?,
+        ) = listed != null && node.text("url")?.let { Catalog.norm(it) !in listed } == true
+
+        private fun optionalEntries(
+            name: String,
+            key: String,
+        ): List<JsonNode> {
+            val tree = read(name) ?: return emptyList()
+            if (!tree.hasNonNull(key)) return emptyList()
+            return tree.listAt(key) ?: emptyList<JsonNode>().also { out += "$name: $key muss eine Liste sein" }
         }
 
         fun extract() {

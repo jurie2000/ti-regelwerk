@@ -378,6 +378,29 @@ class AgentsTest {
     }
 
     @Test
+    fun `lueckenpruefer liest nur Auftrag, Katalog und Auswahl und schreibt nur selection-review yaml`() {
+        listOf("triage", "catalog", "selection").forEach { allowed("lueckenpruefer", "Read", file("runs/r1/$it.yaml")) }
+        allowed("lueckenpruefer", "Grep", mapOf("path" to "runs/r1/catalog.yaml", "pattern" to "Konnektor"))
+        allowed("lueckenpruefer", "Write", file("runs/r1/selection-review.yaml"))
+        allowed("lueckenpruefer", "Edit", file("runs/r1/selection-review.yaml"))
+        listOf("runs/r1/selection.yaml", "runs/r1/triage.yaml", "runs/r1/candidates.yaml", "data/x.yaml", "CLAUDE.md").forEach {
+            blocked("lueckenpruefer", "Write", file(it))
+        }
+        listOf(
+            "runs/r1/candidates.yaml",
+            "runs/r1/text/gemSpec_KT/1.1.txt",
+            "CLAUDE.md",
+            "runs/r1/../../CLAUDE.md",
+            ".claude/rechte.md",
+        ).forEach {
+            blocked("lueckenpruefer", "Read", file(it))
+        }
+        blocked("lueckenpruefer", "Grep", mapOf("pattern" to "x"))
+        blocked("lueckenpruefer", "Glob", mapOf("pattern" to "**/*"))
+        blocked("lueckenpruefer", "Bash", bash("ls runs"))
+    }
+
+    @Test
     fun `gegenpruefer liest nur text und schreibt nur verified yaml`() {
         allowed("gegenpruefer", "Read", file("runs/r1/text/gemSpec_KT/1.1.txt"))
         allowed("gegenpruefer", "Grep", mapOf("path" to "runs/r1/text", "pattern" to "x"))

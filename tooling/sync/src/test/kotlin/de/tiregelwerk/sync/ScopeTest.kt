@@ -153,10 +153,10 @@ class ScopeTest {
 
     @Test
     fun `Modus neu lehnt URLs ausserhalb des Katalogs und ausserhalb der Allowlist ab`() {
-        neu("  - {url: \"$base/gemSpec_Anderes/\"}\n")
+        neu("  - {url: \"$base/gemSpec_Anderes/\", reason: passt}\n")
         assertThrows<IllegalArgumentException> { Scope.run(root, "r1") }
         neu(
-            "  - {url: \"https://evil.example/docs/gemSpec/gemSpec_KT/\"}\n",
+            "  - {url: \"https://evil.example/docs/gemSpec/gemSpec_KT/\", reason: passt}\n",
             auftrag = "bitte https://evil.example/docs/gemSpec/gemSpec_KT/ aufnehmen",
         )
         assertThrows<IllegalArgumentException> { Scope.run(root, "r1") }
@@ -166,7 +166,7 @@ class ScopeTest {
     @Test
     fun `URL ausserhalb des Katalogs ist erlaubt, wenn sie wörtlich im Auftrag steht und auf der Allowlist liegt`() {
         val url = "$base/gemSpec_Anderes/"
-        neu("  - {url: \"$url\"}\n", auftrag = "Bitte $url aufnehmen")
+        neu("  - {url: \"$url\", reason: passt}\n", auftrag = "Bitte $url aufnehmen")
         assertEquals(listOf("gemSpec_Anderes"), Scope.run(root, "r1").newSources)
     }
 
@@ -177,11 +177,11 @@ class ScopeTest {
             .resolve(
                 "catalog.yaml",
             ).writeText("entries:\n  - {title: gemSpec_Zweit, url: \"$base/gemSpec_Zweit/\", docType: gemSpec, foundOn: x}\n")
-        dir.resolve("selection.yaml").writeText("selected:\n  - {url: \"$base/gemSpec_Zweit/\"}\n")
+        dir.resolve("selection.yaml").writeText("selected:\n  - {url: \"$base/gemSpec_Zweit/\", reason: passt}\n")
         val r = Scope.run(root, "r1")
         assertEquals(listOf("gemSpec_Zweit"), r.sources.map { it.id })
         assertTrue(r.newSources.isEmpty())
-        neu("  - {url: \"$base/gemSpec_Anderes/\"}\n")
+        neu("  - {url: \"$base/gemSpec_Anderes/\", reason: passt}\n")
         triage("mode: spec\nkeywords: [Zweite]\n")
         assertTrue(Scope.run(root, "r1").newSources.isEmpty())
     }

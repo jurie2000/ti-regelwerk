@@ -71,7 +71,6 @@ class SplitTest {
             "located.yaml",
             "sources.yaml",
             "scope.yaml",
-            "selection.yaml",
             "coverage.yaml",
             "fact-ids.yaml",
         ).forEach {
@@ -80,6 +79,13 @@ class SplitTest {
         }
         assertTrue("K-1" in read("fact-ids.yaml") && "s_KT: KT" in read("fact-ids.yaml"))
         assertTrue("A_1" in read("coverage.yaml"))
+        val selection = RunFiles.yaml.readTree(read("selection.yaml"))
+        assertEquals(listOf("https://x/s_KT/v/"), selection["selected"].map { it["url"].asText() })
+        assertEquals(
+            listOf("https://x/s_KON/v/" to "Gehört zu einem anderen Teil-Lauf."),
+            selection["excluded"].map { it["url"].asText() to it["reason"].asText() },
+            "die Quelle des anderen Teil-Laufs bleibt als entschieden sichtbar",
+        )
         assertTrue("section: \"4.10\"" in read("candidates.yaml"), read("candidates.yaml"))
         assertEquals("a: b", RunFiles.yaml.readTree(read("verified.yaml"))[0]["reason"].asText())
         assertTrue(root.resolve("runs/b/text/s_KT/requirements.yaml").exists())

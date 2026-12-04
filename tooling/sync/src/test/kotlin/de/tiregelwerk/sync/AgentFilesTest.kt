@@ -144,11 +144,12 @@ class AgentFilesTest {
     private fun guardHook(fm: JsonNode): JsonNode = fm.path("hooks").path("PreToolUse").path(0)
 
     @Test
-    fun `die drei Agents haben Modell, Werkzeuge, Skill und den Hook mit ihrem Profil`() {
+    fun `die Agents des Pflege-Laufs haben Modell, Werkzeuge, Skill und den Hook mit ihrem Profil`() {
         val expected =
             mapOf(
                 "extractor" to Triple("sonnet", "Read, Glob, Grep, Edit, Write", "spec-sync-extract"),
                 "gegenpruefer" to Triple("opus", "Read, Grep, Edit, Write", "spec-sync-verify"),
+                "lueckenpruefer" to Triple("sonnet", "Read, Grep, Edit, Write", "spec-sync-luecken"),
                 "bearbeiter" to Triple("opus", "Read, Glob, Grep, Edit, Write, Bash", "spec-sync-propose"),
             )
         for ((name, e) in expected) {
@@ -162,6 +163,7 @@ class AgentFilesTest {
         }
         assertEquals("medium", frontmatter("extractor")["effort"].asText())
         assertEquals("high", frontmatter("gegenpruefer")["effort"].asText())
+        assertEquals("medium", frontmatter("lueckenpruefer")["effort"].asText())
         assertTrue(guard.exists())
     }
 }

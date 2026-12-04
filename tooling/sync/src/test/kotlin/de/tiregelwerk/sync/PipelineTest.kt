@@ -78,6 +78,7 @@ class PipelineTest {
             "triage.yaml",
             "catalog.yaml",
             "selection.yaml",
+            "selection-review.yaml",
             "scope.yaml",
             "sources.yaml",
             "text/gemSpec_Demo/toc.yaml",
@@ -186,6 +187,22 @@ class PipelineTest {
                 .contains("Welcher Bereich"),
         )
         assertTrue(state.steps.drop(1).all { it.status == "pending" })
+    }
+
+    @Test
+    fun `offene Lücke des lueckenpruefer lässt discover scheitern`() {
+        fx.resolve("llm/selection-review.yaml").writeText(
+            "gaps:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/gemSpec_Anderes/\", reason: Gegenstelle fehlt.}\n",
+        )
+        val state = pipeline().run()
+        assertEquals("failed", status(state, "discover"))
+        assertTrue(
+            state.steps
+                .first { it.id == "discover" }
+                .note!!
+                .contains("Lücke 1 steht weder unter selected noch unter excluded"),
+        )
+        assertEquals("pending", status(state, "scope"))
     }
 
     @Test

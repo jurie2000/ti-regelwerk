@@ -52,7 +52,7 @@ nur für einen Aufruf.
 | Schritt | Ausführung |
 |---|---|
 | `triage` | Skill `spec-sync-triage`, Teil 1: `runs/$RUN/triage.yaml` schreiben, danach `check --step triage` |
-| `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml`, danach erneut `check --step triage` |
+| `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml` (jeder Treffer `hit` aufgenommen oder begründet ausgeschlossen), dann Subagent `lueckenpruefer` (`selection-review.yaml`), dann Teil 2, Schritt 6 (jede Lücke entscheiden), danach erneut `check --step triage`. Meldet `check` eine Lücke außerhalb des Katalogs: `lueckenpruefer` einmal neu starten, sonst `waiting_for_human` |
 | `scope`, `sources-check`, `sections` | Tools gleichen Namens |
 | `extract` | Tool `agent-input` (nennt die Ausgabe für eine Quelle unter `text/<quelle>/` mehr als 15 Abschnitte: `waiting_for_human` vor dem Start des Agents), dann Subagent `extractor`, danach `check --step extract` und Tool `coverage`. Exit 1 von `coverage` (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen und offenen Text aufnehmen oder verwerfen |
 | `verify` | Tool `locate`, dann Tool `agent-input` (schreibt `runs/$RUN/verify-input.yaml`), Subagent `gegenpruefer`, danach `check --step verify` |

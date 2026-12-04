@@ -33,13 +33,17 @@ internal fun <T> reading(
 
 internal fun readDiscoverRules(file: Path): DiscoverRules = reading(file) { RunFiles.yaml.readValue<DiscoverRules>(file.toFile()) }
 
-/** Ein mögliches Dokument im Katalog. `version` ist nur gesetzt, wenn es zu den Hinweisen passte und aufgelöst wurde. */
+/**
+ * Ein mögliches Dokument im Katalog. [hit]: Titel oder URL enthält einen Hinweis aus `triage.yaml`; solche Einträge
+ * muss die Auswahl aufnehmen oder begründet ausschließen. `version` ist nur bei Treffern gesetzt, wenn sie aufgelöst wurde.
+ */
 data class CatalogEntry(
     val title: String,
     val url: String,
     val docType: String,
     val version: String?,
     val foundOn: String,
+    val hit: Boolean = false,
 )
 
 /**
@@ -76,7 +80,17 @@ class Discoverer(
         }
         val needles = hints.map { it.lowercase() }.filter { it.isNotBlank() }
         return found.values.map { doc ->
-            if (needles.any { doc.title.lowercase().contains(it) || doc.url.lowercase().contains(it) }) resolveVersion(doc) else doc
+            if (needles.any {
+                    doc.title.lowercase().contains(
+                        it,
+                    ) ||
+                        doc.url.lowercase().contains(it)
+                }
+            ) {
+                resolveVersion(doc.copy(hit = true))
+            } else {
+                doc
+            }
         }
     }
 
@@ -183,12 +197,14 @@ class Discoverer(
 
 /** Prüft URLs gegen den Katalog (für `scope`, P-004): nur Katalog-URLs, außer sie stehen wörtlich im Auftrag. */
 object Catalog {
+    /** Vergleichsform einer URL: ohne Schrägstrich am Ende, klein geschrieben. */
+    fun norm(url: String) = url.trimEnd('/').lowercase()
+
     fun requireListed(
         url: String,
         entries: List<CatalogEntry>,
         auftrag: String = "",
     ) {
-        fun norm(u: String) = u.trimEnd('/').lowercase()
         val listed = entries.any { norm(it.url) == norm(url) } || (auftrag.isNotEmpty() && auftrag.contains(url))
         require(listed) { "URL nicht im Katalog und nicht im Auftrag: $url" }
     }
