@@ -136,6 +136,37 @@ class DiscoverTest {
     }
 
     @Test
+    fun `fehlgeschlagener Abruf und Dokumentseite ohne Versionslink werden mit Titel, URL und Ursache gemeldet`() {
+        server.removeContext("/docs/gemSpec/gemSpec_KT/")
+        server.createContext("/docs/gemSpec/gemSpec_KT/") {
+            it.sendResponseHeaders(404, -1)
+            it.close()
+        }
+        server.removeContext("/docs/gemSpec/gemSpec_Kon/")
+        serve("/docs/gemSpec/gemSpec_Kon/", "<html><body>keine Versionen</body></html>")
+        val d = discoverer()
+        val catalog = d.discover(pages(), listOf("gemSpec_KT", "Konnektor"))
+        assertEquals(3, catalog.size)
+        assertEquals(
+            listOf(
+                "gemSpec_KT ($base/docs/gemSpec/gemSpec_KT/): HTTP 404",
+                "Konnektor Spezifikation ($base/docs/gemSpec/gemSpec_Kon/): kein gültiger Versionslink auf der Dokumentseite",
+            ),
+            d.unresolvedVersions,
+        )
+    }
+
+    @Test
+    fun `unresolvedVersions gilt je discover-Aufruf und nennt nur versuchte Auflösungen`() {
+        server.removeContext("/docs/gemSpec/gemSpec_KT/")
+        val d = discoverer()
+        d.discover(pages(), listOf("gemSpec_KT"))
+        assertEquals(1, d.unresolvedVersions.size)
+        d.discover(pages(), listOf("Konnektor"))
+        assertEquals(emptyList(), d.unresolvedVersions)
+    }
+
+    @Test
     fun `ungültige Links werden übersprungen und in skippedLinks gemeldet, opake Links nicht`() {
         val d = discoverer()
         d.discover(pages(), listOf("gemSpec_KT"))

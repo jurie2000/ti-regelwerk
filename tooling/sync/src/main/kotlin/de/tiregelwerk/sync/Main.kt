@@ -62,6 +62,7 @@ internal val COMMANDS =
                     out.println("${it.docType}: ${it.title} ${it.version ?: "-"}")
                 }
                 discoverer.skippedLinks.forEach { out.println("Warnung: ungültiger Link übersprungen: $it") }
+                discoverer.unresolvedVersions.forEach { out.println("Warnung: Version nicht aufgelöst: $it") }
             },
         "scope" to
             Command(listOf("run"), listOf("root")) { o, out ->

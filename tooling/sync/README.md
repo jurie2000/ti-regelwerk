@@ -1,0 +1,195 @@
+# Sync-Pipeline `spec-sync`
+
+Die Pipeline übernimmt Inhalte aus gematik-Dokumenten als belegte Fakten und Modell-Einträge nach `data/`. Sie endet mit einem Pull Request; gemergt wird nur nach menschlicher Freigabe.
+
+Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml), [`.claude/commands/spec-sync.md`](../../.claude/commands/spec-sync.md) und der Code in diesem Ordner. Weicht diese Datei davon ab, gelten sie.
+
+## Start
+
+```
+/spec-sync <Auftrag> [--stop-after <schritt>]
+```
+
+**Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
+
+| Modus | Auftrag (Beispiele) | Wirkung |
+|---|---|---|
+| `neu` | „aufnehmen“, „ergänzen“ | neue Quellen und Einträge |
+| `spec` | leer, „neue Version“, „prüfen“ | die TI hat sich geändert |
+| `korrektur` | „falsch“, „berichtigen“ | wir hatten es falsch |
+
+## Diagramm
+
+Rechteck: Schritt. Raute: Entscheidung. ★: Änderung geplant. „Warten“: Der Lauf hält an, ein Mensch entscheidet.
+
+```mermaid
+flowchart TD
+    A(["Auftrag erteilen"]) --> V
+
+    subgraph GA["A Lauf vorbereiten"]
+        V["Eigenen Arbeitsordner anlegen"] --> Q{"Ist alles startklar?"}
+    end
+
+    subgraph GB["B Quellen suchen und laden"]
+        T["1 Auftrag verstehen ★"] --> Tq{"Auftrag klar?"}
+        Tq -- ja --> D["2 Passende Dokumente suchen ★"]
+        D --> Dq{"Neues Thema, aber<br/>kein Dokument gefunden?"}
+        Dq -- nein --> S["3 Betroffene Daten bestimmen"]
+        S --> Sq{"Quelle betroffen?"}
+        Sq -- ja --> SC["4 Dokumente abrufen"]
+        SC --> SCq{"Nur Aktualität geprüft<br/>und alles unverändert?"}
+        SCq -- nein --> SE["5 Dokumente in Abschnitte teilen ★"]
+    end
+
+    subgraph GC["C Fakten gewinnen und prüfen"]
+        E["6 Aussagen herauslesen ★"] --> Eq{"Umfang machbar und<br/>nichts übersehen?"}
+        Eq -- ja --> Ek{"Aussagen gefunden?"}
+        Ek -- ja --> VE["7 Aussagen gegenprüfen ★"]
+        VE --> VEq{"Widerspruch oder<br/>blockierende Frage?"}
+        VEq -- nein --> St{"Nur bis zur Prüfung?<br/>Standard: ja"}
+        St -- nein --> Q2{"Noch startklar?<br/>Veralteten Stand aktualisieren"}
+        Q2 -- ja --> P["8 In die Daten einarbeiten ★"]
+        P --> Pq{"Etwas Neues oder<br/>Geändertes?"}
+        Pq -- ja --> VA["9 Daten technisch prüfen"]
+        VA --> VAq{"Fehlerfrei?"}
+        VAq -- "nein, einmal nachbessern" --> P
+        VAq -- ja --> PR["10 Änderung vorschlagen"]
+        PR --> PRq{"Vorschlag erstellt?"}
+    end
+
+    subgraph GD["D Ergebnis kontrollieren"]
+        R["11 Änderung begutachten"] --> F["12 Fehler beheben"]
+        F --> Fq{"Alles behoben?"}
+        Fq -- ja --> N["13 Korrektur kontrollieren"]
+        N --> Nq{"Richtig umgesetzt?"}
+        Nq -- ja --> AB["14 Endkontrolle"]
+        AB --> ABq{"Bestanden?"}
+        ABq -- "nein: Punkte beheben" --> AB
+    end
+
+    Q -- ja --> T
+    SE --> E
+    PRq -- ja --> R
+    ABq -- ja --> M(["Warten: Du gibst die Änderung frei"])
+
+    Q -- nein --> X(["Anhalten, kein Agent startet"])
+    Tq -- nein --> H(["Warten"])
+    Dq -- ja --> H
+    Eq -- nein --> H
+    VEq -- ja --> H
+    Q2 -- nein --> H
+    PRq -- "nein, nur lokal" --> H
+    Fq -- nein --> H
+    Nq -- "nein, erneut beheben" --> H
+    ABq -- "zweimal abgelehnt" --> H
+    VAq -- "weiter fehlerhaft" --> Fail(["Gescheitert"])
+    Sq -- nein --> Ende(["Fertig ohne Änderung"])
+    SCq -- ja --> Ende
+    Ek -- nein --> Ende
+    Pq -- nein --> Ende
+    St -- ja --> Stop(["Anhalten, Zwischenstand zeigen"])
+```
+
+`--stop-after <schritt>` kann nach jedem Schritt anhalten. Das Werkzeug für die Startprüfung heißt `preflight`.
+
+## Schritte
+
+Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
+
+| # | Schritt | Wer | Aufgabe | Ergebnis |
+|---|---|---|---|---|
+| 1 | `triage` ★ | Hauptsitzung | Auftrag in Modus, Bereich, Stichworte übersetzen | `triage.yaml` |
+| 2 | `discover` ★ | Werkzeug, Hauptsitzung | Katalog bauen, im Modus `neu` Dokumente wählen | `catalog.yaml`, `selection.yaml` |
+| 3 | `scope` | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
+| 4 | `sources-check` | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
+| 5 | `sections` ★ | Werkzeug | Dokumente in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
+| 6 | `extract` ★ | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
+| 7 | `verify` ★ | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
+| 8 | `propose` ★ | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
+| 9 | `validate` | Hauptsitzung | `./gradlew check` und Validator | |
+| 10 | `pr` | Werkzeug | Branch und Pull Request mit Prüfbericht | PR |
+| 11 | `review` | `pruefer` | eine Review-Runde gegen `rules/daten.md` | `review/<pr>.yaml` (nur lokal) |
+| 12 | `fix` | `bearbeiter` | alle Befunde beheben | |
+| 13 | `nachpruefung` | `nachpruefer` | Fix prüfen, keine neuen Befunde | |
+| 14 | `abnahme` | `abnahme` | feste Checkliste `rules/abnahme.md` | |
+
+### 2 `discover` im Detail
+
+- Einstiegsseiten stehen in [`rules/discover.yaml`](../../rules/discover.yaml).
+- Gesammelt werden Links der Form `/docs/<Typ>/<Typ>_<Name>/` auf erlaubten Hosts. Links aus Navigation, Kopf und Fuß zählen nicht.
+- Die höchste Version wird nur aufgelöst, wenn Titel oder URL ein Stichwort enthält (Teilstring, keine Volltextsuche).
+- Schlägt die Auflösung fehl (Abruffehler oder kein gültiger Versionslink), bleibt der Eintrag unversioniert; `discover` gibt je Eintrag eine Warnung mit Titel, URL und Ursache aus.
+- Die Auswahl umfasst höchstens 3 Quellen je Lauf.
+
+### Urteile in `verify`
+
+`belegt`, `teilweise`, `nicht_belegt`, `widersprüchlich`, `nicht_auffindbar`. Nach `data/` kommen nur `belegt` und `teilweise` mit Ersatzaussage.
+
+## Beispiel: eGK aufnehmen
+
+Veranschaulichung, kein echter Lauf.
+
+1. `/spec-sync eGK aufnehmen --stop-after verify`
+2. `triage` setzt Modus `neu` und Stichworte wie `eGK`, `elektronische Gesundheitskarte`.
+3. `discover` findet passende Dokumente und wählt höchstens 3.
+4. `scope`, `sources-check`, `sections` laden sie in fester Version und zerlegen sie.
+5. `extract` schreibt Kandidaten, `verify` prüft sie.
+6. Der Lauf endet. Unter `runs/<id>/` stehen Kandidaten und Urteile zur Ansicht.
+
+## Haltepunkte
+
+Der Lauf wartet unter anderem, wenn:
+
+- Modus oder Bereich unklar sind oder kein Dokument passt,
+- mehr als 15 Abschnitte je Quelle passen,
+- die Abdeckung Lücken hat,
+- eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
+- ein Gate rot ist.
+
+Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt: `pending`, `running`, `done`, `failed`, `waiting_for_human`, `skipped`.
+
+## Werkzeuge
+
+```
+./gradlew -q :tooling:sync:run --args="<befehl> --run <id> --root <worktree>"
+```
+
+| Befehl | Zweck |
+|---|---|
+| `preflight` | Vorbedingungen prüfen (ohne `--run`) |
+| `run-state` | Status eines Schritts festhalten |
+| `discover`, `scope`, `sources-check`, `sections` | Schritte 2 bis 5 |
+| `agent-input` | Auftrag für `extractor`, `gegenpruefer`, `bearbeiter` erzeugen |
+| `check` | Ausgabe von `triage`, `extract`, `verify` prüfen |
+| `coverage`, `locate`, `assign-ids` | Abdeckung, Fundstellen, Fakt-IDs |
+| `pr` | Branch und Pull Request |
+| `split` | aus einem Lauf einen Teil-Lauf mit ausgewählten Quellen anlegen (nicht Teil von `/spec-sync`) |
+| `check-updates` | neue Quellen und Versionen erkennen (kein `--run`) |
+| `dry-run` | Üben ohne Netz und LLM mit Fixtures |
+
+Rechte der Agents: [`.claude/rechte.md`](../../.claude/rechte.md).
+
+## Geplant ★
+
+Noch **nicht umgesetzt**, Einzelheiten in [#81](https://github.com/jurie2000/ti-regelwerk/issues/81). Ein ★ in der Tabelle „Schritte“ heißt: Dieser Schritt soll sich ändern.
+
+**Pflege:** Wer einen Punkt umsetzt, passt im selben PR die Beschreibung oben an und entfernt die Zeile hier. Ein ★ in der Tabelle entfällt, sobald hier keine Zeile mehr diesen Schritt nennt.
+
+| ★ Geplant | Betrifft | Heute |
+|---|---|---|
+| Vorlage: vage Aussage in ein festes Format überführen | `triage` | freie Übersetzung des Auftrags |
+| Alle aktuellen, relevanten Dokumente, ohne feste Anzahl | `discover` | höchstens 3 je Lauf |
+| KI wählt allein, begründet Aufnahme und Ausschluss, zweiter Agent sucht Lücken | `discover` | Begründung nur je Aufnahme, keine Gegenprüfung |
+| Produkttypsteckbriefe auswerten | `discover` | Vergleich von Titel und URL |
+| Arbeitspakete, auch innerhalb eines Dokuments; die 15-Abschnitte-Grenze gilt je Paket | `sections`, `extract` | Lauf hält bei mehr als 15 Abschnitten |
+| Pakete und Schritte nacheinander, nichts parallel | Ablauf | keine Pakete |
+| Fortschritt je Abschnitt: offen, erledigt, begründet verworfen | `extract`, `propose` | Abdeckung nur je Lauf |
+| Neue Dokumentversion: geänderte Stellen trotz vorhandener Fakten erneut prüfen | `extract`, `propose` | kein Fortschritt je Abschnitt |
+| Auch Text ohne Anforderungs-ID erfassen | `extract` | Abdeckung misst nur Anforderungen |
+| Relevanzkriterium mit begründetem Verwerfen | `extract`, `verify` | kein Kriterium |
+| Dopplungen gegen alle Fakten prüfen, nur Widersprüche erneut behandeln | `propose` | nur innerhalb derselben Quelle |
+| Mehrere Quellen je Fakt | `propose`, Schema | eine Quelle je Fakt |
+| Fundstellen-Verzeichnis je Abschnitt, auch in `ti.sqlite` und der MCP-Suche | `propose`, Build, MCP | nicht vorhanden |
+| Graph-RAG: fehlende Teile ergänzen | MCP | Suche und Navigation teilweise vorhanden |
+
+Später: vorhandene Fakten nach dem Relevanzkriterium prüfen ([#80](https://github.com/jurie2000/ti-regelwerk/issues/80)).

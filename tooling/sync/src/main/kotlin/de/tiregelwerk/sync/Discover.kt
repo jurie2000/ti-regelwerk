@@ -55,11 +55,17 @@ class Discoverer(
     /** Syntaktisch ungültige Links des letzten [discover]- oder [listed]-Aufrufs und der [latest]-Aufrufe danach (`<href> auf <Seite>`), damit sie sichtbar bleiben. */
     val skippedLinks: List<String> get() = _skippedLinks
 
+    private val _unresolvedVersions = mutableListOf<String>()
+
+    /** Treffer der Hinweise ohne Version aus dem letzten [discover]-Aufruf (`<Titel> (<URL>): <Ursache>`). */
+    val unresolvedVersions: List<String> get() = _unresolvedVersions
+
     fun discover(
         entryPages: List<EntryPage>,
         hints: List<String>,
     ): List<CatalogEntry> {
         _skippedLinks.clear()
+        _unresolvedVersions.clear()
         entryPages.forEach { fetcher.requireAllowed(URI.create(it.url), "Einstiegsseite") }
         val found = linkedMapOf<String, CatalogEntry>()
         for (entry in entryPages) {
@@ -103,13 +109,21 @@ class Discoverer(
                 CatalogEntry(title, uri.withoutQuery(), docType, null, "")
             }.toList()
 
-    /** Wie [latest]; ohne Treffer oder bei Fehler unverändert. */
+    /** Wie [latest]; ohne Treffer oder bei Fehler unverändert und in [unresolvedVersions] vermerkt. */
     private fun resolveVersion(doc: CatalogEntry): CatalogEntry =
         try {
-            latest(doc) ?: doc
-        } catch (_: IOException) {
-            doc
+            latest(doc) ?: unresolved(doc, "kein gültiger Versionslink auf der Dokumentseite")
+        } catch (e: IOException) {
+            unresolved(doc, e.describe())
         }
+
+    private fun unresolved(
+        doc: CatalogEntry,
+        cause: String,
+    ): CatalogEntry {
+        _unresolvedVersions += "${doc.title} (${doc.url}): $cause"
+        return doc
+    }
 
     /**
      * Höchste Version aus den Links `<Name>_V<x.y.z>/` der Dokumentseite, `null` ohne Treffer.
