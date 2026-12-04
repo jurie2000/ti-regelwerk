@@ -76,6 +76,24 @@ class MainTest {
     }
 
     @Test
+    fun `discover warnt bei nicht aufgelöster Version und endet mit 0`() {
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/triage.yaml").writeText("sourceHints: [gemSpec_KT]\n")
+        root.resolve("rules").createDirectories()
+        root.resolve("rules/discover.yaml").writeText(
+            "entryPages:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/\", art: spezifikation}\n",
+        )
+        val site = root.resolve("fixtures/gemspec.gematik.de/docs/gemSpec").also { it.createDirectories() }
+        site.resolve("index.html").writeText("""<a href="/docs/gemSpec/gemSpec_KT/">gemSpec_KT</a>""")
+        val (code, out, _) = cli("discover", "--root", "$root", "--run", "r1", "--fixtures", "${root.resolve("fixtures")}")
+        assertEquals(0, code)
+        assertContains(
+            out,
+            "Warnung: Version nicht aufgelöst: gemSpec_KT (https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/): HTTP 404",
+        )
+    }
+
+    @Test
     fun `defekte state json endet mit 3`() {
         root.resolve("runs/r1").createDirectories()
         root.resolve("runs/r1/state.json").writeText("{\"runId\":")
