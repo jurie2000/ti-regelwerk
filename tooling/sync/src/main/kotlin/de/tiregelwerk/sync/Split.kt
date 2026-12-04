@@ -155,6 +155,7 @@ object Split {
                     .toSet()
             filter("coverage.yaml", "read") { it.str("source") in sources }
             filter("coverage.yaml", "rejected", optional = true) { it.str("id") in requirements }
+            filter("coverage.yaml", "rejectedText", optional = true) { it.str("source") in sources }
         }
 
         /** Schon gefilterter Stand, falls es ihn gibt, sonst der alte. */

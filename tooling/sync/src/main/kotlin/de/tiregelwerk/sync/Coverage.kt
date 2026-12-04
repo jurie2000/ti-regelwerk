@@ -1,10 +1,12 @@
 package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.RunFiles.list
 import de.tiregelwerk.sync.RunFiles.listAt
 import de.tiregelwerk.sync.RunFiles.str
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -26,6 +28,27 @@ object Requirements {
             .findAll(section.text)
             .map { Requirement(it.groupValues[1], section.number, it.groupValues[2].trim()) }
             .toList()
+
+    /** Ab so vielen Wörtern Text ohne Anforderung zählt ein Abschnitt für die Abdeckung; kürzere Reste sind Überleitungen. */
+    const val MIN_FREE_WORDS = 10
+    private val WORD = Regex("""\p{L}{2,}""")
+
+    /**
+     * Wörter außerhalb der Anforderungsblöcke. Ein Block reicht von der Kopfzeile bis [Locate.REQ_END],
+     * ohne Endmarke bis zur nächsten Kopfzeile bzw. zum Textende (wie [Locate.requirement]).
+     */
+    fun freeWords(text: String): Int {
+        val headings = Locate.REQ_HEADING.findAll(text).toList()
+        var free = 0
+        var from = 0
+        headings.forEachIndexed { i, h ->
+            free += WORD.findAll(text.substring(from, maxOf(from, h.range.first))).count()
+            val next = headings.getOrNull(i + 1)?.range?.first ?: text.length
+            val end = text.indexOf(Locate.REQ_END, h.range.last + 1)
+            from = if (end in 0 until next) end + Locate.REQ_END.length else next
+        }
+        return free + WORD.findAll(text.substring(minOf(from, text.length))).count()
+    }
 }
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -40,16 +63,40 @@ private data class RejectedInput(
     val reason: String? = null,
 )
 
-/** `coverage.yaml` des `extractor`: gelesene Abschnitte und verworfene Anforderungen mit Grund. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+private data class RejectedTextInput(
+    val source: String,
+    val section: String,
+    val reason: String? = null,
+)
+
+/** `coverage.yaml` des `extractor`: gelesene Abschnitte, verworfene Anforderungen und verworfener Text ohne Anforderung, je mit Grund. */
 @JsonIgnoreProperties(ignoreUnknown = true)
 private data class CoverageInput(
     val read: List<ReadSection> = emptyList(),
     val rejected: List<RejectedInput> = emptyList(),
+    val rejectedText: List<RejectedTextInput> = emptyList(),
 )
 
 data class RejectedRequirement(
     val id: String,
     val reason: String,
+)
+
+data class RejectedText(
+    val section: String,
+    val reason: String,
+)
+
+/**
+ * Abdeckung von Text ohne Anforderung: [sections] gelesene Abschnitte mit mindestens [Requirements.MIN_FREE_WORDS]
+ * Wörtern außerhalb der Anforderungsblöcke; [open] sind Abschnitte ohne Kandidat dort und ohne Verwurf.
+ */
+data class TextCoverage(
+    val sections: Int,
+    val accepted: Int,
+    val rejected: List<RejectedText>,
+    val open: List<String>,
 )
 
 data class UnreadSection(
@@ -66,10 +113,17 @@ data class SourceCoverage(
     val rejected: List<RejectedRequirement>,
     val open: List<String>,
     val unread: List<UnreadSection>,
+    val text: TextCoverage,
 ) {
     fun line() =
         "$source: $requirements Anforderungen, $accepted aufgenommen, ${rejected.size} verworfen, ${open.size} offen, " +
-            "${unread.size} Abschnitte nicht gelesen"
+            "${unread.size} Abschnitte nicht gelesen" +
+            if (text.sections == 0) {
+                ""
+            } else {
+                "; Text ohne Anforderung in ${text.sections} Abschnitten: ${text.accepted} aufgenommen, " +
+                    "${text.rejected.size} verworfen, ${text.open.size} offen"
+            }
 }
 
 data class CoverageResult(
@@ -78,18 +132,27 @@ data class CoverageResult(
 )
 
 /**
- * `coverage`: vergleicht alle Anforderungen der gelesenen Abschnitte (`requirements.yaml`)
- * mit den Kandidaten (Fundstelle in `located.yaml`) und `coverage.yaml`; schreibt `coverage-result.yaml`.
- * Eine Anforderung ist aufgenommen, verworfen (mit Grund) oder offen. Verstöße stehen in [CoverageResult.violations].
+ * `coverage`: vergleicht alle Anforderungen der gelesenen Abschnitte (`requirements.yaml`) und deren Text ohne
+ * Anforderung mit den Kandidaten (Fundstelle in `located.yaml`) und `coverage.yaml`; schreibt `coverage-result.yaml`.
+ * Eine Anforderung bzw. ein Abschnitt mit Text ohne Anforderung ist aufgenommen, verworfen (mit Grund) oder offen.
+ * Verstöße stehen in [CoverageResult.violations].
  */
 object Coverage {
     private const val MAX_LISTED = 10
 
-    /** Anforderungen und Abschnittsnummern je Quelle aus `text/<quelle>/requirements.yaml` und `toc.yaml`. */
+    /** Anforderungen je Quelle aus `text/<quelle>/requirements.yaml`, Abschnittsdateien je Nummer aus `toc.yaml`. */
     private class Texts(
+        val dir: Path,
         val sourceIds: List<String>,
         val requirements: Map<String, List<Requirement>>,
-        val sections: Map<String, Set<String>>,
+        val sections: Map<String, Map<String, List<String>>>,
+    )
+
+    /** Fundstelle eines gefundenen Kandidaten; [requirement] wie in `located.yaml`. */
+    private class Hit(
+        val source: String,
+        val section: String,
+        val requirement: String?,
     )
 
     fun run(
@@ -100,13 +163,19 @@ object Coverage {
         val file = dir.resolve("coverage.yaml")
         RunCheck.requireValid(root, runId, CheckStep.EXTRACT)
         val input = RunFiles.yaml.readValue<CoverageInput>(file.toFile())
-        val accepted = acceptedRequirements(root, runId)
+        val hits = hits(root, runId)
+        val accepted = hits.mapNotNull { h -> h.requirement?.let { h.source to it } }.toSet()
         val violations = mutableListOf<String>()
         val texts = loadTexts(dir.resolve("text"), violations)
         val read = readSections(input.read, texts, violations)
         val reasons = rejectedReasons(input.rejected, violations)
+        val textReasons = rejectedTextReasons(input.rejectedText, read, violations)
         val result =
-            texts.requirements.map { (source, all) -> sourceCoverage(source, all, read[source].orEmpty(), accepted, reasons, violations) }
+            texts.requirements.map { (source, all) ->
+                val readSet = read[source].orEmpty()
+                val text = textCoverage(texts, source, readSet, hits, textReasons, violations)
+                sourceCoverage(source, all, readSet, accepted, reasons, violations, text)
+            }
         val known =
             texts.requirements
                 .flatMap { (source, all) ->
@@ -134,7 +203,7 @@ object Coverage {
                 emptyList()
             }
         val requirements = mutableMapOf<String, List<Requirement>>()
-        val sections = mutableMapOf<String, Set<String>>()
+        val sections = mutableMapOf<String, Map<String, List<String>>>()
         for (id in sourceIds) {
             val req = text.resolve("$id/requirements.yaml")
             if (!req.exists()) {
@@ -150,10 +219,9 @@ object Coverage {
                 RunFiles.yaml
                     .readTree(text.resolve("$id/toc.yaml").toFile())
                     .list("sections")
-                    .map { it.str("number").orEmpty() }
-                    .toSet()
+                    .groupBy({ it.str("number").orEmpty() }, { it.str("file").orEmpty() })
         }
-        return Texts(sourceIds, requirements, sections)
+        return Texts(text, sourceIds, requirements, sections)
     }
 
     /** Gelesene Abschnitte je Quelle; feste Reihenfolge, damit Verstöße nicht von der Reihenfolge der LLM-Ausgabe abhängen (Issue #41). */
@@ -183,15 +251,69 @@ object Coverage {
         val reasons = LinkedHashMap<String, String>()
         for (r in input.sortedWith(compareBy({ it.id }, { it.reason.isNullOrBlank() }, { it.reason.orEmpty() }))) {
             if (r.reason.isNullOrBlank()) violations += "rejected: ${r.id} ohne Grund"
-            reasons.putIfAbsent(
-                r.id,
-                r.reason
-                    .orEmpty()
-                    .replace(Regex("\\s+"), " ")
-                    .trim(),
-            )
+            reasons.putIfAbsent(r.id, clean(r.reason))
         }
         return reasons
+    }
+
+    /** Grund je verworfenem Text (Quelle, Abschnitt); Regeln wie [rejectedReasons], nur für gelesene Abschnitte. */
+    private fun rejectedTextReasons(
+        input: List<RejectedTextInput>,
+        read: Map<String, Set<String>>,
+        violations: MutableList<String>,
+    ): Map<Pair<String, String>, String> {
+        val reasons = LinkedHashMap<Pair<String, String>, String>()
+        val order = compareBy<RejectedTextInput>({ it.source }, { it.section }, { it.reason.isNullOrBlank() }, { it.reason.orEmpty() })
+        for (r in input.sortedWith(order)) {
+            val name = "rejectedText: Abschnitt ${r.section} von ${r.source}"
+            when {
+                r.section !in read[r.source].orEmpty() -> violations += "$name ist kein gelesener Abschnitt"
+                r.reason.isNullOrBlank() -> violations += "$name ohne Grund"
+            }
+            reasons.putIfAbsent(r.source to r.section, clean(r.reason))
+        }
+        return reasons
+    }
+
+    private fun clean(reason: String?) = reason.orEmpty().replace(Regex("\\s+"), " ").trim()
+
+    private fun listed(items: List<String>) = items.take(MAX_LISTED).joinToString(", ") + if (items.size > MAX_LISTED) ", …" else ""
+
+    /**
+     * Gelesene Abschnitte mit Text ohne Anforderung ([Requirements.MIN_FREE_WORDS]); aufgenommen, wenn ein Kandidat
+     * dort ohne Anforderung des Abschnitts liegt (`requirement` leer oder nur ein Verweis auf eine fremde ID).
+     */
+    private fun textCoverage(
+        texts: Texts,
+        source: String,
+        readSet: Set<String>,
+        hits: List<Hit>,
+        reasons: Map<Pair<String, String>, String>,
+        violations: MutableList<String>,
+    ): TextCoverage {
+        val headingIds = texts.requirements.getValue(source).groupBy({ it.section }, { it.id })
+        val files = texts.sections.getValue(source)
+        val withText =
+            readSet.sortedWith(NaturalOrder).filter { section ->
+                files.getValue(section).sumOf { Requirements.freeWords(sectionText(texts.dir, source, it)) } >= Requirements.MIN_FREE_WORDS
+            }
+        val done =
+            withText.filter { section ->
+                hits.any { it.source == source && it.section == section && it.requirement !in headingIds[section].orEmpty() }
+            }
+        val rejected = withText.filter { it !in done && (source to it) in reasons }.map { RejectedText(it, reasons.getValue(source to it)) }
+        val open = withText - done.toSet() - rejected.map { it.section }.toSet()
+        if (open.isNotEmpty()) violations += "Quelle $source: ${open.size} Abschnitte mit Text ohne Anforderung offen (${listed(open)})"
+        return TextCoverage(withText.size, done.size, rejected, open)
+    }
+
+    private fun sectionText(
+        dir: Path,
+        source: String,
+        file: String,
+    ): String {
+        if (!Locate.FILE.matches(file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: $file")
+        return Files.readString(dir.resolve("$source/$file"))
     }
 
     private fun sourceCoverage(
@@ -201,6 +323,7 @@ object Coverage {
         accepted: Set<Pair<String, String>>,
         reasons: Map<String, String>,
         violations: MutableList<String>,
+        text: TextCoverage,
     ): SourceCoverage {
         val ids = all.filter { it.section in readSet }.map { it.id }.distinct()
         val done = ids.filter { (source to it) in accepted }
@@ -212,25 +335,21 @@ object Coverage {
                 .groupingBy { it.section }
                 .eachCount()
                 .map { UnreadSection(it.key, it.value) }
-        if (open.isNotEmpty()) {
-            val listed = open.take(MAX_LISTED).joinToString(", ") + if (open.size > MAX_LISTED) ", …" else ""
-            violations += "Quelle $source: ${open.size} Anforderungen offen ($listed)"
-        }
-        return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread)
+        if (open.isNotEmpty()) violations += "Quelle $source: ${open.size} Anforderungen offen (${listed(open)})"
+        return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread, text)
     }
 
-    /** Paare (Quelle, Anforderungs-ID) aus den Fundstellen der Kandidaten; `locate` läuft hier frisch, damit `located.yaml` nie veraltet ist. */
-    private fun acceptedRequirements(
+    /** Fundstellen der gefundenen Kandidaten; `locate` läuft hier frisch, damit `located.yaml` nie veraltet ist. */
+    private fun hits(
         root: Path,
         runId: String,
-    ): Set<Pair<String, String>> {
+    ): List<Hit> {
         val located = Locate.run(root, runId)
         val tree = RunFiles.yaml.readTree(RunFiles.runDir(root, runId).resolve("candidates.yaml").toFile())
         val sourceOf = tree.listAt("candidates").orEmpty().associate { it.str("id").orEmpty() to it.str("source").orEmpty() }
         return located
             .filter { it.status == "gefunden" }
-            .mapNotNull { r -> r.locator?.requirement?.let { sourceOf[r.candidate]?.to(it) } }
-            .toSet()
+            .mapNotNull { r -> r.locator?.let { l -> sourceOf[r.candidate]?.let { Hit(it, l.section, l.requirement) } } }
     }
 }
 
@@ -275,6 +394,7 @@ internal object CoverageReport {
                 checks +=
                     "Abdeckung $name: ${open.size} Anforderungen weder aufgenommen noch verworfen (${open.joinToString(", ")})"
             }
+            textPart(name, s.get("text"), md, checks)
             if (unread.isNotEmpty()) {
                 val total = unread.sumOf { it.str("requirements").orEmpty().toInt() }
                 checks +=
@@ -284,5 +404,32 @@ internal object CoverageReport {
             }
         }
         return Part(md.append("\n").toString(), checks)
+    }
+
+    /** Zeilen zu Text ohne Anforderung; nichts, wenn kein gelesener Abschnitt solchen Text hat. */
+    private fun textPart(
+        name: String,
+        text: JsonNode?,
+        md: StringBuilder,
+        checks: MutableList<String>,
+    ) {
+        val sections = text.str("sections")?.toIntOrNull() ?: 0
+        if (sections == 0) return
+        val open = text.list("open").map { it.asText() }
+        val rejected = text.list("rejected")
+        md.append(
+            "  - Text ohne Anforderung: $sections Abschnitte, ${text.str("accepted").orEmpty()} aufgenommen, " +
+                "${rejected.size} verworfen, ${open.size} offen\n",
+        )
+        rejected.forEach {
+            md.append("    - verworfen: ${it.str("section").orEmpty()}: ${it.str("reason").orEmpty().replace("|", "\\|")}\n")
+        }
+        if (open.isNotEmpty()) {
+            md.append("    - offen: ${open.joinToString(", ")}\n")
+            checks +=
+                "Abdeckung $name: ${open.size} Abschnitte mit Text ohne Anforderung weder aufgenommen noch verworfen (${open.joinToString(
+                    ", ",
+                )})"
+        }
     }
 }

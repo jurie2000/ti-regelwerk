@@ -199,6 +199,10 @@ class RunCheckTest {
     fun `rejected ohne Listentyp wird gemeldet, ohne vocabulary läuft kein Datenlint`() {
         write("coverage.yaml", "read: []\nrejected: A_1\n")
         assertEquals("coverage.yaml: rejected muss eine Liste sein", problems("extract"))
+        write("coverage.yaml", "read: []\nrejectedText: x\n")
+        assertEquals("coverage.yaml: rejectedText muss eine Liste sein", problems("extract"))
+        write("coverage.yaml", "read: []\nrejectedText:\n  - {source: gemSpec_KT, reason: x}\n")
+        assertTrue("rejectedText 1: section" in problems("extract"), problems("extract"))
         setup()
         write("candidates.yaml", candidate("K-1", "KT ohne Punkt"))
         root.resolve("rules/vocabulary.yaml").toFile().delete()

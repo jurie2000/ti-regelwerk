@@ -56,6 +56,16 @@ class LocateTest {
     }
 
     @Test
+    fun `Text nach der Endmarke gehört zu keiner Anforderung, Text im Block schon`() {
+        val t = "A_1 - Eins\nDas Gerät MUSS A tun.\n[<=]\nHinweis zwischen den Blöcken.\nA_2 - Zwei\nDas Gerät SOLL B tun.\n[<=]"
+        assertEquals("A_1", Locate.requirement(t, Locate.find(t, "MUSS A tun")!!))
+        assertNull(Locate.requirement(t, Locate.find(t, "Hinweis zwischen den Blöcken")!!))
+        assertEquals("A_2", Locate.requirement(t, Locate.find(t, "SOLL B tun")!!))
+        val open = "A_1 - Eins\nOhne Endmarke gehört alles bis zur nächsten Kopfzeile dazu."
+        assertEquals("A_1", Locate.requirement(open, Locate.find(open, "bis zur nächsten Kopfzeile")!!))
+    }
+
+    @Test
     fun `Schlüsselwort kommt aus dem Satz des Zitats`() {
         fun kw(q: String) = Locate.keyword(text, Locate.find(text, q)!!)
         assertEquals("KANN", kw("Schnittstellen anbieten"))

@@ -169,6 +169,7 @@ class CoverageTest {
                 listOf(RejectedRequirement("A_3", "Tabelle, keine einzelne Aussage")),
                 emptyList(),
                 listOf(UnreadSection("2.2", 1), UnreadSection("3", 2)),
+                TextCoverage(0, 0, emptyList(), emptyList()),
             ),
             s,
         )
@@ -295,6 +296,135 @@ class CoverageTest {
         fixture(read21)
         runDir.resolve("coverage.yaml").deleteExisting()
         assertThrows<java.nio.file.NoSuchFileException> { Coverage.run(root, "r1") }
+    }
+
+    // --- Text ohne Anforderung ---
+
+    @Test
+    fun `freeWords zählt Text vor der ersten Kopfzeile und nach der Endmarke, nicht im Block`() {
+        assertEquals(0, Requirements.freeWords("A_1 - Eins\nDas Gerät MUSS A tun.\n[<=]"))
+        assertEquals(3, Requirements.freeWords("Einleitung mit Text\nA_1 - Eins\nDas Gerät MUSS A tun.\n[<=]"))
+        assertEquals(2, Requirements.freeWords("A_1 - Eins\nDas Gerät MUSS A tun.\n[<=]\nNachtrag hier.\nA_2 - Zwei\nText."))
+        assertEquals(0, Requirements.freeWords("A_1 - Eins\nOhne Endmarke bis zur nächsten Kopfzeile.\nA_2 - Zwei\nText bis zum Ende."))
+        assertEquals(4, Requirements.freeWords("Nur Fließtext ohne Anforderung."))
+    }
+
+    private val prose = "Das Kartenterminal verbindet sich nach dem Start immer zuerst mit dem lokalen Netz der Praxis."
+
+    /** 2.1 bekommt Text nach der Endmarke von A_3; 2.2 ist ein Abschnitt nur mit Fließtext. */
+    private fun textFixture(coverage: String) {
+        fixture(coverage)
+        write(
+            "text/gemSpec_KT/2.1.txt",
+            "A_1 - Eins\nEin Gerät MUSS A tun.\nA_2 - Zwei\nEin Gerät SOLL B tun.\nA_3 - Drei\nTabelle.\n[<=]\n$prose",
+        )
+        write("text/gemSpec_KT/2.2.txt", "Kurz.")
+        write("text/gemSpec_KT/3.txt", prose)
+        write(
+            "text/gemSpec_KT/toc.yaml",
+            """
+            source: gemSpec_KT
+            sections:
+              - {number: "2.1", title: Pairing, chars: 10, file: "2.1.txt", requirements: 3}
+              - {number: "2.2", title: Kanal, chars: 10, file: "2.2.txt"}
+              - {number: "3", title: Betrieb, chars: 10, file: "3.txt"}
+            """,
+        )
+        write(
+            "text/gemSpec_KT/requirements.yaml",
+            "source: gemSpec_KT\nrequirements:\n  - {id: A_1, section: \"2.1\", title: Eins}\n" +
+                "  - {id: A_2, section: \"2.1\", title: Zwei}\n  - {id: A_3, section: \"2.1\", title: Drei}",
+        )
+    }
+
+    private val readAll =
+        """
+        read:
+          - {source: gemSpec_KT, section: "2.1"}
+          - {source: gemSpec_KT, section: "2.2"}
+          - {source: gemSpec_KT, section: "3"}
+        rejected:
+          - {id: A_3, reason: Tabelle}
+        """
+
+    @Test
+    fun `Text ohne Anforderung ohne Kandidat und ohne Verwurf ist offen, kurzer Rest zählt nicht`() {
+        textFixture(readAll)
+        val r = Coverage.run(root, "r1")
+        assertEquals(TextCoverage(2, 0, emptyList(), listOf("2.1", "3")), r.sources.single().text)
+        assertEquals(listOf("Quelle gemSpec_KT: 2 Abschnitte mit Text ohne Anforderung offen (2.1, 3)"), r.violations)
+        assertTrue(
+            r.sources
+                .single()
+                .line()
+                .endsWith("; Text ohne Anforderung in 2 Abschnitten: 0 aufgenommen, 0 verworfen, 2 offen"),
+        )
+    }
+
+    @Test
+    fun `Kandidat im Text nach der Endmarke deckt den Text ab, nicht die Anforderung davor`() {
+        textFixture(
+            """
+            read:
+              - {source: gemSpec_KT, section: "2.1"}
+              - {source: gemSpec_KT, section: "3"}
+            rejectedText:
+              - {source: gemSpec_KT, section: "3", reason: Einleitung}
+            """,
+        )
+        write(
+            "candidates.yaml",
+            """
+            - {id: K-001, source: gemSpec_KT, section: "2.1", quote: "MUSS A tun", statement: x}
+            - {id: K-002, source: gemSpec_KT, section: "2.1", quote: "SOLL B tun", statement: y}
+            - {id: K-003, source: gemSpec_KT, section: "2.1", quote: "zuerst mit dem lokalen Netz", statement: z}
+            """,
+        )
+        val r = Coverage.run(root, "r1")
+        val s = r.sources.single()
+        assertEquals(TextCoverage(2, 1, listOf(RejectedText("3", "Einleitung")), emptyList()), s.text)
+        assertEquals(listOf("A_3"), s.open, "Text nach [<=] zählt nicht für A_3")
+        assertEquals(listOf("Quelle gemSpec_KT: 1 Anforderungen offen (A_3)"), r.violations)
+    }
+
+    @Test
+    fun `Kandidat mit Verweis auf eine fremde ID deckt Fließtext ab`() {
+        textFixture(readAll)
+        write("text/gemSpec_KT/3.txt", "Das Kartenterminal folgt A_77 und verbindet sich nach dem Start immer zuerst mit dem Netz.")
+        write(
+            "candidates.yaml",
+            """
+            - {id: K-001, source: gemSpec_KT, section: "2.1", quote: "MUSS A tun", statement: x}
+            - {id: K-002, source: gemSpec_KT, section: "2.1", quote: "SOLL B tun", statement: y}
+            - {id: K-003, source: gemSpec_KT, section: "2.1", quote: "zuerst mit dem lokalen Netz", statement: z}
+            - {id: K-004, source: gemSpec_KT, section: "3", quote: "verbindet sich nach dem Start", statement: w}
+            """,
+        )
+        val r = Coverage.run(root, "r1")
+        assertEquals(TextCoverage(2, 2, emptyList(), emptyList()), r.sources.single().text)
+        assertEquals(emptyList(), r.violations)
+    }
+
+    @Test
+    fun `rejectedText ohne Grund oder für einen nicht gelesenen Abschnitt ist ein Verstoß`() {
+        textFixture(
+            read21.trimIndent() +
+                "\nrejectedText:\n  - {source: gemSpec_KT, section: \"2.1\"}\n  - {source: gemSpec_KT, section: \"3\", reason: x}",
+        )
+        val r = Coverage.run(root, "r1")
+        assertEquals(
+            listOf(
+                "rejectedText: Abschnitt 2.1 von gemSpec_KT ohne Grund",
+                "rejectedText: Abschnitt 3 von gemSpec_KT ist kein gelesener Abschnitt",
+            ),
+            r.violations,
+        )
+        assertEquals(
+            listOf(RejectedText("2.1", "")),
+            r.sources
+                .single()
+                .text.rejected,
+        )
     }
 
     @Test

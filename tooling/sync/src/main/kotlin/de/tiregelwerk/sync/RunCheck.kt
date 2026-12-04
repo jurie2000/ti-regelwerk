@@ -120,6 +120,10 @@ object RunCheck {
             // `rejected` darf leer sein; ohne Grund meldet `coverage`.
             if (coverage.hasNonNull("rejected") && !coverage["rejected"].isArray) out += "coverage.yaml: rejected muss eine Liste sein"
             coverage.list("rejected").forEachIndexed { i, r -> fields("coverage.yaml: rejected ${i + 1}", r, "id") }
+            if (coverage.hasNonNull("rejectedText") && !coverage["rejectedText"].isArray) {
+                out += "coverage.yaml: rejectedText muss eine Liste sein"
+            }
+            coverage.list("rejectedText").forEachIndexed { i, r -> fields("coverage.yaml: rejectedText ${i + 1}", r, "source", "section") }
         }
 
         fun verify(complete: Boolean) {
