@@ -65,6 +65,9 @@ class MainTest {
         assertEquals(1, unknown)
         assertContains(err, "Unbekannter Agent")
         assertEquals(2, cli("agent-input", "--root", "$root", "--run", "r1").first)
+        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "pruefer", "--paket", "zwei")
+        assertEquals(1, notNumber)
+        assertContains(numberErr, "--paket muss eine Zahl sein")
     }
 
     @Test

@@ -316,6 +316,39 @@ class ReportTest {
     }
 
     @Test
+    fun `Arbeitspakete im Bericht, offene Pakete unter Was prüfen`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("extract-input.yaml").writeText("package: 2\npackages: 3\nsections: []\n")
+        run.resolve("packages.yaml").writeText(
+            "keywords: [x]\npackages:\n" +
+                "  - {number: 1, sections: [{source: gemSpec_Demo, section: \"4.1\"}, {source: gemSpec_Demo, section: \"4.2\"}, " +
+                "{source: gemSpec_X, section: \"1|2\"}]}\n" +
+                "  - {number: 2, sections: [{source: gemSpec_Demo, section: \"5\"}]}\n" +
+                "  - {number: 3, sections: []}\n",
+        )
+        val r = report()
+        val part = r.substring(r.indexOf("### Arbeitspakete"), r.indexOf("### Offene Punkte"))
+        assertTrue(part.contains("Paket 2 von 3."), part)
+        assertTrue(part.contains("- offen: Paket 1: gemSpec_Demo 4.1, 4.2; gemSpec_X 1\\|2"), part)
+        assertTrue(part.contains("- offen: Paket 3: \n"), part)
+        assertTrue(!part.contains("Paket 2:"), part)
+        val check = r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge"))
+        assertTrue(check.contains("Arbeitspakete: 2 weitere offen (Folgelauf mit demselben Auftrag und --paket <n>)"), check)
+    }
+
+    @Test
+    fun `ein einziges Paket erzeugt keinen Eintrag unter Was prüfen, ohne Dateien kein Abschnitt`() {
+        assertTrue(!report().contains("Arbeitspakete"))
+        val run = repo.resolve("runs/r1")
+        run.resolve("packages.yaml").writeText("packages:\n  - {number: 1, sections: []}\n")
+        assertTrue(!report().contains("Arbeitspakete"), "ohne extract-input.yaml kein Abschnitt")
+        run.resolve("extract-input.yaml").writeText("package: 1\npackages: 1\nsections: []\n")
+        val r = report()
+        assertTrue(r.contains("### Arbeitspakete\n\nPaket 1 von 1.\n\n"), r)
+        assertTrue(!r.substring(r.indexOf("### Was prüfen?"), r.indexOf("### Einträge")).contains("Arbeitspakete"))
+    }
+
+    @Test
     fun `ohne coverage result yaml bleibt der Bericht ohne Abdeckung`() {
         assertTrue(!report().contains("Abdeckung"))
     }

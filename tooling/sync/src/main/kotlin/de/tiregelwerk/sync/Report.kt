@@ -34,7 +34,7 @@ object Report {
         if (!Files.exists(dir.resolve("verified.yaml"))) return null
         val d = load(root, runId, dir, runner)
         return header(d) + whatToCheck(d) + entriesSection(d) + looseFactsSection(d, compact) + answeredSection(d) + rejectedSection(d) +
-            d.coverage?.markdown.orEmpty() + followUpSection(d.links) + openPointsSection(d)
+            d.coverage?.markdown.orEmpty() + d.packages?.markdown.orEmpty() + followUpSection(d.links) + openPointsSection(d)
     }
 
     private fun header(d: Inputs): String {
@@ -56,7 +56,8 @@ object Report {
     /** Was prüfen? Reihenfolge nach Gewicht: ohne Beleg, widersprüchlich, teilweise, offene Entscheidungen, Lücken, Vertrauen. */
     private fun whatToCheck(d: Inputs): String {
         val check =
-            factChecks(d) + linkChecks(d) + entryChecks(d) + d.coverage?.checks.orEmpty() + proposalChecks(d.dir) +
+            factChecks(d) + linkChecks(d) + entryChecks(d) + d.coverage?.checks.orEmpty() + d.packages?.checks.orEmpty() +
+                proposalChecks(d.dir) +
                 effectChecks(d.links) + confidenceChecks(d)
         val body = if (check.isEmpty()) "Nichts Auffälliges.\n\n" else check.joinToString("\n") { "- $it" } + "\n\n"
         return "### Was prüfen?\n\n$body"

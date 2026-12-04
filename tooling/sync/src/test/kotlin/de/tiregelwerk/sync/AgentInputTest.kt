@@ -136,6 +136,47 @@ class AgentInputTest {
         assertContains(read("extract-input.yaml"), "Pairing TITEL")
     }
 
+    /** Quelle `s` mit [n] Abschnitten `1` bis `n`, alle mit dem Stichwort im Titel. */
+    private fun manySections(n: Int) {
+        file("triage.yaml", "{mode: neu, keywords: [Pairing]}")
+        file(
+            "text/s/toc.yaml",
+            "sections:\n" + (1..n).joinToString("\n") { "  - {number: \"$it\", title: Pairing $it, chars: 1, file: $it.txt}" },
+        )
+        file("text/s/requirements.yaml", "requirements: []")
+    }
+
+    private fun listed(prompt: String) =
+        prompt.lines().filter { it.startsWith("- ") }.map { Path.of(it.removePrefix("- ")).fileName.toString() }
+
+    @Test
+    fun `mehr als 15 passende Abschnitte ergeben Pakete, der Lauf bekommt nur sein Paket`() {
+        manySections(17)
+        val first = prompt(Agent.EXTRACTOR)
+        assertContains(first, "Paket: 1 von 2")
+        assertEquals((1..15).map { "$it.txt" }, listed(first))
+        val plan = RunFiles.yaml.readTree(read(Packages.FILE))
+        assertEquals(listOf("pairing"), plan["keywords"].map { it.asText() }, "Stichworte für den Folgelauf festgehalten")
+        assertEquals(listOf(15, 2), plan["packages"].map { it["sections"].size() })
+        assertEquals("s", plan["packages"][1]["sections"][0]["source"].asText())
+        val second = AgentInput.run(root, "r1", Agent.EXTRACTOR, paket = 2)
+        assertContains(second, "Paket: 2 von 2")
+        assertEquals(listOf("16.txt", "17.txt"), listed(second))
+        val input = RunFiles.yaml.readTree(read("extract-input.yaml"))
+        assertEquals(2, input["package"].asInt())
+        assertEquals(2, input["packages"].asInt())
+    }
+
+    @Test
+    fun `genau 15 Abschnitte sind ein Paket, ein fehlendes Paket ist ein Fehler`() {
+        manySections(15)
+        assertContains(prompt(Agent.EXTRACTOR), "Paket: 1 von 1")
+        for (paket in listOf(0, 2)) {
+            val e = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.EXTRACTOR, paket) }
+            assertEquals("Paket $paket gibt es nicht (1 Pakete)", e.message)
+        }
+    }
+
     @Test
     fun `leere Stichworte ergeben einen Hinweis statt einer Vorauswahl`() {
         file("triage.yaml", "keywords: []")
@@ -143,6 +184,8 @@ class AgentInputTest {
         val prompt = prompt(Agent.EXTRACTOR)
         assertContains(prompt, "Keine Stichworte in triage.yaml")
         assertContains(prompt, "- keine (aus toc.yaml wählen)")
+        assertContains(prompt, "Paket: 1 von 1")
+        assertEquals(0, RunFiles.yaml.readTree(read(Packages.FILE))["packages"][0]["sections"].size())
     }
 
     @Test

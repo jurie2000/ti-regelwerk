@@ -176,8 +176,11 @@ object RunCheck {
 
         private fun coverage() {
             val coverage = read("coverage.yaml") ?: return
-            entries("coverage.yaml", "read").forEachIndexed { i, r ->
-                fields("coverage.yaml: read ${i + 1}", r, "source", "section")
+            val read = entries("coverage.yaml", "read")
+            read.forEachIndexed { i, r -> fields("coverage.yaml: read ${i + 1}", r, "source", "section") }
+            val distinct = read.map { it.text("source") to it.text("section") }.distinct().size
+            if (distinct > Packages.MAX_SECTIONS) {
+                out += "coverage.yaml: $distinct Abschnitte gelesen, höchstens ${Packages.MAX_SECTIONS} je Paket"
             }
             // `rejected` darf leer sein; ohne Grund meldet `coverage`.
             if (coverage.hasNonNull("rejected") && !coverage["rejected"].isArray) out += "coverage.yaml: rejected muss eine Liste sein"

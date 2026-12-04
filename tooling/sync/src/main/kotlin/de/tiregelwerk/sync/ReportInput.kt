@@ -79,6 +79,7 @@ internal object ReportInput {
         val accepted = links.filter { it.verdict in Verdicts.KEPT }
         val questions = links.flatMap { l -> l.verified.list("questions").map { l to it } }
         val coverage = CoverageReport.part(dir)
+        val packages = PackagesReport.part(dir)
 
         /** Fakt-ID → belegter Kandidat: über `fact-ids.yaml`, sonst über die gleiche Aussage. */
         val byFact: Map<String, Link?> =

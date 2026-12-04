@@ -22,7 +22,7 @@ private const val USAGE =
   check --run <id> --step <triage|extract|verify> [--root <pfad>]
   split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
-  agent-input --run <id> --agent <name> [--root <worktree>]
+  agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
   check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
 
 internal class Command(
@@ -123,8 +123,9 @@ internal val COMMANDS =
                 out.println("preflight ok: ${Preflight().run(root(o), session)}")
             },
         "agent-input" to
-            Command(listOf("run", "agent"), listOf("root")) { o, out ->
-                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent"))))
+            Command(listOf("run", "agent"), listOf("paket", "root")) { o, out ->
+                val paket = o["paket"]?.let { requireNotNull(it.toIntOrNull()) { "--paket muss eine Zahl sein" } } ?: 1
+                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket))
             },
     )
 
