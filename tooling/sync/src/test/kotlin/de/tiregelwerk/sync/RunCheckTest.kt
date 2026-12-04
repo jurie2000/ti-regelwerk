@@ -261,6 +261,43 @@ class RunCheckTest {
     }
 
     @Test
+    fun `höchstens 15 verschiedene gelesene Abschnitte je Paket`() {
+        fun reads(n: Int) = (1..n).joinToString("") { "  - {source: gemSpec_KT, section: \"$it\"}\n" }
+        write("coverage.yaml", "read:\n" + reads(15) + "  - {source: gemSpec_KT, section: \"15\"}\nrejected: []\n")
+        assertEquals("", problems("extract"), "Doppelte zählen einmal")
+        write("coverage.yaml", "read:\n" + reads(16) + "rejected: []\n")
+        assertEquals("coverage.yaml: 16 Abschnitte gelesen, höchstens 15 je Paket", problems("extract"))
+        val twoSources =
+            (1..8).joinToString(
+                "",
+            ) { "  - {source: gemSpec_KT, section: \"$it\"}\n  - {source: gemSpec_X, section: \"$it\"}\n" }
+        write("coverage.yaml", "read:\n" + twoSources + "rejected: []\n")
+        assertEquals(
+            "coverage.yaml: 16 Abschnitte gelesen, höchstens 15 je Paket",
+            problems("extract"),
+            "gezählt wird je Quelle und Abschnitt",
+        )
+    }
+
+    @Test
+    fun `Abschnitte eines anderen Pakets dürfen nicht gelesen werden, andere schon`() {
+        write(
+            "packages.yaml",
+            "packages:\n  - {number: 1, sections: [{source: gemSpec_KT, section: \"1.1\"}]}\n" +
+                "  - {number: 2, sections: [{source: gemSpec_KT, section: \"2\"}]}\n",
+        )
+        write("extract-input.yaml", "package: 1\npackages: 2\nsections: []\n")
+        write(
+            "coverage.yaml",
+            "read:\n  - {source: gemSpec_KT, section: \"1.1\"}\n  - {source: gemSpec_KT, section: \"9\"}\n" +
+                "  - {source: gemSpec_KT, section: \"2\"}\nrejected: []\n",
+        )
+        assertEquals("coverage.yaml: read 3 gehört zu Paket 2, nicht zu Paket 1", problems("extract"))
+        write("extract-input.yaml", "package: 2\npackages: 2\nsections: []\n")
+        assertEquals("coverage.yaml: read 1 gehört zu Paket 1, nicht zu Paket 2", problems("extract"))
+    }
+
+    @Test
     fun `Befehl check liefert Exit 0, 1 bei Meldungen und 3 ohne Datei`() {
         fun exit(step: String) =
             run(

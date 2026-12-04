@@ -7,8 +7,10 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml), [
 ## Start
 
 ```
-/spec-sync <Auftrag> [--stop-after <schritt>]
+/spec-sync <Auftrag> [--paket <n>] [--stop-after <schritt>]
 ```
+
+`--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 6.
 
 **Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
 
@@ -38,11 +40,11 @@ flowchart TD
         S --> Sq{"Quelle betroffen?"}
         Sq -- ja --> SC["4 Dokumente abrufen"]
         SC --> SCq{"Nur Aktualität geprüft<br/>und alles unverändert?"}
-        SCq -- nein --> SE["5 Dokumente in Abschnitte teilen ★"]
+        SCq -- nein --> SE["5 Dokumente in Abschnitte teilen"]
     end
 
     subgraph GC["C Fakten gewinnen und prüfen"]
-        E["6 Aussagen herauslesen ★"] --> Eq{"Umfang machbar und<br/>nichts übersehen?"}
+        E["6 Aussagen herauslesen ★"] --> Eq{"Nichts übersehen?"}
         Eq -- ja --> Ek{"Aussagen gefunden?"}
         Ek -- ja --> VE["7 Aussagen gegenprüfen ★"]
         VE --> VEq{"Widerspruch oder<br/>blockierende Frage?"}
@@ -102,7 +104,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 | 2 | `discover` ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 3 | `scope` | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
 | 4 | `sources-check` | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
-| 5 | `sections` ★ | Werkzeug | Dokumente in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
+| 5 | `sections` | Werkzeug | Dokumente in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
 | 6 | `extract` ★ | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
 | 7 | `verify` ★ | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
 | 8 | `propose` ★ | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
@@ -123,6 +125,13 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 - `check --step triage` prüft, dass jeder Treffer und jede Lücke entschieden ist.
 - Schlägt die Auflösung fehl (Abruffehler oder kein gültiger Versionslink), bleibt der Eintrag unversioniert; `discover` gibt je Eintrag eine Warnung mit Titel, URL und Ursache aus.
 - Die Auswahl umfasst höchstens 3 Quellen je Lauf.
+
+### 6 `extract`: Arbeitspakete
+
+- `agent-input` teilt die passenden Abschnitte aller Quellen in Dokumentreihenfolge in Pakete zu höchstens 15 Abschnitten (`packages.yaml`). Große Dokumente verteilen sich so auf mehrere Pakete.
+- Ein Lauf bearbeitet genau ein Paket (`--paket <n>`, Standard 1). Statt anzuhalten, nennt der Prüfbericht die offenen Pakete.
+- `check --step extract` lässt höchstens 15 gelesene Abschnitte zu.
+- Folgeläufe startet heute ein Mensch mit demselben Auftrag und `--paket <n>`. Gleiche Stichworte und Quellversionen ergeben dieselben Pakete.
 
 ### 6 `extract`: Abdeckung
 
@@ -150,7 +159,6 @@ Veranschaulichung, kein echter Lauf.
 Der Lauf wartet unter anderem, wenn:
 
 - Modus oder Bereich unklar sind oder kein Dokument passt,
-- mehr als 15 Abschnitte je Quelle passen,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
 - ein Gate rot ist.
@@ -189,8 +197,7 @@ Noch **nicht umgesetzt**, Einzelheiten in [#81](https://github.com/jurie2000/ti-
 | Vorlage: vage Aussage in ein festes Format überführen | `triage` | freie Übersetzung des Auftrags |
 | Alle aktuellen, relevanten Dokumente, ohne feste Anzahl | `discover` | höchstens 3 je Lauf |
 | Produkttypsteckbriefe auswerten | `discover` | Vergleich von Titel und URL |
-| Arbeitspakete, auch innerhalb eines Dokuments; die 15-Abschnitte-Grenze gilt je Paket | `sections`, `extract` | Lauf hält bei mehr als 15 Abschnitten |
-| Pakete und Schritte nacheinander, nichts parallel | Ablauf | keine Pakete |
+| Pakete und Schritte nacheinander, nichts parallel | Ablauf | Folgelauf je Paket von Hand mit `--paket <n>` |
 | Fortschritt je Abschnitt: offen, erledigt, begründet verworfen | `extract`, `propose` | Abdeckung nur je Lauf |
 | Neue Dokumentversion: geänderte Stellen trotz vorhandener Fakten erneut prüfen | `extract`, `propose` | kein Fortschritt je Abschnitt |
 | Relevanzkriterium mit begründetem Verwerfen | `extract`, `verify` | kein Kriterium |

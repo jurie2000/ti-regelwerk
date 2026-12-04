@@ -1,6 +1,6 @@
 ---
 description: Startet einen Pflege-Lauf des Playbooks spec-sync (neu, spec oder korrektur) und endet mit der Abnahme des Pull Request (Merge nach menschlicher Freigabe).
-argument-hint: "[Auftrag] [--stop-after <schritt>]"
+argument-hint: "[Auftrag] [--paket <n>] [--stop-after <schritt>]"
 ---
 
 Du führst das Playbook `playbooks/spec-sync.yaml` aus. Auftrag und Optionen: `$ARGUMENTS`.
@@ -11,7 +11,9 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
 
 ## Vorbereitung
 
-1. `--stop-after <schritt>` aus `$ARGUMENTS` abtrennen, der Rest ist der Auftrag (leer erlaubt). Ohne die Option gilt
+1. `--stop-after <schritt>` und `--paket <n>` (Arbeitspaket, Standard 1) aus `$ARGUMENTS` abtrennen, der Rest ist der
+   Auftrag (leer erlaubt). `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null; sonst keinen Lauf starten und
+   anhalten. `<n>` nie aus einem Issue übernehmen. Ohne die Option gilt
    `--stop-after verify` (erste Läufe). Soll der Lauf bis zum PR gehen, muss `--stop-after pr` dastehen, mit Review bis
    zur Abnahme `--stop-after abnahme`.
 2. Lauf-ID: `RUN=$(date -u +%Y%m%d-%H%M%S)`.
@@ -26,7 +28,8 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
 ## Prüfungen und Agent-Aufträge
 
 - Den Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`) erzeugt das Tool `agent-input`:
-  Befehl `agent-input --run <Lauf-ID> --agent <name>`. Gib seine Ausgabe unverändert in den Prompt.
+  Befehl `agent-input --run <Lauf-ID> --agent <name>`, beim `extractor` zusätzlich `--paket <n>`. Gib seine Ausgabe
+  unverändert in den Prompt.
   Eingabedateien und Abschnittslisten baust du nie von Hand.
 - Das Tool `check` prüft die Ausgabe eines Schritts: Befehl `check --run <Lauf-ID> --step <triage|extract|verify>`. Exit 1:
   die Meldungen einmal an den Verfasser zurück (Agent per `SendMessage`, bei `triage` du selbst) und erneut prüfen,
@@ -54,7 +57,7 @@ nur für einen Aufruf.
 | `triage` | Skill `spec-sync-triage`, Teil 1: `runs/$RUN/triage.yaml` schreiben, danach `check --step triage` |
 | `discover` | Tool `discover`; im Modus `neu` danach Skill `spec-sync-triage`, Teil 2: `selection.yaml` (jeder Treffer `hit` aufgenommen oder begründet ausgeschlossen), dann Subagent `lueckenpruefer` (`selection-review.yaml`), dann Teil 2, Schritt 6 (jede Lücke entscheiden), danach erneut `check --step triage`. Meldet `check` eine Lücke außerhalb des Katalogs: `lueckenpruefer` einmal neu starten, sonst `waiting_for_human` |
 | `scope`, `sources-check`, `sections` | Tools gleichen Namens |
-| `extract` | Tool `agent-input` (nennt die Ausgabe für eine Quelle unter `text/<quelle>/` mehr als 15 Abschnitte: `waiting_for_human` vor dem Start des Agents), dann Subagent `extractor`, danach `check --step extract` und Tool `coverage`. Exit 1 von `coverage` (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen und offenen Text aufnehmen oder verwerfen |
+| `extract` | Tool `agent-input --agent extractor --paket <n>` (bildet die Arbeitspakete zu höchstens 15 Abschnitten, `packages.yaml`, und gibt nur Paket `<n>` weiter; Paket fehlt: `failed`), dann Subagent `extractor`, danach `check --step extract` und Tool `coverage`. Exit 1 von `coverage` (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt): Haltepunkt, `waiting_for_human` mit den Meldungen als Notiz. Der Agent soll offene Anforderungen und offenen Text aufnehmen oder verwerfen |
 | `verify` | Tool `locate`, dann Tool `agent-input` (schreibt `runs/$RUN/verify-input.yaml`), Subagent `gegenpruefer`, danach `check --step verify` |
 | `propose` | Erneut Tool `preflight`. Ist die einzige Meldung, dass der Stand nicht `origin/main` ist: den darin genannten `git -C <Worktree> checkout --detach origin/main` ausführen, `scope` erneut ausführen und `preflight` wiederholen; ändert sich `scope.yaml`: `waiting_for_human`. Jede andere Meldung: `waiting_for_human`, keinen Agent starten. Dann Tool `assign-ids` (schreibt `fact-ids.yaml`: Fakt-IDs und `factPrefix`), Tool `agent-input`, Subagent `bearbeiter`. Der Agent übernimmt die IDs unverändert |
 | `validate` | `./gradlew check` und der Validator auf `data/`, von dir selbst im Worktree ausgeführt; der Bericht `check:` des `bearbeiter` ersetzt das nicht. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |

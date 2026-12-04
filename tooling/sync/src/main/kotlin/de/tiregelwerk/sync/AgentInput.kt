@@ -58,14 +58,16 @@ object AgentInput {
         root: Path,
         runId: String,
         agent: Agent,
+        paket: Int? = null,
     ): String {
+        require(paket == null || agent == Agent.EXTRACTOR) { "--paket gilt nur für den extractor" }
         val worktree = root.toAbsolutePath().normalize()
         val dir = RunFiles.runDir(worktree, runId)
         require(dir.isDirectory()) { "Lauf fehlt: $dir" }
         val head = listOf("Lauf-ID: $runId", "Worktree: $worktree (alle Pfade absolut unter diesem Pfad)")
         val agentLines =
             when (agent) {
-                Agent.EXTRACTOR -> writeExtractInput(dir)
+                Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.triage(required(dir, "triage.yaml")))}")
                 Agent.PRUEFER, Agent.NACHPRUEFER, Agent.ABNAHME -> emptyList()
@@ -99,18 +101,25 @@ object AgentInput {
         return dir.resolve("verify-input.yaml").also { RunFiles.writeYaml(it, entries) }
     }
 
-    private fun writeExtractInput(dir: Path): List<String> {
+    private fun writeExtractInput(
+        dir: Path,
+        paket: Int,
+    ): List<String> {
         val keywords = keywords(required(dir, "triage.yaml"))
         val text = dir.resolve("text")
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
         // Der Name selbst steht nicht in der Meldung: Sie geht an die Hauptsitzung.
         require(sources.all { RunFiles.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
-        val sections = sources.flatMap { matching(it, keywords) }
-        val file = dir.resolve("extract-input.yaml")
-        RunFiles.writeYaml(file, mapOf("sections" to sections))
+        val packages = Packages.of(sources.flatMap { matching(it, keywords) })
+        require(paket in 1..packages.size) { "Paket $paket gibt es nicht (${packages.size} Pakete)" }
+        val sections = packages[paket - 1]
+        RunFiles.writeYaml(dir.resolve(Packages.FILE), Packages.plan(packages, keywords))
+        val file = dir.resolve(Packages.INPUT)
+        RunFiles.writeYaml(file, mapOf(Packages.KEY_PACKAGE to paket, Packages.KEY_PACKAGES to packages.size, "sections" to sections))
         val hint = if (keywords.isEmpty()) listOf("Keine Stichworte in triage.yaml, daher keine Vorauswahl.") else emptyList()
-        return listOf("Quellen: ${sources.joinToString()}", "Eingabe: $file") + hint + joinLocations(text, sections)
+        return listOf("Quellen: ${sources.joinToString()}", "Paket: $paket von ${packages.size}", "Eingabe: $file") + hint +
+            joinLocations(text, sections)
     }
 
     private fun joinLocations(
