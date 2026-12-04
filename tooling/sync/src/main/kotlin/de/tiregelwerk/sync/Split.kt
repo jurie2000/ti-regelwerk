@@ -22,6 +22,9 @@ import kotlin.io.path.visitFileTree
  * Dateien mit unerwartetem Aufbau sind Fehler; dann entsteht kein neuer Lauf.
  */
 object Split {
+    /** Grund in `excluded` für Quellen, die ein anderer Teil-Lauf behält. */
+    internal const val OTHER_PART = "Gehört zu einem anderen Teil-Lauf."
+
     /** Liefert die Zahl der übernommenen Kandidaten. */
     @OptIn(ExperimentalPathApi::class)
     fun run(
@@ -105,7 +108,8 @@ object Split {
         }
 
         private fun copyUnchanged() {
-            listOf("triage.yaml", "catalog.yaml").forEach { copyFile(from.resolve(it), to.resolve(it)) }
+            // Die Lücken bleiben im Teil-Lauf entschieden, weil filterSelection fremde Quellen nach excluded verschiebt.
+            listOf("triage.yaml", "catalog.yaml", RunCheck.SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
             requireNoSymlink(from.resolve("text"))
             sources.forEach { copyTree("text/$it") }
         }
@@ -144,7 +148,7 @@ object Split {
             filter("sources.yaml", "sources") { it.str("id") in sources }
             filter("scope.yaml", "sources") { it.str("id") in sources }
             filter("scope.yaml", "newSources", optional = true) { it.asText() in sources }
-            filter("selection.yaml", "selected") { s -> sources.any { "/$it/" in s.str("url").orEmpty() } }
+            filterSelection()
         }
 
         private fun filterCoverage() {
@@ -178,6 +182,24 @@ object Split {
             require(list is ArrayNode) { "$name: Liste `$key` fehlt oder ist keine Liste" }
             list.dropIf { !keep(it) }
             RunFiles.writeYaml(to.resolve(name), tree)
+        }
+
+        /**
+         * Gewählte Quellen anderer Teil-Läufe wandern nach `excluded`, damit `check --step triage` (über `scope`) die
+         * Treffer des Katalogs weiter als entschieden sieht.
+         */
+        private fun filterSelection() {
+            val tree = current("selection.yaml") ?: return
+            val selected = tree.get("selected")
+            require(tree is ObjectNode && selected is ArrayNode) { "selection.yaml: Liste `selected` fehlt oder ist keine Liste" }
+            val (own, other) = selected.partition { s -> sources.any { "/$it/" in s.str("url").orEmpty() } }
+            selected.removeAll()
+            selected.addAll(own)
+            if (other.isNotEmpty()) {
+                val excluded = tree.get("excluded") as? ArrayNode ?: tree.putArray("excluded")
+                other.forEach { excluded.addObject().put("url", it.str("url")).put("reason", OTHER_PART) }
+            }
+            RunFiles.writeYaml(to.resolve("selection.yaml"), tree)
         }
 
         /** `prefixes` und `proposedPrefixes` in `fact-ids.yaml` sind Maps je Quelle. */

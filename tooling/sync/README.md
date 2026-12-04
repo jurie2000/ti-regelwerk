@@ -99,7 +99,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 | # | Schritt | Wer | Aufgabe | Ergebnis |
 |---|---|---|---|---|
 | 1 | `triage` ★ | Hauptsitzung | Auftrag in Modus, Bereich, Stichworte übersetzen | `triage.yaml` |
-| 2 | `discover` ★ | Werkzeug, Hauptsitzung | Katalog bauen, im Modus `neu` Dokumente wählen | `catalog.yaml`, `selection.yaml` |
+| 2 | `discover` ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 3 | `scope` | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
 | 4 | `sources-check` | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
 | 5 | `sections` ★ | Werkzeug | Dokumente in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
@@ -117,7 +117,10 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 - Einstiegsseiten stehen in [`rules/discover.yaml`](../../rules/discover.yaml).
 - Gesammelt werden Links der Form `/docs/<Typ>/<Typ>_<Name>/` auf erlaubten Hosts. Links aus Navigation, Kopf und Fuß zählen nicht.
-- Die höchste Version wird nur aufgelöst, wenn Titel oder URL ein Stichwort enthält (Teilstring, keine Volltextsuche).
+- Die höchste Version wird nur aufgelöst, wenn Titel oder URL ein Stichwort enthält (Teilstring, keine Volltextsuche). Solche Einträge tragen `hit: true`.
+- Die Hauptsitzung nimmt jeden Treffer auf (`selected`) oder schließt ihn aus (`excluded`), beides mit Grund. Andere Einträge darf sie ebenfalls wählen.
+- Der Agent `lueckenpruefer` sieht Auftrag, Katalog und Auswahl und meldet Lücken (`selection-review.yaml`), auch Ausschlüsse ohne tragfähigen Grund. Die Hauptsitzung entscheidet jede Lücke einmal; eine zweite Prüfung gibt es nicht.
+- `check --step triage` prüft, dass jeder Treffer und jede Lücke entschieden ist.
 - Schlägt die Auflösung fehl (Abruffehler oder kein gültiger Versionslink), bleibt der Eintrag unversioniert; `discover` gibt je Eintrag eine Warnung mit Titel, URL und Ursache aus.
 - Die Auswahl umfasst höchstens 3 Quellen je Lauf.
 
@@ -185,7 +188,6 @@ Noch **nicht umgesetzt**, Einzelheiten in [#81](https://github.com/jurie2000/ti-
 |---|---|---|
 | Vorlage: vage Aussage in ein festes Format überführen | `triage` | freie Übersetzung des Auftrags |
 | Alle aktuellen, relevanten Dokumente, ohne feste Anzahl | `discover` | höchstens 3 je Lauf |
-| KI wählt allein, begründet Aufnahme und Ausschluss, zweiter Agent sucht Lücken | `discover` | Begründung nur je Aufnahme, keine Gegenprüfung |
 | Produkttypsteckbriefe auswerten | `discover` | Vergleich von Titel und URL |
 | Arbeitspakete, auch innerhalb eines Dokuments; die 15-Abschnitte-Grenze gilt je Paket | `sections`, `extract` | Lauf hält bei mehr als 15 Abschnitten |
 | Pakete und Schritte nacheinander, nichts parallel | Ablauf | keine Pakete |

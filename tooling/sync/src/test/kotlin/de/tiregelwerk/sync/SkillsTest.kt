@@ -13,15 +13,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * P-006: vier Skills, je höchstens 120 Zeilen; das Playbook verweist nur auf vorhandene. Geprüft werden Struktur und
+ * P-006: fünf Skills, je höchstens 120 Zeilen; das Playbook verweist nur auf vorhandene. Geprüft werden Struktur und
  * Werte, die der Code auswertet, nicht Formulierungen im Prompt (Issue #41).
  */
 class SkillsTest {
     private val skills = Path.of("../../.claude/skills")
-    private val names = listOf("spec-sync-triage", "spec-sync-extract", "spec-sync-verify", "spec-sync-propose")
+    private val names = listOf("spec-sync-triage", "spec-sync-luecken", "spec-sync-extract", "spec-sync-verify", "spec-sync-propose")
 
     @Test
-    fun `genau die vier Skills liegen vor, die Gerüste sind gelöscht`() {
+    fun `genau die fünf Skills liegen vor, die Gerüste sind gelöscht`() {
         val present =
             skills
                 .listDirectoryEntries("spec-sync-*")
@@ -45,11 +45,31 @@ class SkillsTest {
         val playbook = YAMLMapper().readTree(Path.of("../../playbooks/spec-sync.yaml").toFile())
         val referenced = playbook["schritte"].mapNotNull { it["skill"]?.asText() }
         referenced.forEach { assertTrue(skills.resolve("$it/SKILL.md").exists(), "Skill $it fehlt") }
+        // Ein Schritt nennt nur einen Skill; der Skill eines zusätzlichen Agents (lueckenpruefer in discover) steht in dessen Frontmatter.
+        val viaAgents =
+            playbook["schritte"]
+                .mapNotNull { it["agent"]?.asText() }
+                .flatMap {
+                    AGENT_SKILL
+                        .findAll(Files.readString(Path.of("../../.claude/agents/$it.md")))
+                        .map { m ->
+                            m.groupValues[1]
+                        }.toList()
+                }
+        // Zusätzliche Agents in Werkzeug-Schritten bringen ihren Skill nur über das Frontmatter mit; fehlt er, ist die Regex veraltet.
+        playbook["schritte"].filter { it["art"]?.asText() == "tool" }.mapNotNull { it["agent"]?.asText() }.forEach { agent ->
+            val text = Files.readString(Path.of("../../.claude/agents/$agent.md"))
+            assertTrue(AGENT_SKILL.containsMatchIn(text), "$agent: Skill nicht in der Form `  - spec-sync-…` im Frontmatter")
+        }
         // Seit R-006 folgt auf pr der Review-Ablauf (Skill review-ablauf).
-        assertEquals(names.toSet() + "review-ablauf", referenced.toSet())
+        assertEquals(names.toSet() + "review-ablauf", referenced.toSet() + viaAgents)
     }
 
     private fun skill(name: String) = Files.readString(skills.resolve("$name/SKILL.md"))
+
+    private companion object {
+        val AGENT_SKILL = Regex("""(?m)^  - (spec-sync-[a-z-]+)$""")
+    }
 
     /** `Report` wertet diese Überschriften und `effect`-Werte aus; stehen sie nicht im Skill, liefert das LLM sie nicht. */
     @Test
@@ -71,7 +91,7 @@ class SkillsTest {
             val body = lines.drop(lines.drop(1).indexOf("---") + 2)
             assertTrue(body.take(6).any { it == principle }, "$name: Daten-Grundsatz fehlt am Anfang")
         }
-        listOf("extractor", "gegenpruefer", "bearbeiter").forEach {
+        listOf("extractor", "gegenpruefer", "lueckenpruefer", "bearbeiter").forEach {
             assertTrue(principle in Files.readString(Path.of("../../.claude/agents/$it.md")), "$it.md: Daten-Grundsatz fehlt")
         }
     }

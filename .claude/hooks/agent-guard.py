@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse-Hook für die Agents des Pflege-Laufs und für Review und Abnahme. Beschreibung der Profile: .claude/rechte.md.
 
-Aufruf: agent-guard.py <extractor|gegenpruefer|bearbeiter|pruefer|nachpruefer|abnahme|reviewer>, Hook-JSON auf stdin.
+Aufruf: agent-guard.py <extractor|gegenpruefer|lueckenpruefer|bearbeiter|pruefer|nachpruefer|abnahme|reviewer>, Hook-JSON auf stdin.
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
 """
@@ -25,6 +25,12 @@ PROFILES = {
     "gegenpruefer": {
         "read": [rf"{RUN}/text(/.*)?", rf"{RUN}/verify-input\.yaml"],
         "write": [rf"{RUN}/verified\.yaml"],
+        "bash": False,
+    },
+    # Liest Katalogtitel von gematik-Seiten (Prompt-Injection möglich), darum nur die drei Eingaben und eine Ausgabe.
+    "lueckenpruefer": {
+        "read": [rf"{RUN}/(triage|catalog|selection|selection-review)\.yaml"],
+        "write": [rf"{RUN}/selection-review\.yaml"],
         "bash": False,
     },
     "bearbeiter": {

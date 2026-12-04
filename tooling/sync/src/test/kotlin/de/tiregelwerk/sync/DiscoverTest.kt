@@ -118,7 +118,19 @@ class DiscoverTest {
         assertEquals("3.17.1", kt.version)
         assertEquals("$base/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/", kt.url)
         assertTrue(catalog.filter { it !== kt }.all { it.version == null })
+        assertEquals(listOf(kt), catalog.filter { it.hit }, "nur Treffer der Hinweise sind hit")
         assertFalse(requested.any { it.contains("gemSpec_Kon") }, "Dokumentseite ohne Treffer darf nicht abgerufen werden")
+    }
+
+    @Test
+    fun `Treffer auch nur über die URL und großgeschrieben, leere Hinweise treffen nichts`() {
+        val byUrl = discoverer().discover(pages(), listOf("GEMSPEC_KON"))
+        assertEquals(
+            listOf("gemSpec_Kon"),
+            byUrl.filter { it.hit }.map { it.url.substringAfterLast("/docs/gemSpec/").substringBefore('/') },
+        )
+        assertTrue(byUrl.single { it.hit }.title.startsWith("Konnektor"), "Titel enthält den Hinweis nicht, nur die URL")
+        assertTrue(discoverer().discover(pages(), listOf("", "  ")).none { it.hit })
     }
 
     @Test
@@ -132,7 +144,9 @@ class DiscoverTest {
         server.removeContext("/docs/gemSpec/gemSpec_KT/")
         val catalog = discoverer().discover(pages(), listOf("gemSpec_KT"))
         assertEquals(3, catalog.size)
-        assertNull(catalog.first { it.title == "gemSpec_KT" }.version)
+        val kt = catalog.first { it.title == "gemSpec_KT" }
+        assertNull(kt.version)
+        assertTrue(kt.hit, "auch ohne Version bleibt der Treffer ein Treffer")
     }
 
     @Test
