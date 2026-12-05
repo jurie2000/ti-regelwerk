@@ -78,7 +78,7 @@ object Validator {
         val today: LocalDate,
     ) {
         val out = mutableListOf<Finding>()
-        private val factory = schemaRegistry()
+        private val registry = schemaRegistry()
         private val schemas = mutableMapOf<String, Schema>()
         private val schemaPath = schemaDir
         private var meta: Meta? = null
@@ -190,7 +190,7 @@ object Validator {
             }
         }
 
-        private fun schema(name: String) = schemas.getOrPut(name) { factory.getSchema(Files.readString(schemaPath.resolve("$name.json"))) }
+        private fun schema(name: String) = schemas.getOrPut(name) { registry.getSchema(Files.readString(schemaPath.resolve("$name.json"))) }
 
         // Prüfung 2 (IDs)
 

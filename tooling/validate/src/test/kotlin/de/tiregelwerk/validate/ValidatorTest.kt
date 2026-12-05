@@ -302,6 +302,12 @@ class ValidatorTest {
     }
 
     @Test
+    fun `Schema-Meldung aus data nennt das Feld als JSONPath`() {
+        val f = withLocator("{ page: 0 }").filter { it.file == facts && "page" in it.field }
+        assertEquals(listOf("$.locator.page"), f.map { it.field }, "$f")
+    }
+
+    @Test
     fun `locator link nur auf erlaubten Domains und zur Quelle passend`() {
         fun has(
             locator: String,

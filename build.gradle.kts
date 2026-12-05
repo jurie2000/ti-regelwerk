@@ -14,7 +14,11 @@ subprojects {
         apply(plugin = "org.jetbrains.kotlinx.kover")
 
         extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
-            jvmToolchain(25)
+            jvmToolchain {
+                languageVersion.set(JavaLanguageVersion.of(25))
+                // Gleicher Anbieter wie setup-java (temurin) in der CI.
+                vendor.set(JvmVendorSpec.ADOPTIUM)
+            }
         }
 
         dependencies {
