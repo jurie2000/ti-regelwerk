@@ -27,7 +27,8 @@ sucht, was fehlt. Er schreibt nur `runs/<id>/selection-review.yaml` und ändert 
    beschreiben oder für sein Zusammenspiel verbindlich sind, etwa Spezifikationen der Gegenstellen,
    übergreifende Vorgaben (`gemSpec_Net`, `gemSpec_PKI`, `gemSpec_Krypt` u. a.), Produkttypsteckbriefe (`gemProdT`)
    und Konzepte (`gemKPT`) zum Bereich.
-3. Ausschlüsse unter `excluded` prüfen: Trägt der Grund? Ein Grund wie „nicht relevant“ ohne Bezug zum Bereich trägt nicht.
+3. Ausschlüsse unter `excluded` prüfen: Trägt der Grund? Ein Grund wie „nicht relevant“ ohne Bezug zum Bereich trägt nicht,
+   ebenso wenig Anzahl oder Umfang der Auswahl („eigener Lauf“).
 4. Je Lücke ein Eintrag unter `gaps`: `url` wörtlich aus `catalog.yaml`, `reason` ein Satz mit Bezug zum Bereich
    (höchstens 200 Zeichen). Auch ein Ausschluss, dessen Grund nicht trägt, ist eine Lücke.
 5. Nichts unter `selected` erneut melden. Keine URLs außerhalb des Katalogs.
