@@ -14,7 +14,7 @@ subprojects {
         apply(plugin = "org.jetbrains.kotlinx.kover")
 
         extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinJvmProjectExtension> {
-            jvmToolchain(21)
+            jvmToolchain(25)
         }
 
         dependencies {

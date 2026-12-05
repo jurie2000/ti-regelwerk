@@ -47,14 +47,14 @@ den Cache. Eine neue Version kommt beim nächsten Start an. Mit
 ## Als MCP-Server nutzen
 
 Der Server läuft lokal (stdio) und liest eine veröffentlichte Version des
-Regelwerks. Voraussetzung ist Java 21.
+Regelwerks. Voraussetzung ist Java 25.
 
 **Schnell per Prompt.** Diesen Text in Claude Code einfügen, er führt die
 Schritte 1 bis 3 aus:
 
 ```text
 Richte den MCP-Server ti-regelwerk für mich ein (Repo: github.com/jurie2000/ti-regelwerk):
-1. Prüfe mit `java -version`, dass Java 21 oder neuer installiert ist. Sonst brich ab und sag mir das.
+1. Prüfe mit `java -version`, dass Java 25 oder neuer installiert ist. Sonst brich ab und sag mir das.
 2. Klone das Repo nach ~/.ti-regelwerk/repo (existiert es schon: `git pull --ff-only`).
 3. Lade `ti-regelwerk-mcp.jar` aus dem neuesten Release nach ~/.ti-regelwerk/
    (`gh release download --repo jurie2000/ti-regelwerk --pattern ti-regelwerk-mcp.jar --dir ~/.ti-regelwerk --clobber`).

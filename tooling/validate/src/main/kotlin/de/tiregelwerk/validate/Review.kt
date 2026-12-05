@@ -2,9 +2,7 @@ package de.tiregelwerk.validate
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ObjectNode
-import com.networknt.schema.JsonSchema
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
+import com.networknt.schema.Schema
 import de.tiregelwerk.model.CatalogLoader
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -56,8 +54,7 @@ object Review {
         return head.filter { before[it] != after[it] } + (old.keys + new.keys).filter { old[it] != new[it] }.sorted()
     }
 
-    private fun loadSchema(schemaDir: Path): JsonSchema =
-        JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012).getSchema(Files.readString(schemaDir.resolve("review.json")))
+    private fun loadSchema(schemaDir: Path): Schema = schemaRegistry().getSchema(Files.readString(schemaDir.resolve("review.json")))
 
     /**
      * Fakt-IDs in `data/facts/`; `null` ohne dieses Verzeichnis oder wenn eine Datei unlesbar ist (dann keine Prüfung,
@@ -79,7 +76,7 @@ object Review {
     private fun checkFile(
         name: String,
         file: Path,
-        schema: JsonSchema,
+        schema: Schema,
         facts: Set<String>?,
     ): List<Finding> {
         // review/ ist reine Ablage: alles außer regulären Dateien <pr>.yaml würde sonst unbemerkt nicht geprüft.

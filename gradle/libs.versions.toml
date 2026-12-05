@@ -1,14 +1,14 @@
 [versions]
-kotlin = "2.4.21"
-ktlint-plugin = "13.1.0"
+kotlin = "2.5.0"
+ktlint-plugin = "14.2.0"
 junit = "5.13.4"
-jackson = "2.19.2"
-json-schema = "1.5.8"
-sqlite-jdbc = "3.49.1.0"
+jackson = "2.23.0"
+json-schema = "2.0.8"
+sqlite-jdbc = "3.54.1.0"
 mcp-sdk = "0.16.0"
 shadow = "9.6.1"
-pdfbox = "3.0.5"
-jsoup = "1.21.1"
+pdfbox = "3.0.8"
+jsoup = "1.24.1"
 kover = "0.9.11"
 
 [libraries]

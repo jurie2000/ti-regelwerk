@@ -2,8 +2,8 @@ package de.tiregelwerk.model
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.exc.MismatchedInputException
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
+import com.networknt.schema.SchemaRegistry
+import com.networknt.schema.SpecificationVersion
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,7 +20,7 @@ import kotlin.test.assertTrue
 class CatalogLoaderTest {
     private val fixtures: Path = Path.of(javaClass.getResource("/fixtures")!!.toURI())
     private val schemaDir: Path = Path.of("../../schema").toAbsolutePath().normalize()
-    private val schemas = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+    private val schemas = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
 
     private fun errors(
         schema: String,
