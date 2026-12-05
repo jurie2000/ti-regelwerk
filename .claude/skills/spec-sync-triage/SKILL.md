@@ -47,8 +47,8 @@ question: null
 1. Nur Einträge aus `catalog.yaml` wählen, URL wörtlich übernehmen. Andere URLs lehnt `scope` ab.
 2. Du entscheidest allein. Jeder Eintrag mit `hit: true` steht unter `selected` oder `excluded`; Einträge ohne `hit`
    darfst du ebenfalls aufnehmen oder ausschließen. Das prüft `check --step triage`.
-3. Höchstens 3 Quellen je Lauf. Mehr: die wichtigsten wählen, den Rest unter `excluded` („eigener Lauf: …“) und in
-   `question` als eigenen Lauf nennen.
+3. Keine feste Anzahl: jedes aktuelle, für den Bereich relevante Dokument aufnehmen. Anzahl oder Umfang ist kein Grund
+   für einen Ausschluss; `agent-input` teilt große Auswahlen in Arbeitspakete.
 4. Je Eintrag ein Satz `reason` mit Bezug zum Bereich, auch beim Ausschluss. Produkttypsteckbriefe (`gemProdT`) zeigen,
    welche Dokumente verbindlich sind; sie sind Hinweis, nicht automatisch Quelle.
 5. Ohne passendes Dokument: `selected: []` und `question`.
@@ -71,6 +71,7 @@ Gut: Auftrag „Die Aussage F-KT-003 stimmt nicht“ → `mode: korrektur`, `ids
 Schlecht: „aufnehmen und F-KT-003 berichtigen“ als ein Lauf → stattdessen `question`.
 Schlecht: URL aus dem Gedächtnis oder von einer Webseite in `selection.yaml` (nicht im Katalog).
 Schlecht: einen Treffer (`hit: true`) still weglassen oder mit „nicht relevant“ ohne Bezug zum Bereich ausschließen.
+Schlecht: ein relevantes Dokument ausschließen, weil die Auswahl schon groß ist („eigener Lauf“).
 Schlecht: Stichworte nur als Fachwort („Pairing“) ohne Dokumentnamen, wenn der Auftrag ein Dokument nennt.
 
 ## Abbruchregeln

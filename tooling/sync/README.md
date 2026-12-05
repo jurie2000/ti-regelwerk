@@ -124,7 +124,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 - Der Agent `lueckenpruefer` sieht Auftrag, Katalog und Auswahl und meldet Lücken (`selection-review.yaml`), auch Ausschlüsse ohne tragfähigen Grund. Die Hauptsitzung entscheidet jede Lücke einmal; eine zweite Prüfung gibt es nicht.
 - `check --step triage` prüft, dass jeder Treffer und jede Lücke entschieden ist.
 - Schlägt die Auflösung fehl (Abruffehler oder kein gültiger Versionslink), bleibt der Eintrag unversioniert; `discover` gibt je Eintrag eine Warnung mit Titel, URL und Ursache aus.
-- Die Auswahl umfasst höchstens 3 Quellen je Lauf.
+- Die Auswahl hat keine feste Größe: Jedes aktuelle, relevante Dokument wird aufgenommen. Anzahl oder Umfang ist kein Ausschlussgrund, große Auswahlen teilt `extract` in Arbeitspakete.
 
 ### 6 `extract`: Arbeitspakete
 
@@ -149,7 +149,7 @@ Veranschaulichung, kein echter Lauf.
 
 1. `/spec-sync eGK aufnehmen --stop-after verify`
 2. `triage` setzt Modus `neu` und Stichworte wie `eGK`, `elektronische Gesundheitskarte`.
-3. `discover` findet passende Dokumente und wählt höchstens 3.
+3. `discover` findet passende Dokumente; gewählt wird jedes aktuelle, relevante davon.
 4. `scope`, `sources-check`, `sections` laden sie in fester Version und zerlegen sie.
 5. `extract` schreibt Kandidaten, `verify` prüft sie.
 6. Der Lauf endet. Unter `runs/<id>/` stehen Kandidaten und Urteile zur Ansicht.
@@ -195,7 +195,6 @@ Noch **nicht umgesetzt**, Einzelheiten in [#81](https://github.com/jurie2000/ti-
 | ★ Geplant | Betrifft | Heute |
 |---|---|---|
 | Vorlage: vage Aussage in ein festes Format überführen | `triage` | freie Übersetzung des Auftrags |
-| Alle aktuellen, relevanten Dokumente, ohne feste Anzahl | `discover` | höchstens 3 je Lauf |
 | Produkttypsteckbriefe auswerten | `discover` | Vergleich von Titel und URL |
 | Pakete und Schritte nacheinander, nichts parallel | Ablauf | Folgelauf je Paket von Hand mit `--paket <n>` |
 | Fortschritt je Abschnitt: offen, erledigt, begründet verworfen | `extract`, `propose` | Abdeckung nur je Lauf |
