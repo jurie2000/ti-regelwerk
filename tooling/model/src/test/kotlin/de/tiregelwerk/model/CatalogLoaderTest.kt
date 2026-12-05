@@ -2,8 +2,10 @@ package de.tiregelwerk.model
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.exc.MismatchedInputException
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
+import com.networknt.schema.SchemaRegistry
+import com.networknt.schema.SchemaRegistryConfig
+import com.networknt.schema.SpecificationVersion
+import com.networknt.schema.path.PathType
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,7 +22,12 @@ import kotlin.test.assertTrue
 class CatalogLoaderTest {
     private val fixtures: Path = Path.of(javaClass.getResource("/fixtures")!!.toURI())
     private val schemaDir: Path = Path.of("../../schema").toAbsolutePath().normalize()
-    private val schemas = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
+
+    // Wie schemaRegistry() in tooling/validate (dort internal; model darf validate nicht nutzen, sonst Zyklus).
+    private val schemas =
+        SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12) {
+            it.schemaRegistryConfig(SchemaRegistryConfig.builder().pathType(PathType.JSON_PATH).build())
+        }
 
     private fun errors(
         schema: String,
@@ -29,7 +36,7 @@ class CatalogLoaderTest {
         schemas
             .getSchema(schemaDir.resolve("$schema.json").readText())
             .validate(node)
-            .map { it.message }
+            .map { "${it.instanceLocation}: ${it.message}" }
             .toSet()
 
     private fun nodes(file: Path): List<JsonNode> {
@@ -94,7 +101,7 @@ class CatalogLoaderTest {
                 .joinToString("\n")
 
         val node = CatalogLoader.yaml.readTree(broken)
-        assertTrue(errors("component", node).any { "summary" in it })
+        assertTrue(errors("component", node).any { it.startsWith("$: ") && "'summary'" in it }, "${errors("component", node)}")
 
         val root = Files.createTempDirectory("broken")
         val dir = Files.createDirectories(root.resolve("data/model/components"))

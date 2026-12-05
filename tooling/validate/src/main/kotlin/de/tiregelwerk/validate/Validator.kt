@@ -2,9 +2,7 @@ package de.tiregelwerk.validate
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.JsonNode
-import com.networknt.schema.JsonSchema
-import com.networknt.schema.JsonSchemaFactory
-import com.networknt.schema.SpecVersion
+import com.networknt.schema.Schema
 import de.tiregelwerk.model.CatalogLoader
 import de.tiregelwerk.model.Component
 import de.tiregelwerk.model.Connection
@@ -80,8 +78,8 @@ object Validator {
         val today: LocalDate,
     ) {
         val out = mutableListOf<Finding>()
-        private val factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V202012)
-        private val schemas = mutableMapOf<String, JsonSchema>()
+        private val registry = schemaRegistry()
+        private val schemas = mutableMapOf<String, Schema>()
         private val schemaPath = schemaDir
         private var meta: Meta? = null
         private val sources = mutableListOf<Item<Source>>()
@@ -192,7 +190,7 @@ object Validator {
             }
         }
 
-        private fun schema(name: String) = schemas.getOrPut(name) { factory.getSchema(Files.readString(schemaPath.resolve("$name.json"))) }
+        private fun schema(name: String) = schemas.getOrPut(name) { registry.getSchema(Files.readString(schemaPath.resolve("$name.json"))) }
 
         // Prüfung 2 (IDs)
 

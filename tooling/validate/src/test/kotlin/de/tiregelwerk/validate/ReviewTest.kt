@@ -91,6 +91,10 @@ class ReviewTest {
     fun `schema rejects unknown status`() = schemaBroken("13.yaml", "status: offen", "status: vertagt", "status")
 
     @Test
+    fun `schema finding names the field as JSONPath with index`() =
+        assertEquals("$.befunde[0].status", single("13.yaml", "status: offen", "status: vertagt").field)
+
+    @Test
     fun `schema rejects finding without fix`() =
         schemaBroken("12.yaml", "    fix: \"Redirects abschalten und jedes Ziel gegen die Host-Allowlist prüfen\"\n", "", "befunde")
 
