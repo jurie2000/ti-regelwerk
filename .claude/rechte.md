@@ -40,7 +40,7 @@ Dateizugriffe; jeder Fehler im Hook blockiert.
 | `pruefer` | `pruefer` | Projekt | nichts | nein |
 | `nachpruefer` | `nachpruefer` | Projekt | nichts | nein |
 | `abnahme` | `abnahme` | Projekt | nichts | nein |
-| `reviewer` | die sechs Fach-Reviewer | Projekt | nichts | Suche, `./gradlew` offline, lesendes `git` |
+| `reviewer` | mitgebrachte Review-Agents aus `REVIEW_AGENTS` | Projekt, `~/.claude/review-pakete/` | nichts | Suche, `./gradlew` offline, lesendes `git` |
 
 „Projekt“ heißt: alles unterhalb der Projektwurzel außer `.git/` und `archive/`. `<id>` steht für jede gültige
 Lauf-ID (`runs/[A-Za-z0-9][A-Za-z0-9._-]{0,63}`); der Hook bindet nicht an den aktuellen Lauf.
@@ -64,12 +64,12 @@ Aufruf ohne `--offline`, keine Init-Skripte, kein fremdes Projekt. Kein `git`; B
 
 `./gradlew` führt Build- und Testcode des ausgecheckten Stands aus; „kein Netz“ gilt nur für die Werkzeuge des Agents,
 nicht für diesen Code. Bei PRs aus Forks laufen die Gates nur in der CI (`validate.yml`, ohne Secrets), die
-Hauptsitzung gibt den Fach-Reviewern dann keinen `./gradlew`-Auftrag.
+Hauptsitzung gibt den Review-Agents dann keinen `./gradlew`-Auftrag.
 
-## Herkunft der Fach-Reviewer
+## Mitgebrachte Review-Agents
 
-Die sechs Agents `security-`, `test-coverage-`, `clean-code-`, `architecture-`, `performance-` und
-`observability-reviewer` mit ihren Skills und `/pr-review` stammen aus dem Paket `claude-review-skills` und bleiben
-unverändert. Geändert sind nur der Name des Skills `appsec-review` (Claude Code hat einen eingebauten Skill
-`security-review`) und das Frontmatter (Hook, `skills` als Liste). Darum nennen ihre Texte Befehle und Rückfragen, die
-das Profil `reviewer` nicht erlaubt. Es gilt das Profil. Wann sie laufen, steht im Skill `review-ablauf`.
+Das Repo hat keine eigenen Code-Reviewer; jede:r nutzt die eigene Pipeline (`CONTRIBUTING.md`). Deren Agents liegen
+außerhalb des Repos und tragen keinen Hook. Darum ruft `.claude/settings.json` den Hook für jedes Werkzeug mit
+`--nach-agent` auf: Steht der `agent_type` in `REVIEW_AGENTS`, gilt das Profil `reviewer`, sonst nichts. Agents, die dort
+fehlen, laufen ohne Guard. `~/.claude/review-pakete/` (`REVIEWER_EXTRA_READ`) dürfen sie nur per Read, Grep und Glob lesen.
+Nennen ihre Texte Befehle, die das Profil nicht erlaubt, gilt das Profil. Wann sie laufen, steht im Skill `review-ablauf`.

@@ -1,0 +1,56 @@
+# Mitwirken
+
+Regeln für alle Beiträge stehen in `CLAUDE.md` und `rules/`. Diese Datei beschreibt den Ablauf je PR und wie du
+deine eigene Review-Pipeline einbindest.
+
+## Ablauf je PR
+
+Skill `review-ablauf` (`.claude/skills/review-ablauf/SKILL.md`):
+
+1. **Gates:** `./gradlew check koverXmlReport`, Abdeckung, Benchmark, Validator.
+2. **Review, eine Runde:** Daten-PRs prüft der Agent `pruefer` gegen `rules/daten.md`. Code-PRs prüfst du mit deiner
+   eigenen Pipeline (siehe unten).
+3. **Fix** aller Befunde, oder `widerlegt` mit Beleg.
+4. **Nachprüfung** durch den Agent `nachpruefer`.
+5. **Abnahme** durch den Agent `abnahme` (`rules/abnahme.md`), danach Merge nach menschlicher Freigabe.
+
+## Eigene Review-Pipeline für Code-PRs
+
+Das Repo schreibt nicht vor, **womit** du Code prüfst, nur **was** dabei herauskommen muss:
+
+- Jede Code-Sicht ist `geprueft` oder `nicht-betroffen` mit Grund: `tests`, `performance`, `clean-code`, `sicherheit`,
+  `architektur`, `observability`. Deckt deine Pipeline eine Sicht nicht ab, prüft die Hauptsitzung sie anhand der
+  Checkliste in `rules/review-code.md`.
+- Jede Zeile der Checkliste in `rules/review-code.md` ist mit `ok`, `befund` oder `nicht betroffen` beantwortet.
+- Die Befunde stehen in `review/<pr>.yaml` nach `schema/review.json`. Die Datei wird nie committet.
+- Es gelten die Merge-Kriterien aus `rules/review-code.md`, nicht die Entscheidung deiner Pipeline. Eine zweite
+  Review-Runde gibt es nicht.
+
+Ohne eigene Pipeline prüft die Hauptsitzung alle Sichten selbst anhand der Checkliste.
+
+### Review-Agents unter den Guard stellen
+
+Review-Agents lesen fremden PR-Inhalt und können so manipuliert werden (Prompt-Injection). Im Repo laufen sie deshalb nur
+lesend unter dem Profil `reviewer` (`.claude/rechte.md`). Das gilt aber nur für Agents, deren Name in `REVIEW_AGENTS` in
+`.claude/hooks/agent-guard.py` steht; `.claude/settings.json` ruft dafür den Hook mit `--nach-agent` auf.
+
+Wenn du eigene Review-Agents mitbringst:
+
+1. Ihre Namen in `REVIEW_AGENTS` ergänzen. Braucht deine Pipeline Regeldateien außerhalb des Repos, deren Ordner in
+   `REVIEWER_EXTRA_READ` ergänzen.
+2. Einen Fall in `AgentsTest.kt` ergänzen, der zeigt, dass der Agent nicht schreiben darf.
+3. Das als eigenen Code-PR einreichen.
+
+### Beispiel: Setup des Maintainers
+
+Globale Config in `~/.claude`, Ablauf `/dev` Schritt 3:
+
+| Sicht | Werkzeug |
+|---|---|
+| `tests` | Agent `test-reviewer` |
+| `architektur` | Agent `architecture-reviewer` (bei neuen Modulen, Paketen oder Abhängigkeiten) |
+| `sicherheit` | `/security-review` |
+| `performance`, `clean-code` | `/code-review` |
+| `observability` | Hauptsitzung anhand der Checkliste |
+
+Regeln je Tech-Stack lesen die beiden Agents aus `~/.claude/review-pakete/`.

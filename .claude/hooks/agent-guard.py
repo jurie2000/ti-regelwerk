@@ -2,6 +2,7 @@
 """PreToolUse-Hook für die Agents des Pflege-Laufs und für Review und Abnahme. Beschreibung der Profile: .claude/rechte.md.
 
 Aufruf: agent-guard.py <extractor|gegenpruefer|lueckenpruefer|bearbeiter|pruefer|nachpruefer|abnahme|reviewer>, Hook-JSON auf stdin.
+Oder: agent-guard.py --nach-agent (aus .claude/settings.json): Profil reviewer für Agents aus REVIEW_AGENTS, sonst erlaubt.
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
 """
@@ -43,10 +44,14 @@ PROFILES = {
         name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
         for name in ("pruefer", "nachpruefer", "abnahme")
     },
-    # Fach-Review-Agents aus /pr-review (Skill review-ablauf, Schritt 2): nur lesend. Sie lesen fremden PR-Inhalt (Prompt-Injection),
-    # darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.
+    # Mitgebrachte Review-Agents (REVIEW_AGENTS, Skill review-ablauf, Schritt 2): nur lesend. Sie lesen fremden PR-Inhalt
+    # (Prompt-Injection), darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.
     "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "strict_bash": True},
 }
+# Review-Agents aus der eigenen Pipeline (CONTRIBUTING.md), die per .claude/settings.json (--nach-agent) unter Profil reviewer laufen.
+REVIEW_AGENTS = {"test-reviewer", "architecture-reviewer"}
+# Lesepfade außerhalb des Projekts, die Profil reviewer zusätzlich lesen darf (Regeln der Pipeline, nur Read/Grep/Glob).
+REVIEWER_EXTRA_READ = [os.path.expanduser("~/.claude/review-pakete")]
 # Alles, was Befehle verketten, umleiten oder einbetten kann.
 METACHARS = re.compile(r"[;&|<>`$\n\r\\()]")
 
@@ -358,11 +363,18 @@ def root_for(project, path):
 
 def main():
     raw = sys.stdin.read()  # immer zuerst lesen, sonst bekommt der Aufrufer beim Schreiben einen Broken pipe
-    if len(sys.argv) != 2 or sys.argv[1] not in PROFILES:
-        deny(f"Profil fehlt oder unbekannt ({', '.join(PROFILES)}).")
-    profile = sys.argv[1]
+    by_agent = sys.argv[1:] == ["--nach-agent"]
+    if not by_agent and (len(sys.argv) != 2 or sys.argv[1] not in PROFILES):
+        deny(f"Profil fehlt oder unbekannt ({', '.join(PROFILES)}) bzw. --nach-agent.")
     try:
         data = json.loads(raw)
+        if by_agent:
+            # Aufruf aus .claude/settings.json für jedes Werkzeug: nur Agents aus REVIEW_AGENTS werden geprüft.
+            if data.get("agent_type") not in REVIEW_AGENTS:
+                sys.exit(0)
+            profile = "reviewer"
+        else:
+            profile = sys.argv[1]
         tool = data["tool_name"]
         args = data.get("tool_input") or {}
         root = os.environ.get("CLAUDE_PROJECT_DIR") or data["cwd"]
@@ -386,17 +398,39 @@ def check_tool(profile, project, tool, args):
             deny(f"{profile} darf {path or '(kein Pfad)'} nicht schreiben.{worktree_hint(project)}")
     elif tool in ("Read", "Grep", "Glob"):
         path = args.get("file_path") if tool == "Read" else args.get("path")
+        if profile == "reviewer" and in_extra_read(path):
+            check_glob_pattern(tool, args)
+            return
         base = root_for(project, path)
         # Grep/Glob ohne Pfad durchsuchen das ganze Projekt: ausdrücklich verlangen.
         if not path or not inside(base, path, PROFILES[profile]["read"]):
             deny(f"{profile} darf {path or '(ohne Pfad)'} nicht lesen bzw. durchsuchen.{worktree_hint(project)}")
         if tool != "Read" and os.path.realpath(os.path.join(base, path)) == os.path.realpath(base):
             deny("Die Projektwurzel darf nicht durchsucht werden (archive/ und .git/ liegen darin); Unterordner angeben.")
-        pattern = str(args.get("pattern", "")) if tool == "Glob" else ""
-        if pattern.startswith("/") or ".." in pattern.split("/"):
-            deny(f"Glob-Muster darf den Pfad nicht verlassen: {pattern}")
+        check_glob_pattern(tool, args)
     else:
         deny(f"Werkzeug {tool} ist für {profile} nicht vorgesehen.")
+
+
+def check_glob_pattern(tool, args):
+    pattern = str(args.get("pattern", "")) if tool == "Glob" else ""
+    if pattern.startswith("/") or ".." in pattern.split("/"):
+        deny(f"Glob-Muster darf den Pfad nicht verlassen: {pattern}")
+
+
+def in_extra_read(path):
+    """True, wenn `path` (absolut oder mit ~) aufgelöst in einem Ordner aus REVIEWER_EXTRA_READ liegt."""
+    if not path:
+        return False
+    expanded = os.path.expanduser(path)
+    if not os.path.isabs(expanded):
+        return False
+    real = os.path.realpath(expanded)
+    for extra in REVIEWER_EXTRA_READ:
+        root = os.path.realpath(extra)
+        if real == root or real.startswith(root + os.sep):
+            return True
+    return False
 
 
 if __name__ == "__main__":

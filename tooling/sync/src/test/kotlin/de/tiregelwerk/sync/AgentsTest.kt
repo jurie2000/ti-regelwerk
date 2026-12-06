@@ -692,4 +692,63 @@ class AgentsTest {
     fun `bearbeiter bekommt kein git, weil sein Profil git nicht freischaltet`() {
         listOf("git diff", "git log", "git show HEAD:CLAUDE.md").forEach { blockedWith("bearbeiter", bash(it), "Erlaubt:") }
     }
+
+    /** Aufruf wie aus `.claude/settings.json`: `--nach-agent`, `HOME` im Temp-Ordner (für `~/.claude/review-pakete`). */
+    private fun runByAgent(
+        payload: String,
+        home: Path,
+    ): Int {
+        val p =
+            ProcessBuilder("python3", guard.toString(), "--nach-agent")
+                .also {
+                    it.environment()["CLAUDE_PROJECT_DIR"] = root.toString()
+                    it.environment()["HOME"] = home.toString()
+                }.start()
+        p.outputStream.use { it.write(payload.toByteArray()) }
+        assertTrue(p.waitFor(20, TimeUnit.SECONDS))
+        return p.exitValue()
+    }
+
+    private fun byAgent(
+        agent: String?,
+        tool: String,
+        input: Map<String, Any?>,
+        home: Path,
+    ): Int {
+        val payload = mutableMapOf<String, Any?>("tool_name" to tool, "tool_input" to input, "cwd" to root.toString())
+        if (agent != null) payload["agent_type"] = agent
+        return runByAgent(json.writeValueAsString(payload), home)
+    }
+
+    @Test
+    fun `mitgebrachte Review-Agents laufen per --nach-agent unter Profil reviewer, alle anderen bleiben unberührt`() {
+        val home = tmp.resolve("home").createDirectories()
+        val pakete = home.resolve(".claude/review-pakete").createDirectories()
+        pakete.resolve("README.md").writeText("Pakete\n")
+        home
+            .resolve(".ssh")
+            .createDirectories()
+            .resolve("id")
+            .writeText("geheim\n")
+
+        for (agent in listOf("test-reviewer", "architecture-reviewer")) {
+            assertEquals(2, byAgent(agent, "Write", file("$root/data/x.yaml"), home), "$agent darf nicht schreiben")
+            assertEquals(2, byAgent(agent, "Bash", bash("gh pr list"), home), "$agent: kein gh")
+            assertEquals(0, byAgent(agent, "Read", file("$pakete/README.md"), home), "$agent liest review-pakete")
+            assertEquals(0, byAgent(agent, "Read", file("~/.claude/review-pakete/README.md"), home), "$agent liest review-pakete per ~")
+            assertEquals(
+                0,
+                byAgent(agent, "Grep", mapOf("path" to pakete.toString(), "pattern" to "x"), home),
+                "$agent durchsucht review-pakete",
+            )
+            assertEquals(2, byAgent(agent, "Read", file("$pakete/../../.ssh/id"), home), "$agent: .. aus review-pakete heraus")
+            assertEquals(2, byAgent(agent, "Read", file("$home/.ssh/id"), home), "$agent: außerhalb")
+            assertEquals(2, byAgent(agent, "Bash", bash("grep -rn x $pakete"), home), "$agent: Bash-Suche nur im Projekt")
+        }
+        // Hauptsitzung, Explore und Repo-Agents mit eigenem Frontmatter-Hook prüft dieser Aufruf nicht.
+        for (agent in listOf(null, "Explore", "pruefer")) {
+            assertEquals(0, byAgent(agent, "Write", file("$root/data/x.yaml"), home), "$agent")
+        }
+        assertEquals(2, runByAgent("kaputt", home), "unlesbare Eingabe blockiert")
+    }
 }
