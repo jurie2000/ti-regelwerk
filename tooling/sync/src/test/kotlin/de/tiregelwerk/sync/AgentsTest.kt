@@ -730,6 +730,7 @@ class AgentsTest {
             .createDirectories()
             .resolve("id")
             .writeText("geheim\n")
+        Files.createSymbolicLink(pakete.resolve("raus"), home.resolve(".ssh"))
 
         for (agent in listOf("test-reviewer", "architecture-reviewer")) {
             assertEquals(2, byAgent(agent, "Write", file("$root/data/x.yaml"), home), "$agent darf nicht schreiben")
@@ -744,6 +745,17 @@ class AgentsTest {
             assertEquals(2, byAgent(agent, "Read", file("$pakete/../../.ssh/id"), home), "$agent: .. aus review-pakete heraus")
             assertEquals(2, byAgent(agent, "Read", file("$home/.ssh/id"), home), "$agent: außerhalb")
             assertEquals(2, byAgent(agent, "Bash", bash("grep -rn x $pakete"), home), "$agent: Bash-Suche nur im Projekt")
+            assertEquals(
+                0,
+                byAgent(agent, "Glob", mapOf("path" to pakete.toString(), "pattern" to "*.md"), home),
+                "$agent: Glob in review-pakete",
+            )
+            assertEquals(
+                2,
+                byAgent(agent, "Glob", mapOf("path" to pakete.toString(), "pattern" to "../../.ssh/*"), home),
+                "$agent: Glob-Muster mit .. blockiert",
+            )
+            assertEquals(2, byAgent(agent, "Read", file("$pakete/raus/id"), home), "$agent: Symlink aus review-pakete heraus")
         }
         // Hauptsitzung, Explore und Repo-Agents mit eigenem Frontmatter-Hook prüft dieser Aufruf nicht.
         for (agent in listOf(null, "Explore", "pruefer")) {
