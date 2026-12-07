@@ -6,12 +6,6 @@ model: opus
 effort: high
 skills:
   - spec-sync-propose
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"
-      hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" bearbeiter'
 ---
 
 Du bist der `bearbeiter` im Pflege-Lauf `spec-sync` (Playbook `playbooks/spec-sync.yaml`, Schritte `propose` und

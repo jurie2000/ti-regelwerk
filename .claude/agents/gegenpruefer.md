@@ -6,12 +6,6 @@ model: opus
 effort: high
 skills:
   - spec-sync-verify
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"
-      hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" gegenpruefer'
 ---
 
 Du bist der `gegenpruefer` im Pflege-Lauf `spec-sync` (Playbook `playbooks/spec-sync.yaml`, Schritt `verify`). Du hast

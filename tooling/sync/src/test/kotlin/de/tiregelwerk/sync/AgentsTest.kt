@@ -26,7 +26,7 @@ class AgentsTest {
 
     @BeforeEach
     fun setup() {
-        assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")
+        assumePython()
         root = tmp.resolve("projekt").createDirectories()
         listOf("runs/r1/text/gemSpec_KT", "data/facts", "archive/2020", "schema").forEach { root.resolve(it).createDirectories() }
         assumeTrue(runCatching { ProcessBuilder("git", "--version").start().waitFor() == 0 }.getOrDefault(false), "git fehlt")
@@ -697,17 +697,7 @@ class AgentsTest {
     private fun runByAgent(
         payload: String,
         home: Path,
-    ): Int {
-        val p =
-            ProcessBuilder("python3", guard.toString(), "--nach-agent")
-                .also {
-                    it.environment()["CLAUDE_PROJECT_DIR"] = root.toString()
-                    it.environment()["HOME"] = home.toString()
-                }.start()
-        p.outputStream.use { it.write(payload.toByteArray()) }
-        assertTrue(p.waitFor(20, TimeUnit.SECONDS))
-        return p.exitValue()
-    }
+    ): Int = guardByAgent(guard, payload, mapOf("CLAUDE_PROJECT_DIR" to root.toString(), "HOME" to home.toString())).first
 
     private fun byAgent(
         agent: String?,
@@ -757,10 +747,31 @@ class AgentsTest {
             )
             assertEquals(2, byAgent(agent, "Read", file("$pakete/raus/id"), home), "$agent: Symlink aus review-pakete heraus")
         }
-        // Hauptsitzung, Explore und Repo-Agents mit eigenem Frontmatter-Hook prüft dieser Aufruf nicht.
-        for (agent in listOf(null, "Explore", "pruefer")) {
+        // Hauptsitzung und Agents ohne Datei im Repo prüft der Guard nicht.
+        for (agent in listOf(null, "", "Explore", "reviewer")) {
             assertEquals(0, byAgent(agent, "Write", file("$root/data/x.yaml"), home), "$agent")
         }
         assertEquals(2, runByAgent("kaputt", home), "unlesbare Eingabe blockiert")
+    }
+
+    @Test
+    fun `Repo-Agents bekommen per --nach-agent das Profil ihres Namens`() {
+        val home = tmp.resolve("home").createDirectories()
+        val data = file("$root/data/x.yaml")
+        assertEquals(0, byAgent("bearbeiter", "Write", data, home), "bearbeiter schreibt data")
+        assertEquals(2, byAgent("bearbeiter", "Write", file("$root/rules/x.md"), home), "bearbeiter schreibt keine Regeln")
+        assertEquals(2, byAgent("pruefer", "Write", data, home), "pruefer schreibt nichts")
+        assertEquals(0, byAgent("pruefer", "Read", data, home), "pruefer liest")
+    }
+
+    @Test
+    fun `Repo-Agent ohne Profil ist gesperrt`() {
+        val home = tmp.resolve("home").createDirectories()
+        root
+            .resolve(".claude/agents")
+            .createDirectories()
+            .resolve("neu.md")
+            .writeText("---\nname: neu\n---\n")
+        assertEquals(2, byAgent("neu", "Read", file("$root/data/x.yaml"), home))
     }
 }

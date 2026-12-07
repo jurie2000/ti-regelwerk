@@ -4,12 +4,6 @@ description: Abnahme eines PRs nach Review und Fix (Skill review-ablauf, Schritt
 tools: Read, Glob, Grep
 model: opus
 effort: high
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"
-      hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" abnahme'
 ---
 
 Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Die Hauptsitzung gibt dir als Text:

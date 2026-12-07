@@ -169,8 +169,9 @@ ungeprüft), die versionierten Dateien in `.claude/` und `playbooks/` gleichen
 dort dem Worktree (von dort kommen Agents und Hook), dort liegen keine
 unversionierten Dateien (außer `.DS_Store` und `settings*.json`),
 `disableAllHooks` steht weder in `.claude/settings.json`,
-`.claude/settings.local.json` noch `~/.claude/settings.json`, und der Hook
-antwortet mit den erwarteten Profilen. Andere Einstellungsquellen (z. B.
+`.claude/settings.local.json` noch `~/.claude/settings.json`,
+`.claude/settings.json` ruft den Hook auf, und er antwortet mit den erwarteten
+Profilen. Andere Einstellungsquellen (z. B.
 verwaltete Richtlinien) prüft es nicht. Bei Abweichungen endet es mit Exit 1
 und nennt jede samt Abhilfe. Es ändert nichts außer dem Fetch.
 

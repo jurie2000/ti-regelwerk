@@ -2,7 +2,6 @@ package de.tiregelwerk.sync
 
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -19,7 +18,7 @@ class AgentFilesTest {
     private val guard = claude.resolve("hooks/agent-guard.py")
 
     @Test
-    fun `die beiden Review-Agents haben Modell, nur lesende Werkzeuge und den Hook mit ihrem Profil`() {
+    fun `die beiden Review-Agents haben Modell und nur lesende Werkzeuge`() {
         val expected = mapOf("pruefer" to ("opus" to "high"), "abnahme" to ("opus" to "high"))
         for ((name, e) in expected) {
             val fm = frontmatter(name)
@@ -27,7 +26,6 @@ class AgentFilesTest {
             assertEquals(e.first, fm["model"].asText(), "$name: Modell")
             assertEquals(e.second, fm["effort"].asText(), "$name: effort")
             assertEquals("Read, Glob, Grep", fm["tools"].asText(), "$name: Werkzeuge")
-            assertGuardHook(fm, name, name)
         }
     }
 
@@ -57,21 +55,6 @@ class AgentFilesTest {
         )
     }
 
-    private fun assertGuardHook(
-        fm: JsonNode,
-        profile: String,
-        agent: String,
-    ) {
-        assertEquals(profile, hookProfileOf(agent, fm), "$agent: Profil")
-        val hook = guardHook(fm)
-        assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText(), "$agent: Matcher")
-        assertEquals(
-            "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" $profile",
-            hook["hooks"][0]["command"].asText(),
-            "$agent: Hook",
-        )
-    }
-
     private fun frontmatter(name: String): JsonNode {
         val text = claude.resolve("agents/$name.md").readText()
         assertTrue(text.startsWith("---\n"), "$name: Frontmatter fehlt")
@@ -83,12 +66,21 @@ class AgentFilesTest {
         assertEquals(hookProfiles(), documentedProfiles(), "Profile in rechte.md und im Hook")
 
     @Test
-    fun `jeder Agent nutzt ein Profil aus rechte md`() {
+    fun `jeder Agent läuft per settings json unter dem Profil seines Namens aus rechte md`() {
+        assumePython()
         val documented = documentedProfiles()
+        val project = claude.parent
         Files.list(claude.resolve("agents")).use { files ->
             files.filter { it.fileName.toString().endsWith(".md") }.forEach { file ->
                 val name = file.fileName.toString().removeSuffix(".md")
-                assertTrue(hookProfileOf(name, frontmatter(name)) in documented, "$name: Profil fehlt in rechte.md")
+                assertTrue(name in documented, "$name: Profil fehlt in rechte.md")
+                // Der Guard ordnet nach agent_type zu, und das ist der Name aus dem Frontmatter.
+                assertEquals(name, frontmatter(name)["name"].asText(), "$name: Name")
+                val input =
+                    """{"agent_type":"$name","tool_name":"Write","tool_input":{"file_path":"$project/rules/x.md"},"cwd":"$project"}"""
+                val (exit, message) = guardByAgent(guard, input, mapOf("CLAUDE_PROJECT_DIR" to project.toString()))
+                assertTrue(message.startsWith("agent-guard: $name darf"), "$name: nicht unter seinem Profil: $message")
+                assertEquals(2, exit, "$name: Exit")
             }
         }
     }
@@ -98,13 +90,14 @@ class AgentFilesTest {
         val worktree =
             "\nNennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text " +
                 "unter diesem Pfad und werden absolut angegeben.\n"
-        val order = listOf("name", "description", "tools", "model", "effort", "skills", "hooks")
+        val order = listOf("name", "description", "tools", "model", "effort", "skills")
         Files.list(claude.resolve("agents")).use { files ->
             files.filter { it.fileName.toString().endsWith(".md") }.forEach { file ->
                 val name = file.fileName.toString().removeSuffix(".md")
                 val text = file.readText()
                 val keys = frontmatter(name).fieldNames().asSequence().toList()
-                assertEquals(order.filter { it in keys }, keys, "$name: Reihenfolge im Frontmatter")
+                // Kein `hooks`: der Guard hängt zentral in .claude/settings.json.
+                assertEquals(order.filter { it in keys }, keys, "$name: Schlüssel und Reihenfolge im Frontmatter")
                 assertEquals(
                     listOf("## Auftrag", "## Grenzen", "## Antwort"),
                     text.lines().filter { it.startsWith("## ") },
@@ -125,7 +118,7 @@ class AgentFilesTest {
 
     /** Der Hook nennt seine Profile in der Meldung, wenn er ohne Profil aufgerufen wird. */
     private fun hookProfiles(): Set<String> {
-        assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")
+        assumePython()
         val p = ProcessBuilder("python3", guard.toString()).start()
         p.outputStream.close()
         assertTrue(p.waitFor(20, TimeUnit.SECONDS))
@@ -148,24 +141,8 @@ class AgentFilesTest {
             .mapNotNull { Regex("^\\| `([a-z]+)` \\|").find(it)?.groupValues?.get(1) }
             .toSet()
 
-    private fun hookProfileOf(
-        agent: String,
-        fm: JsonNode,
-    ): String {
-        val command =
-            guardHook(fm)
-                .path("hooks")
-                .path(0)
-                .path("command")
-                .asText()
-        assertTrue("agent-guard.py" in command, "$agent: Hook agent-guard.py fehlt im Frontmatter")
-        return command.substringAfterLast(" ")
-    }
-
-    private fun guardHook(fm: JsonNode): JsonNode = fm.path("hooks").path("PreToolUse").path(0)
-
     @Test
-    fun `die Agents des Pflege-Laufs haben Modell, Werkzeuge, Skill und den Hook mit ihrem Profil`() {
+    fun `die Agents des Pflege-Laufs haben Modell, Werkzeuge und Skill`() {
         val expected =
             mapOf(
                 "extractor" to Triple("sonnet", "Read, Glob, Grep, Edit, Write", "spec-sync-extract"),
@@ -180,7 +157,6 @@ class AgentFilesTest {
             assertEquals(e.second, fm["tools"].asText(), "$name: Werkzeuge")
             assertEquals(listOf(e.third), fm["skills"].map { it.asText() })
             assertTrue(claude.resolve("skills/${e.third}/SKILL.md").exists())
-            assertGuardHook(fm, name, name)
         }
         assertEquals("medium", frontmatter("extractor")["effort"].asText())
         assertEquals("high", frontmatter("gegenpruefer")["effort"].asText())

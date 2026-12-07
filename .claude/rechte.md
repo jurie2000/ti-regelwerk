@@ -1,8 +1,8 @@
 # Rechte der Agents
 
 Einzige Stelle, an der die Rechte der Subagents beschrieben sind. Durchgesetzt werden sie vom Hook
-`.claude/hooks/agent-guard.py` (`PROFILES`), getestet in `AgentsTest.kt` und `AgentFilesTest.kt`. Weichen diese Datei
-und der Hook voneinander ab, gilt der Hook; die Abweichung ist ein Fehler in dieser Datei. Agent- und Skill-Texte gehen
+`.claude/hooks/agent-guard.py` (`PROFILES`, angeschlossen in `.claude/settings.json` mit `--nach-agent`),
+getestet in `AgentsTest.kt` und `AgentFilesTest.kt`. Weichen diese Datei und der Hook voneinander ab, gilt der Hook; die Abweichung ist ein Fehler in dieser Datei. Agent- und Skill-Texte gehen
 dieser Datei nach.
 
 Welche Werkzeuge ein Agent überhaupt bekommt, steht in `tools` im Frontmatter. Der Hook begrenzt Bash und die
@@ -65,10 +65,16 @@ Aufruf ohne `--offline`, keine Init-Skripte, kein fremdes Projekt. Kein `git`; B
 nicht für diesen Code. Bei PRs aus Forks laufen die Gates nur in der CI (`validate.yml`, ohne Secrets), die
 Hauptsitzung gibt den Review-Agents dann keinen `./gradlew`-Auftrag.
 
+## Zuordnung der Agents
+
+`.claude/settings.json` ruft den Hook für jedes Werkzeug mit `--nach-agent` auf; die Agent-Dateien tragen selbst keinen
+Hook. Der `agent_type` bestimmt das Profil: Repo-Agents bekommen das Profil ihres Namens, Namen aus `REVIEW_AGENTS` das
+Profil `reviewer`. Ein Agent mit Datei in `.claude/agents/` ohne Profil ist gesperrt. Die Hauptsitzung und alle übrigen
+Agents prüft der Hook nicht.
+
 ## Mitgebrachte Review-Agents
 
 Das Repo hat keine eigenen Code-Reviewer; jede:r nutzt die eigene Pipeline (`CONTRIBUTING.md`). Deren Agents liegen
-außerhalb des Repos und tragen keinen Hook. Darum ruft `.claude/settings.json` den Hook für jedes Werkzeug mit
-`--nach-agent` auf: Steht der `agent_type` in `REVIEW_AGENTS`, gilt das Profil `reviewer`, sonst nichts. Agents, die dort
+außerhalb des Repos. Nur wenn ihr Name in `REVIEW_AGENTS` steht, gilt für sie das Profil `reviewer`; Agents, die dort
 fehlen, laufen ohne Guard. `~/.claude/review-pakete/` (`REVIEWER_EXTRA_READ`) dürfen sie nur per Read, Grep und Glob lesen.
 Nennen ihre Texte Befehle, die das Profil nicht erlaubt, gilt das Profil. Wann sie laufen, steht im Skill `review-ablauf`.

@@ -8,7 +8,6 @@ import java.util.concurrent.TimeUnit
 import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.name
-import kotlin.io.path.readText
 
 /**
  * `preflight`: Vorbedingungen eines Pflege-Laufs, bevor ein Agent startet. Prüft Worktree-Pfad, Stand gegenüber
@@ -190,17 +189,35 @@ class Preflight(
     private fun hookProblems(c: Checkouts): List<String> {
         val hook = c.main.resolve(HOOK)
         if (!hook.isRegularFile()) return listOf("Hook fehlt: $hook. Abhilfe: git -C ${c.main} pull --ff-only")
-        val inactive =
-            PROBES.map { it.profile }.distinct().mapNotNull { profile ->
-                val agent = c.main.resolve(".claude/agents/$profile.md")
-                if (agent.isRegularFile() && "agent-guard.py\" $profile'" in agent.readText()) {
-                    null
-                } else {
-                    "Hook nicht aktiv: $agent ruft agent-guard.py nicht mit Profil $profile auf. " +
-                        "Abhilfe: Frontmatter mit origin/main vergleichen"
-                }
+        val settings = c.main.resolve(".claude/settings.json")
+        val unwired =
+            if (guardWired(settings)) {
+                emptyList()
+            } else {
+                listOf("Hook nicht aktiv: $settings ruft agent-guard.py nicht mit --nach-agent auf. Abhilfe: mit origin/main vergleichen")
             }
-        return inactive + PROBES.mapNotNull { probeProblem(hook, c.main, c.worktree, it) }
+        val missing =
+            PROBES
+                .map { c.main.resolve(".claude/agents/${it.profile}.md") }
+                .distinct()
+                .filterNot { it.isRegularFile() }
+                .map { "Agent-Datei fehlt: $it. Abhilfe: git -C ${c.main} pull --ff-only" }
+        return unwired + missing + PROBES.mapNotNull { probeProblem(hook, c.main, c.worktree, it) }
+    }
+
+    private fun guardWired(settings: Path): Boolean {
+        val entries =
+            try {
+                RunFiles.json
+                    .readTree(settings.toFile())
+                    .path("hooks")
+                    .path("PreToolUse")
+            } catch (_: IOException) {
+                return false
+            }
+        return entries.any { entry ->
+            entry.path("matcher").asText() == MATCHER && entry.path("hooks").any { it.path("command").asText() == COMMAND }
+        }
     }
 
     private fun probeProblem(
@@ -233,11 +250,17 @@ class Preflight(
         probe: Probe,
     ): ProcResult {
         val file = worktree.resolve(probe.path)
-        val input = mapOf("tool_name" to probe.tool, "tool_input" to mapOf("file_path" to "$file"), "cwd" to "$project")
+        val input =
+            mapOf(
+                "agent_type" to probe.profile,
+                "tool_name" to probe.tool,
+                "tool_input" to mapOf("file_path" to "$file"),
+                "cwd" to "$project",
+            )
         val err = Files.createTempFile("preflight-hook", ".txt")
         try {
             val process =
-                ProcessBuilder("python3", "$hook", probe.profile)
+                ProcessBuilder("python3", "$hook", "--nach-agent")
                     .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                     .redirectError(err.toFile())
                     .also { it.environment()["CLAUDE_PROJECT_DIR"] = "$project" }
@@ -259,6 +282,8 @@ class Preflight(
 
     private companion object {
         const val HOOK = ".claude/hooks/agent-guard.py"
+        const val MATCHER = "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"
+        const val COMMAND = "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" --nach-agent"
         const val NOT_RUN = -1
         const val MAX_STDERR = 300
         val FOLDERS = listOf("data", "schema", "rules", "playbooks", "tooling", ".claude")

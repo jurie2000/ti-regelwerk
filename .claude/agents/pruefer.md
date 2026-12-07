@@ -4,12 +4,6 @@ description: Review eines Daten-PRs (Skill review-ablauf, Schritt 2). Prüft ge�
 tools: Read, Glob, Grep
 model: opus
 effort: high
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"
-      hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" pruefer'
 ---
 
 Du bist der `pruefer` für Daten-PRs (Skill `review-ablauf`, Schritt 2). Die Hauptsitzung gibt dir die PR-Nummer, den

@@ -1,6 +1,5 @@
 package de.tiregelwerk.sync
 
-import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -39,7 +38,7 @@ class PreflightTest {
 
     @BeforeEach
     fun setup() {
-        assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")
+        assumePython()
         main = tmp.resolve("repo").createDirectories()
         val origin = tmp.resolve("origin.git").createDirectories()
         git(origin, "init", "-q", "--bare")
@@ -49,6 +48,7 @@ class PreflightTest {
         git(main, "config", "core.excludesFile", "/dev/null")
         home = tmp.resolve("home").createDirectories()
         listOf(".claude/agents", ".claude/hooks").forEach { Path.of("../../$it").toFile().copyRecursively(main.resolve(it).toFile()) }
+        Path.of("../../.claude/settings.json").toFile().copyTo(main.resolve(".claude/settings.json").toFile())
         Path.of("../../.gitignore").toFile().copyTo(main.resolve(".gitignore").toFile())
         listOf("data", "schema", "rules", "playbooks", "tooling").forEach {
             main
@@ -194,8 +194,8 @@ class PreflightTest {
 
     @Test
     fun `inaktiver Hook, fehlende Agent-Datei und zu enges Profil werden gemeldet`() {
-        val agent = main.resolve(".claude/agents/extractor.md")
-        agent.writeText(agent.readText().replace("agent-guard.py\" extractor", "anderes.py\" extractor"))
+        val settings = main.resolve(".claude/settings.json")
+        settings.writeText(settings.readText().replace("--nach-agent", "extractor"))
         main.resolve(".claude/agents/abnahme.md").deleteExisting()
         val hook = main.resolve(".claude/hooks/agent-guard.py")
         hook.writeText(hook.readText().replace("\"write\": [r\"data/.+\", ", "\"write\": ["))
@@ -203,8 +203,8 @@ class PreflightTest {
         val message = failure()
 
         assertContains(message, "weicht ab (")
-        assertContains(message, "extractor.md ruft agent-guard.py nicht mit Profil extractor auf")
-        assertContains(message, "abnahme.md ruft agent-guard.py nicht mit Profil abnahme auf")
+        assertContains(message, "settings.json ruft agent-guard.py nicht mit --nach-agent auf")
+        assertContains(message, "Agent-Datei fehlt: ${main.toRealPath()}/.claude/agents/abnahme.md")
         assertContains(message, "Hook-Profil bearbeiter: Write data/preflight.yaml ergibt Exit 2 statt 0")
     }
 

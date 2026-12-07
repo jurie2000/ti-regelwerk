@@ -6,12 +6,6 @@ model: sonnet
 effort: medium
 skills:
   - spec-sync-extract
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Write|Edit|NotebookEdit|Read|Grep|Glob"
-      hooks:
-        - type: command
-          command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" extractor'
 ---
 
 Du bist der `extractor` im Pflege-Lauf `spec-sync` (Playbook `playbooks/spec-sync.yaml`, Schritt `extract`). Die

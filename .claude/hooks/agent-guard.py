@@ -2,7 +2,7 @@
 """PreToolUse-Hook für die Agents des Pflege-Laufs und für Review und Abnahme. Beschreibung der Profile: .claude/rechte.md.
 
 Aufruf: agent-guard.py <extractor|gegenpruefer|lueckenpruefer|bearbeiter|pruefer|abnahme|reviewer>, Hook-JSON auf stdin.
-Oder: agent-guard.py --nach-agent (aus .claude/settings.json): Profil reviewer für Agents aus REVIEW_AGENTS, sonst erlaubt.
+Im Betrieb: agent-guard.py --nach-agent (aus .claude/settings.json) wählt das Profil nach agent_type (profile_for).
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
 """
@@ -368,16 +368,15 @@ def main():
         deny(f"Profil fehlt oder unbekannt ({', '.join(PROFILES)}) bzw. --nach-agent.")
     try:
         data = json.loads(raw)
+        root = os.environ.get("CLAUDE_PROJECT_DIR") or data["cwd"]
         if by_agent:
-            # Aufruf aus .claude/settings.json für jedes Werkzeug: nur Agents aus REVIEW_AGENTS werden geprüft.
-            if data.get("agent_type") not in REVIEW_AGENTS:
+            profile = profile_for(root, data.get("agent_type"))
+            if profile is None:
                 sys.exit(0)
-            profile = "reviewer"
         else:
             profile = sys.argv[1]
         tool = data["tool_name"]
         args = data.get("tool_input") or {}
-        root = os.environ.get("CLAUDE_PROJECT_DIR") or data["cwd"]
     except Exception as e:  # noqa: BLE001 - jeder Fehler blockiert
         deny(f"Eingabe nicht lesbar: {e}")
 
@@ -386,6 +385,19 @@ def main():
     except Exception as e:  # noqa: BLE001 - nur Exit 2 sperrt, ein Traceback (Exit 1) täte es nicht
         deny(f"Prüfung fehlgeschlagen: {type(e).__name__}: {str(e)[:200]}")
     sys.exit(0)
+
+
+def profile_for(project, agent):
+    """Profil zum agent_type; None = nicht prüfen. Ein Repo-Agent ohne Profil wird gesperrt."""
+    if not agent:
+        return None  # Hauptsitzung
+    if agent in REVIEW_AGENTS:
+        return "reviewer"
+    if agent in PROFILES and agent != "reviewer":
+        return agent
+    if os.path.isfile(os.path.join(project, ".claude", "agents", f"{agent}.md")):
+        deny(f"Agent {agent} hat kein Profil in agent-guard.py.")
+    return None
 
 
 def check_tool(profile, project, tool, args):
