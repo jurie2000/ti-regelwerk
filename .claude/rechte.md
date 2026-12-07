@@ -68,8 +68,9 @@ Hauptsitzung gibt den Review-Agents dann keinen `./gradlew`-Auftrag.
 ## Mitgebrachte Review-Agents
 
 Das Repo hat keine eigenen Code-Reviewer; jede:r nutzt die eigene Pipeline (`CONTRIBUTING.md`). Deren Agents liegen
-außerhalb des Repos und tragen keinen Hook. Darum ruft `.claude/settings.json` den Hook für jedes Werkzeug mit
-`--nach-agent` auf: Steht der `agent_type` in `REVIEW_AGENTS`, gilt das Profil `reviewer`, sonst nichts. Agents, die dort
+außerhalb des Repos und tragen keinen Hook. Darum ruft `.claude/settings.json` den Hook für Bash, Write, Edit,
+NotebookEdit, Read, Grep und Glob mit `--nach-agent` auf. Netz- und MCP-Werkzeuge sperrt er nicht; Review-Agents dürfen
+sie nicht in `tools` führen. Steht der `agent_type` in `REVIEW_AGENTS`, gilt das Profil `reviewer`, sonst nichts. Agents, die dort
 fehlen, laufen ohne Guard, ebenso alle in einer Sitzung, die nicht an der Repo-Wurzel läuft (Guard-Probe im Skill
 `review-ablauf`). `~/.claude/review-pakete/` (`REVIEWER_EXTRA_READ`) dürfen sie nur per Read, Grep und Glob lesen.
 Nennen ihre Texte Befehle, die das Profil nicht erlaubt, gilt das Profil. Wann sie laufen, steht im Skill `review-ablauf`.
