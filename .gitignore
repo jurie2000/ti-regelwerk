@@ -10,4 +10,4 @@ site/
 runs/
 *.sqlite
 .herdr/
-review/
+/review/

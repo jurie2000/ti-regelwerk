@@ -100,23 +100,26 @@ flowchart TD
 
 ## Schritte
 
-Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
+Dateien ohne Pfadangabe liegen unter `runs/<id>/`. Der Link am Schritt führt zu seiner Erklärung. Hat der Schritt eigenen
+Code, liegt er dort unter `umsetzung/` (macht den Schritt) bzw. `pruefung/` (prüft das Ergebnis). Vor Schritt 1 läuft die
+[`vorbereitung`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md). Befehle über mehrere Schritte liegen in
+[`ablauf/`](src/main/kotlin/de/tiregelwerk/sync/ablauf/README.md), der gemeinsame Unterbau in [`gemeinsam/`](src/main/kotlin/de/tiregelwerk/sync/gemeinsam/README.md).
 
 | # | Schritt | Wer | Aufgabe | Ergebnis |
 |---|---|---|---|---|
-| 1 | `triage` ★ | Hauptsitzung | Auftrag in Modus, Bereich, Stichworte übersetzen | `triage.yaml` |
-| 2 | `discover` ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
-| 3 | `scope` | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
-| 4 | `sources-check` | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
-| 5 | `sections` | Werkzeug | neue und geänderte Dokumente (bei `korrektur` auch unveränderte) in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
-| 6 | `extract` ★ | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
-| 7 | `verify` ★ | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
-| 8 | `propose` ★ | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
-| 9 | `validate` | Hauptsitzung | `./gradlew check` und Validator | |
-| 10 | `pr` | Werkzeug | Branch und Pull Request mit Prüfbericht | PR |
-| 11 | `review` | `pruefer` | eine Review-Runde gegen `rules/daten.md` | `review/<pr>.yaml` (nur lokal) |
-| 12 | `fix` | `bearbeiter` | alle Befunde beheben | |
-| 13 | `abnahme` | `abnahme` | feste Checkliste `rules/abnahme.md` | |
+| 1 | [`triage`](src/main/kotlin/de/tiregelwerk/sync/triage/README.md) ★ | Hauptsitzung | Auftrag in Modus, Bereich, Stichworte übersetzen | `triage.yaml` |
+| 2 | [`discover`](src/main/kotlin/de/tiregelwerk/sync/discover/README.md) ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
+| 3 | [`scope`](src/main/kotlin/de/tiregelwerk/sync/scope/README.md) | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
+| 4 | [`sources-check`](src/main/kotlin/de/tiregelwerk/sync/sourcescheck/README.md) | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
+| 5 | [`sections`](src/main/kotlin/de/tiregelwerk/sync/sections/README.md) | Werkzeug | neue und geänderte Dokumente (bei `korrektur` auch unveränderte) in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
+| 6 | [`extract`](src/main/kotlin/de/tiregelwerk/sync/extract/README.md) ★ | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
+| 7 | [`verify`](src/main/kotlin/de/tiregelwerk/sync/verify/README.md) ★ | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
+| 8 | [`propose`](src/main/kotlin/de/tiregelwerk/sync/propose/README.md) ★ | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
+| 9 | [`validate`](src/main/kotlin/de/tiregelwerk/sync/validate/README.md) | Hauptsitzung | `./gradlew check` und Validator | |
+| 10 | [`pr`](src/main/kotlin/de/tiregelwerk/sync/pr/README.md) | Werkzeug | Branch und Pull Request mit Prüfbericht | PR |
+| 11 | [`review`](src/main/kotlin/de/tiregelwerk/sync/review/README.md) | `pruefer` | eine Review-Runde gegen `rules/daten.md` | `review/<pr>.yaml` (nur lokal) |
+| 12 | [`fix`](src/main/kotlin/de/tiregelwerk/sync/fix/README.md) | `bearbeiter` | alle Befunde beheben | |
+| 13 | [`abnahme`](src/main/kotlin/de/tiregelwerk/sync/abnahme/README.md) | `abnahme` | feste Checkliste `rules/abnahme.md` | |
 
 ### 2 `discover` im Detail
 

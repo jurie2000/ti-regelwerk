@@ -27,6 +27,7 @@ optionen:
 # <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
 aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
 
+# Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
   - "Lauf-ID erzeugen: `date -u +%Y%m%d-%H%M%S`."
   - "Ordner ohne Branch anlegen: `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`."
@@ -67,6 +68,7 @@ regeln:
 # art: Hauptträger des Schritts: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). befehl, skill und agent nennen, was beteiligt ist; die Reihenfolge steht in ablauf.
 # ablauf: was die Hauptsitzung tut. haltepunkt: wann der Lauf anhält oder abbricht.
 schritte:
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/triage/README.md
   - id: triage
     art: skill
     skill: spec-sync-triage
@@ -76,6 +78,7 @@ schritte:
     haltepunkt:
       - "`question` gesetzt (Modus oder Bereich unklar) -> waiting_for_human"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/discover/README.md
   - id: discover
     art: tool
     befehl: discover
@@ -92,6 +95,7 @@ schritte:
       - "Modus neu ohne passendes Dokument im Katalog -> waiting_for_human"
       - "`check` meldet eine Lücke außerhalb des Katalogs -> `lueckenpruefer` einmal neu starten, sonst waiting_for_human"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/scope/README.md
   - id: scope
     art: tool
     befehl: scope
@@ -102,6 +106,7 @@ schritte:
       - "Modus korrektur und keine betroffene Quelle -> waiting_for_human"
       - "Sonst keine betroffene Quelle -> done, kein PR"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/sourcescheck/README.md
   - id: sources-check
     art: tool
     befehl: sources-check
@@ -112,6 +117,7 @@ schritte:
       - "Keine Quelle zu zerlegen und mindestens eine unklar -> waiting_for_human"
       - "Alle Quellen unverändert (nicht bei korrektur) -> done, kein PR"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/sections/README.md
   - id: sections
     art: tool
     befehl: sections
@@ -120,6 +126,7 @@ schritte:
     haltepunkt:
       - "Exit ungleich 0 -> failed"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/extract/README.md
   - id: extract
     art: agent
     agent: extractor
@@ -135,6 +142,7 @@ schritte:
       - "Keine Kandidaten -> done, kein PR"
       - "`coverage` Exit 1 (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt) -> waiting_for_human mit den Meldungen als Notiz; danach soll der Agent offene Anforderungen und offenen Text aufnehmen oder verwerfen"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/verify/README.md
   - id: verify
     art: agent
     agent: gegenpruefer
@@ -149,6 +157,7 @@ schritte:
       - "Offene Fragen erst beantworten (`klaerungsrunde`)"
       - "Widersprüchlich oder blocking ja -> waiting_for_human"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/propose/README.md
   - id: propose
     art: agent
     agent: bearbeiter
@@ -166,6 +175,7 @@ schritte:
       - "Offene Punkte erst aus den Quellen beantworten (`klaerungsrunde`)"
       - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human)"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/validate/README.md
   - id: validate
     art: tool
     befehl: "./gradlew check"
@@ -174,6 +184,7 @@ schritte:
     haltepunkt:
       - "Rot -> `bearbeiter` einmal nachbessern lassen, sonst failed"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/pr/README.md
   - id: pr
     art: tool
     befehl: pr
@@ -183,6 +194,7 @@ schritte:
     haltepunkt:
       - "Kein PR erstellt (nur Branch lokal) -> waiting_for_human (Ausnahme: Der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter)"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/review/README.md
   - id: review
     art: skill
     skill: review-ablauf
@@ -195,6 +207,7 @@ schritte:
       - "Gate rot -> zurück an `bearbeiter`, zählt nicht als Review-Runde"
       - "Befundliste ungültig (Validator) -> failed"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/fix/README.md
   - id: fix
     art: skill
     skill: review-ablauf
@@ -207,6 +220,7 @@ schritte:
     haltepunkt:
       - "Gate rot, Befund offen oder Befundliste über `status` und `nachweis` hinaus geändert -> waiting_for_human"
 
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/abnahme/README.md
   - id: abnahme
     art: skill
     skill: review-ablauf
