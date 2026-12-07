@@ -22,13 +22,17 @@ Aufruf im Haupt-Checkout:
 6. Nur wenn sie besteht: Laufstatus anlegen, Schritt `triage` auf `running`.
 7. Lauf-ID und Worktree ausgeben. Die Hauptsitzung setzt beides in alle folgenden Aufrufe ein.
 
-Schlägt 1 bis 4 fehl, entsteht nichts. Schlägt 5 fehl, bleibt der Worktree ohne Laufstatus stehen.
+Vor Schritt 1 prüft `prepare`, dass es im Haupt-Checkout läuft und der Auftrag gültig ist (höchstens 500 Zeichen, keine
+Steuerzeichen). Bis einschließlich 4 entsteht bei einem Fehler nichts. Schlägt 5 oder 6 fehl, bleibt der Worktree ohne
+Laufstatus stehen. Die Meldung nennt ihn samt Befehl zum Entfernen, der nächste Aufruf legt einen neuen an.
 
 ## Umsetzung: `umsetzung/Prepare.kt`
 
 | Was passiert | Wozu | Funktion |
 |---|---|---|
 | Ablauf 1 bis 7 | Reihenfolge der Vorbereitung | `run` |
+| Aufruf kommt aus dem Haupt-Checkout | Kein Code aus einem alten Worktree | `mainCheckout` |
+| `origin/main` holen | Vergleich gegen den aktuellen Stand | `fetch` |
 | Werkzeug-Code gegen `origin/main` vergleichen | Kein veralteter oder geänderter Code prüft den Lauf | `requireCurrentTooling` |
 | Lauf-ID erzeugen | Jeder Lauf hat eigene Ordner und Dateien | `runId` |
 | Worktree anlegen | Der Lauf ändert deine Dateien nicht | `createWorktree` |
@@ -57,16 +61,16 @@ Schlägt 1 bis 4 fehl, entsteht nichts. Schlägt 5 fehl, bleibt der Worktree ohn
 
 | Was geprüft wird | Wogegen es schützt | Funktion |
 |---|---|---|
-| Sitzung läuft im Haupt-Checkout | Agents und Hook kämen von woanders | `sessionProblems` |
+| Sitzung läuft im Haupt-Checkout (`--session`, sonst `CLAUDE_PROJECT_DIR`; ohne beides ungeprüft) | Agents und Hook kämen von woanders | `sessionProblems` |
 | `.claude/` und `playbooks/` in beiden Ordnern gleich | Es wirken andere Regeln als die freigegebenen | `sharedProblems` |
-| Nichts Unversioniertes dort im Haupt-Checkout | Ungeprüfte Agents oder Regeln wirken mit | `untrackedProblems` |
+| Nichts Unversioniertes dort im Haupt-Checkout (außer `.DS_Store` und `settings*.json`) | Ungeprüfte Agents oder Regeln wirken mit | `untrackedProblems` |
 | Hooks nicht abgeschaltet (`disableAllHooks`) | Die Rechte-Sperre ist aus | `settingsProblems` |
 
 ### `HookCheck.kt`: Sperrt der Hook richtig?
 
 | Was geprüft wird | Wogegen es schützt | Funktion |
 |---|---|---|
-| Agents rufen den Hook auf, Testaufrufe erlauben und sperren richtig | Die Sperre fehlt oder sperrt falsch | `hookProblems`, `probeProblem` |
+| `extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `abnahme` rufen den Hook auf, Testaufrufe erlauben und sperren richtig | Die Sperre fehlt oder sperrt falsch | `problems`, `probeProblem` |
 
 ## Wer liest das Ergebnis
 

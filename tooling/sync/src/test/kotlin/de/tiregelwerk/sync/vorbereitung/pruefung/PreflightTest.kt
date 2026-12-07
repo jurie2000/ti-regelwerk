@@ -3,19 +3,14 @@ package de.tiregelwerk.sync.vorbereitung.pruefung
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
-import de.tiregelwerk.sync.vorbereitung.umsetzung.Prepare
-import org.junit.jupiter.api.Assumptions.assumeTrue
-import org.junit.jupiter.api.BeforeEach
+import de.tiregelwerk.sync.vorbereitung.VorbereitungTestBase
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
-import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Duration
-import java.time.Instant
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
-import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertContains
@@ -24,50 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** `preflight` gegen ein Repo mit dem echten `.claude/`, einem Remote und einem Worktree wie im Pflege-Lauf. */
-class PreflightTest {
-    @TempDir
-    lateinit var tmp: Path
-
-    private lateinit var main: Path
-    private lateinit var wt: Path
-    private lateinit var home: Path
-
-    private fun git(
-        dir: Path,
-        vararg args: String,
-    ) = SystemRunner.run(dir, listOf("git", "-c", "user.name=t", "-c", "user.email=t@t") + args).also { check(it.exit == 0) { it.err } }
-
-    private fun commit(message: String) {
-        git(main, "add", ".")
-        git(main, "commit", "-q", "-m", message)
-        git(main, "push", "-q", "origin", "main")
-    }
-
-    @BeforeEach
-    fun setup() {
-        assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")
-        main = tmp.resolve("repo").createDirectories()
-        val origin = tmp.resolve("origin.git").createDirectories()
-        git(origin, "init", "-q", "--bare")
-        git(main, "init", "-q", "-b", "main")
-        git(main, "remote", "add", "origin", "$origin")
-        // Unabhängig von der globalen core.excludesFile des Rechners.
-        git(main, "config", "core.excludesFile", "/dev/null")
-        home = tmp.resolve("home").createDirectories()
-        listOf(".claude/agents", ".claude/hooks").forEach { Path.of("../../$it").toFile().copyRecursively(main.resolve(it).toFile()) }
-        Path.of("../../.gitignore").toFile().copyTo(main.resolve(".gitignore").toFile())
-        listOf("data", "schema", "rules", "playbooks", "tooling").forEach {
-            main
-                .resolve(it)
-                .createDirectories()
-                .resolve("x.txt")
-                .writeText("x\n")
-        }
-        commit("start")
-        wt = tmp.resolve("repo-sync-1")
-        git(main, "worktree", "add", "-q", "--detach", "$wt")
-    }
-
+class PreflightTest : VorbereitungTestBase() {
     private fun preflight(
         root: Path = wt,
         session: Path? = null,
@@ -78,11 +30,6 @@ class PreflightTest {
         root: Path = wt,
         session: Path? = null,
     ) = assertThrows<IllegalArgumentException> { preflight(root, session) }.message!!
-
-    private fun mainFile(
-        name: String,
-        content: String,
-    ) = main.resolve(name).also { it.parent.createDirectories() }.writeText(content)
 
     private fun hook(content: String) = mainFile(".claude/hooks/agent-guard.py", content)
 
@@ -239,41 +186,6 @@ class PreflightTest {
         assertContains(message, "Zeitüberschreitung nach 100 ms")
         assertContains(message, "in ${main.toRealPath()}")
         assertContains(message, "Hook-Profil abnahme")
-    }
-
-    private fun prepare() =
-        Prepare(preflight = Preflight(home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") })
-            .run(main, "spec gemSpec_KT")
-
-    private val prepared get() = tmp.toRealPath().resolve("repo-sync-20261207-050000")
-
-    @Test
-    fun `prepare legt Worktree und Laufstatus an`() {
-        val result = prepare()
-
-        assertEquals("20261207-050000", result.runId)
-        assertEquals(prepared, result.worktree)
-        assertContains(prepared.resolve("runs/20261207-050000/state.json").readText(), "spec gemSpec_KT")
-    }
-
-    @Test
-    fun `prepare legt bei fehlgeschlagener Startprüfung keinen Laufstatus an`() {
-        mainFile(".claude/settings.json", "{")
-
-        assertContains(assertThrows<IllegalArgumentException> { prepare() }.message!!, "Einstellungen nicht lesbar")
-        assertTrue(prepared.exists())
-        assertFalse(prepared.resolve("runs").exists())
-    }
-
-    @Test
-    fun `prepare lehnt abweichenden Werkzeug-Code ohne Worktree ab`() {
-        mainFile("tooling/x.txt", "geändert\n")
-        mainFile("tooling/neu.kt", "x\n")
-
-        val message = assertThrows<IllegalArgumentException> { prepare() }.message!!
-
-        assertContains(message, "tooling/x.txt, tooling/neu.kt")
-        assertFalse(prepared.exists())
     }
 
     @Test

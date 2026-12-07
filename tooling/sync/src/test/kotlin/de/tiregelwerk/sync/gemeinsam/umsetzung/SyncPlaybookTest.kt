@@ -85,12 +85,10 @@ class SyncPlaybookTest {
         CheckStep.entries.forEach { assertTrue("check --step ${it.id}" in playbookText, "${it.id} fehlt") }
         val calls = Regex("""\./gradlew[^`\n]*:tooling:sync:run[^`\n]*""").findAll(playbookText).map { it.value }.toList()
         assertTrue(calls.isNotEmpty(), "kein Aufruf gefunden")
-        calls.filterNot { "prepare " in it }.forEach {
-            assertTrue(
-                "-p <Worktree>" in it && "--root <Worktree>" in it,
-                "nicht im Worktree: $it",
-            )
-        }
+        val (prepare, rest) = calls.partition { "prepare " in it }
+        assertTrue("<Worktree>" !in prepare.single(), "prepare nicht im Haupt-Checkout: $prepare")
+        assertTrue(rest.isNotEmpty(), "kein Aufruf im Worktree gefunden")
+        rest.forEach { assertTrue("-p <Worktree>" in it && "--root <Worktree>" in it, "nicht im Worktree: $it") }
     }
 
     @Test

@@ -3,6 +3,7 @@ package de.tiregelwerk.sync.vorbereitung.umsetzung
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
+import de.tiregelwerk.sync.vorbereitung.pruefung.Git
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
 import java.nio.file.Path
 import java.time.Instant
@@ -15,40 +16,70 @@ import java.time.format.DateTimeFormatter
  * deshalb muss dessen Werkzeug-Code `origin/main` entsprechen.
  */
 class Prepare(
-    private val runner: Runner = SystemRunner,
+    runner: Runner = SystemRunner,
     private val preflight: Preflight = Preflight(runner),
     private val clock: () -> Instant = Instant::now,
 ) {
+    private val git = Git(runner, "prepare")
+
     class Result(
         val runId: String,
         val worktree: Path,
-    )
+    ) {
+        /** Diese Zeilen übernimmt die Hauptsitzung (Playbook, `vorbereitung`). */
+        fun lines() = "Lauf-ID: $runId\nWorktree: $worktree"
+    }
 
-    /** Wirft `IllegalArgumentException`; schlägt [Preflight] fehl, bleibt der Worktree ohne Laufstatus stehen. */
+    /** Wirft `IllegalArgumentException`; entsteht schon ein Worktree, nennt die Meldung ihn. */
     fun run(
         root: Path,
         auftrag: String = "",
         session: Path? = null,
     ): Result {
-        val main = root.toRealPath()
-        git(main, "fetch", "--quiet", "origin", "main")
+        val main = mainCheckout(root)
+        RunStateStore.requireValidAuftrag(auftrag)
+        fetch(main)
         requireCurrentTooling(main)
         val runId = runId()
         val worktree = createWorktree(main, runId)
-        preflight.run(worktree, session)
-        createState(worktree, runId, auftrag)
+        try {
+            preflight.run(worktree, session)
+            createState(worktree, runId, auftrag)
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException(
+                "${e.message}\nWorktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove $worktree",
+                e,
+            )
+        }
         return Result(runId, worktree)
+    }
+
+    private fun mainCheckout(root: Path): Path {
+        val dir = root.toRealPath()
+        val main = git.mainCheckout(dir)
+        require(dir == main) { "prepare: $dir ist nicht der Haupt-Checkout. Abhilfe: in $main starten" }
+        return main
+    }
+
+    private fun fetch(main: Path) {
+        val r = git.call(main, "fetch", "--quiet", "origin", "main")
+        require(r.exit == 0) {
+            "prepare: git fetch origin main in $main fehlgeschlagen: ${r.err.trim()}. " +
+                "Abhilfe: Netz, Remote origin und Zugangsdaten prüfen"
+        }
     }
 
     private fun requireCurrentTooling(main: Path) {
         val differing =
-            git(main, "diff", "--name-only", "origin/main", "--", *TOOLING) +
-                git(main, "ls-files", "--others", "--exclude-standard", "--", *TOOLING)
+            lines(git.ok(main, "diff", "--name-only", "origin/main", "--", *TOOLING)) +
+                lines(git.ok(main, "ls-files", "--others", "--exclude-standard", "--", *TOOLING))
         require(differing.isEmpty()) {
             "prepare: Werkzeug-Code im Haupt-Checkout $main weicht von origin/main ab (${differing.joinToString()}). " +
-                "Abhilfe: git -C $main pull --ff-only, lokale Änderungen vorher sichern"
+                "Abhilfe: git -C $main switch main, dann git -C $main pull --ff-only; lokale Änderungen vorher sichern"
         }
     }
+
+    private fun lines(out: String) = out.lines().filter { it.isNotBlank() }
 
     private fun runId() = RUN_ID.format(clock())
 
@@ -57,7 +88,7 @@ class Prepare(
         runId: String,
     ): Path {
         val worktree = main.resolveSibling("${main.fileName}-sync-$runId")
-        git(main, "worktree", "add", "--quiet", "--detach", "$worktree", "origin/main")
+        git.ok(main, "worktree", "add", "--quiet", "--detach", "$worktree", "origin/main")
         return worktree
     }
 
@@ -69,18 +100,20 @@ class Prepare(
         RunStateStore(worktree, clock).update(runId, "triage", "running", auftrag = auftrag)
     }
 
-    /** Ausgabezeilen von git; Exit ungleich 0 ist ein Fehler. */
-    private fun git(
-        dir: Path,
-        vararg args: String,
-    ): List<String> {
-        val r = runner.run(dir, listOf("git") + args)
-        require(r.exit == 0) { "prepare: git ${args.joinToString(" ")} in $dir fehlgeschlagen: ${r.err.trim()}" }
-        return r.out.lines().filter { it.isNotBlank() }
-    }
-
     private companion object {
         val RUN_ID: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC)
-        val TOOLING = arrayOf("tooling", "gradle", "build.gradle.kts", "settings.gradle.kts")
+
+        /** Alles, was den Build von `prepare` bestimmt. */
+        val TOOLING =
+            arrayOf(
+                "tooling",
+                "buildSrc",
+                "gradle",
+                "gradlew",
+                "gradlew.bat",
+                "gradle.properties",
+                "build.gradle.kts",
+                "settings.gradle.kts",
+            )
     }
 }

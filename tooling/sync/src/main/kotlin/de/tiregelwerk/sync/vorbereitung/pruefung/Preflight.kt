@@ -44,9 +44,7 @@ class Preflight(
         require(top == worktree) {
             "preflight: $worktree ist nicht die Wurzel des Worktrees. Abhilfe: --root $top"
         }
-        // Der erste Eintrag von `git worktree list` ist der Haupt-Checkout.
-        val first = git.ok(worktree, "worktree", "list", "--porcelain").lineSequence().first()
-        val main = Path.of(first.removePrefix("worktree ")).toRealPath()
+        val main = git.mainCheckout(worktree)
         require(main != worktree) {
             "preflight: $worktree ist der Haupt-Checkout. Worktree anlegen: git worktree add --detach <pfad> origin/main"
         }

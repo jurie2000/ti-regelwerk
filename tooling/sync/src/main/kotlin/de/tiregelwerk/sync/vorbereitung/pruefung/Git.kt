@@ -8,6 +8,7 @@ import java.nio.file.Path
 /** git-Aufrufe der Prüfungen: [call] liefert jedes Ergebnis, [ok] wirft bei Exit ungleich 0. */
 internal class Git(
     private val runner: Runner,
+    private val command: String = "preflight",
 ) {
     fun call(
         dir: Path,
@@ -25,10 +26,16 @@ internal class Git(
     ): String {
         val r = call(dir, *args)
         require(r.exit == 0) {
-            "preflight: git ${args.joinToString(" ")} in $dir fehlgeschlagen: ${r.err.trim()}. " +
+            "$command: git ${args.joinToString(" ")} in $dir fehlgeschlagen: ${r.err.trim()}. " +
                 "Abhilfe: git installiert und $dir ein intaktes Git-Verzeichnis? Befehl dort von Hand ausführen"
         }
         return r.out.trim()
+    }
+
+    /** Der erste Eintrag von `git worktree list` ist der Haupt-Checkout. */
+    fun mainCheckout(dir: Path): Path {
+        val first = ok(dir, "worktree", "list", "--porcelain").lineSequence().first()
+        return Path.of(first.removePrefix("worktree ")).toRealPath()
     }
 
     private companion object {

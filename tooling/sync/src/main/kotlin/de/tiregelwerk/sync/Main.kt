@@ -144,7 +144,7 @@ internal val COMMANDS =
         "prepare" to
             Command(emptyList(), listOf("auftrag", "root", "session")) { o, out ->
                 val r = Prepare().run(root(o), o["auftrag"] ?: "", session(o))
-                out.println("Lauf-ID: ${r.runId}\nWorktree: ${r.worktree}")
+                out.println(r.lines())
             },
         "preflight" to
             Command(emptyList(), listOf("root", "session")) { o, out ->

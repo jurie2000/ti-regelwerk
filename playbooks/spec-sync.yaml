@@ -30,7 +30,7 @@ aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <La
 # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
   - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"prepare --auftrag '<Auftrag>'\"` (leerer Auftrag: ohne `--auftrag`)."
-  - "Exit ungleich 0: keinen Agent starten, Meldungen nennen, anhalten."
+  - "Exit ungleich 0: keinen Agent starten, Meldungen nennen (auch einen Worktree ohne Laufstatus), anhalten."
   - "`Lauf-ID` und `Worktree` aus der Ausgabe übernehmen. Alle weiteren Befehle arbeiten in `<Worktree>`."
   - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
 
