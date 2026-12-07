@@ -369,7 +369,7 @@ def main():
     try:
         data = json.loads(raw)
         if by_agent:
-            # Aufruf aus .claude/settings.json für jedes Werkzeug: nur Agents aus REVIEW_AGENTS werden geprüft.
+            # Aufruf aus .claude/settings.json (Matcher: Bash und Dateiwerkzeuge): nur Agents aus REVIEW_AGENTS werden geprüft.
             if data.get("agent_type") not in REVIEW_AGENTS:
                 sys.exit(0)
             profile = "reviewer"
