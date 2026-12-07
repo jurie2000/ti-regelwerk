@@ -24,37 +24,36 @@ optionen:
   stop-after: "Nach diesem Schritt anhalten. Standard: verify."
   paket: "Arbeitspaket für extract. Standard: 1."
 
-# <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen: Shell-Variablen gelten nur für einen Aufruf.
-# preflight läuft ohne --run.
+# <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
 aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
 
 vorbereitung:
-  - "Lauf-ID: `date -u +%Y%m%d-%H%M%S`."
-  - >-
-    Arbeitsverzeichnis ist ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
-    `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`. Alle Befehle laufen dort.
-    Den absoluten Worktree-Pfad bekommt **jeder** Subagent im Auftrag (`lueckenpruefer`, `extractor`, `gegenpruefer`,
-    `bearbeiter`, `pruefer`, `abnahme`): relative Pfade sperrt der Hook.
-  - "Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'`."
-  - |-
-    Vorbedingungen prüfen. Exit ungleich 0: keinen Agent starten, die Meldungen nennen und anhalten.
-    `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`
+  - "Lauf-ID erzeugen: `date -u +%Y%m%d-%H%M%S`."
+  - "Ordner ohne Branch anlegen: `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`."
+  - "Alle Befehle arbeiten in diesem Ordner (`<Worktree>`)."
+  - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
+  - 'Startprüfung: `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`.'
+  - "Exit ungleich 0: keinen Agent starten, Meldungen nennen, anhalten."
+  - "Lauf anlegen: `run-state --run <Lauf-ID> --step triage --status running --auftrag '<Auftrag>'` (Aufruf wie `aufruf`)."
 
 regeln:
-  status: >-
-    Vor jedem Schritt `run-state --run <Lauf-ID> --step <schritt> --status running`, danach
-    `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>` mit `done`, `failed`,
-    `waiting_for_human` oder `skipped` (Aufruf wie `aufruf`).
-  haltepunkt: "Greift ein `haltepunkt` mit waiting_for_human: die Frage knapp nennen und anhalten."
-  agent-input: >-
-    Den Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`) erzeugt das Tool:
-    `agent-input --run <Lauf-ID> --agent <name>`, beim `extractor` zusätzlich `--paket <n>`. Die Ausgabe geht
-    unverändert in den Prompt; Eingabedateien und Abschnittslisten nie von Hand bauen. Exit ungleich 0: keinen
-    Agent starten, Schritt `failed` mit der Meldung als Notiz.
-  check: >-
-    `check --run <Lauf-ID> --step <triage|extract|verify>` prüft die Ausgabe eines Schritts. Exit 1 oder 3
-    (`Datei fehlt`): die Meldungen einmal an den Verfasser zurück (Agent per `SendMessage`, bei `triage` die
-    Hauptsitzung selbst) und erneut prüfen, danach `failed`. Exit 2: Aufruf nach der Vorlage korrigieren.
+  status:
+    - "Vor jedem Schritt: `run-state --run <Lauf-ID> --step <schritt> --status running`."
+    - "Danach: `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>`."
+    - "`<status>` ist `done`, `failed`, `waiting_for_human` oder `skipped`."
+  haltepunkt:
+    - "Greift ein `haltepunkt` mit waiting_for_human: Frage knapp nennen und anhalten."
+  agent-input:
+    - "Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`): `agent-input --run <Lauf-ID> --agent <name>`."
+    - "Beim `extractor` zusätzlich `--paket <n>`."
+    - "Die Ausgabe unverändert in den Prompt geben."
+    - "Eingabedateien und Abschnittslisten nie von Hand bauen."
+    - "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
+  check:
+    - "Ausgabe prüfen: `check --run <Lauf-ID> --step <triage|extract|verify>`."
+    - "Exit 1 oder 3: Meldungen einmal an den Verfasser zurückgeben und erneut prüfen, danach `failed`."
+    - "Verfasser ist der Agent (per `SendMessage`), bei `triage` die Hauptsitzung."
+    - "Exit 2: Aufruf nach der Vorlage korrigieren."
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: tool (Kotlin, `aufruf`), skill (Hauptsitzung; ein Feld agent nennt den Subagent, den sie dabei startet) oder agent (Subagent mit Skill).
