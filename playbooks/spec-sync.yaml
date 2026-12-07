@@ -16,7 +16,7 @@ eingabe:
 status:
   # schritt setzt die Hauptsitzung per run-state. gesamt wird daraus berechnet (RunState.overall).
   schritt: [pending, running, done, failed, waiting_for_human, skipped]
-  gesamt: [pending, running, done, failed, waiting_for_human]
+  gesamt: [running, done, failed, waiting_for_human]
 
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]

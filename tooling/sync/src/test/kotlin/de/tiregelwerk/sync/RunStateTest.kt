@@ -67,7 +67,7 @@ class RunStateTest {
     @Test
     fun `Gesamtstatus wird aus den Schritten abgeleitet`() {
         fun overall(vararg status: String) = RunState.overall(status.mapIndexed { i, st -> StepState("s$i", st) })
-        assertEquals("pending", overall("pending", "pending"))
+        assertEquals("running", overall("pending", "pending"))
         assertEquals("running", overall("done", "pending"))
         assertEquals("running", overall("done", "running", "pending"))
         assertEquals("waiting_for_human", overall("running", "waiting_for_human"))

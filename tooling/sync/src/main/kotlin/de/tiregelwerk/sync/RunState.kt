@@ -55,17 +55,17 @@ data class RunState(
         val STEP_STATUSES = listOf("pending", "running", "done", "failed", "waiting_for_human", "skipped")
 
         /** Ergebnisse von [overall], gleich `status.gesamt` im Playbook. */
-        val OVERALL_STATUSES = STEP_STATUSES - "skipped"
+        val OVERALL_STATUSES = STEP_STATUSES - setOf("pending", "skipped")
 
         fun new(
             runId: String,
             auftrag: String,
             now: Instant,
-        ) = RunState(runId, now.toString(), auftrag, STEPS.map { StepState(it, "pending") }, "pending")
+        ) = RunState(runId, now.toString(), auftrag, STEPS.map { StepState(it, "pending") }, "running")
 
         /**
          * Gesamtstatus aus den Schritten: `failed` vor `waiting_for_human` vor `running`.
-         * Nur `pending` = `pending`; `pending` neben Erledigtem (auch nur `skipped`) = `running`;
+         * noch ein Schritt `pending` = `running`;
          * sonst `done` (auch lauter `skipped`: Abbruch ohne Ergebnis, Abschnitt 4.3).
          */
         fun overall(steps: List<StepState>): String {
@@ -74,7 +74,6 @@ data class RunState(
                 "failed" in s -> "failed"
                 "waiting_for_human" in s -> "waiting_for_human"
                 "running" in s -> "running"
-                s == setOf("pending") -> "pending"
                 "pending" in s -> "running"
                 else -> "done"
             }
