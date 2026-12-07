@@ -5,8 +5,8 @@ Daten-PRs prüft der `pruefer` nach `rules/daten.md`.
 
 ## Merge-Kriterien
 
-Diese Kriterien ersetzen die Standard-Entscheidung des Skills `pr-review`
-(„mergebar / mit Auflagen / blockiert“).
+Diese Kriterien ersetzen die Entscheidung der eigenen Review-Pipeline
+(`CONTRIBUTING.md`), z. B. „mergebar / mit Auflagen / blockiert“.
 
 1. **Eine Review-Runde.** Nach den Fixes folgt nur Nachprüfung und Abnahme,
    keine zweite Runde.
@@ -27,17 +27,17 @@ Diese Kriterien ersetzen die Standard-Entscheidung des Skills `pr-review`
   mit `geprueft` oder `nicht-betroffen` und `grund`) und je Befund die Felder
   `id`, `sicht`, `schwere`, `ort`, `regel`, `befund`, `fix`, `status`,
   `nachweis`. Der Validator prüft die Datei.
-- Schwere aus den Fach-Reviews: Blocker und Kritisch → `hoch`; Hoch,
+- Schwere aus der Pipeline: Blocker und Kritisch → `hoch`; Hoch,
   Mittel, Niedrig bleiben. Info wird nur dann ein Befund (`niedrig`), wenn
   er einen konkreten Fix hat, sonst steht er nur im Report.
-- Der Schlüssel der Fach-Reviews (`Regel-ID · Pfad · Symbol`) geht in
+- Der Schlüssel eines Befunds (`Regel-ID · Pfad · Symbol`) geht in
   `regel` und `ort`.
 - Status nur `offen`, `behoben` (mit Commit oder Datei) oder `widerlegt`
   (mit Beleg).
 
 ## Checkliste dieses Repos
 
-Zusätzlich zu den Regeln der Fach-Reviews. Jede Zeile wird mit `ok`,
+Zusätzlich zu den Regeln der Pipeline. Jede Zeile wird mit `ok`,
 `befund` oder `nicht betroffen` beantwortet.
 
 ### Tests
