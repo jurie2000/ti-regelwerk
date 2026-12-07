@@ -1,0 +1,22 @@
+# 3 scope
+
+Bestimmt, welche Quellen und Einträge betroffen sind.
+
+**Eingabe:** `triage.yaml`, `selection.yaml`, `data/`
+**Ausgabe:** `scope.yaml`
+
+Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
+
+## Umsetzung
+
+Script `scope` (`umsetzung/Scope.kt`): Treffer in `data/`, alle Einträge, die über `basedOn` daran hängen, bei `neu` die gewählten Dokumente.
+
+## Prüfung
+
+Vorher läuft die Prüfung von `triage.yaml`. Neue URLs müssen im Katalog (oder wörtlich im Auftrag) stehen und auf einem erlaubten Host liegen.
+
+## Wer liest das Ergebnis
+
+`sources-check` und `propose`.
+
+Wann der Lauf anhält: `haltepunkt` im [Playbook](../../../../../../../../../playbooks/spec-sync.yaml).

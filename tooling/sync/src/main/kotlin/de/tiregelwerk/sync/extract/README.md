@@ -1,0 +1,26 @@
+# 6 extract
+
+Liest Abschnitte und schreibt Fakt-Kandidaten mit Prüfzitat.
+
+**Eingabe:** `text/`, ein Arbeitspaket
+**Ausgabe:** `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml`
+
+Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
+
+## Umsetzung
+
+1. Script `agent-input` mit `umsetzung/Packages.kt`: teilt die Abschnitte in Pakete.
+2. Agent `extractor` (Skill `spec-sync-extract`): liest ein Paket und schreibt die Kandidaten.
+
+## Prüfung
+
+- Script `check --step extract` (`pruefung/ExtractCheck.kt`): Pflichtfelder, Textregeln für Aussagen, nur Abschnitte des Pakets.
+- Script `coverage` (`pruefung/Coverage.kt`): jede Anforderung und jeder längere Text ist aufgenommen oder begründet verworfen.
+
+**Nicht geprüft:** ob eine Aussage zum Zitat passt. Das ist Aufgabe von `verify`.
+
+## Wer liest das Ergebnis
+
+`verify`.
+
+Wann der Lauf anhält: `haltepunkt` im [Playbook](../../../../../../../../../playbooks/spec-sync.yaml).
