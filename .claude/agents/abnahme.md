@@ -14,13 +14,13 @@ hooks:
 
 Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Die Hauptsitzung gibt dir als Text:
 
-Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
-
 - PR-Nummer, PR-Text und die Ergebnisse aller Gates nach dem Fix,
 - `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
 - den Diff der Befundliste gegen den Review-Stand (Schritt 4),
 - den Diff der Fix-Commits (`<review-commit>..HEAD`),
 - den gesamten Diff des PR (`origin/main...HEAD`).
+
+Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
 
 ## Auftrag
 
