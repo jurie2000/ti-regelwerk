@@ -151,8 +151,7 @@ schritte:
     art: tool
     befehl: "./gradlew check"
     ablauf: >-
-      `./gradlew check` und der Validator auf `data/`, von der Hauptsitzung selbst im Worktree ausgeführt; der Bericht
-      `check:` des `bearbeiter` ersetzt das nicht.
+      `./gradlew check` und der Validator auf `data/`, von der Hauptsitzung selbst im Worktree ausgeführt.
     haltepunkt: "rot -> bearbeiter einmal nachbessern lassen, sonst failed"
     status: pending
 
@@ -171,7 +170,7 @@ schritte:
     agent: pruefer
     ablauf: >-
       Skill-Schritte 1 und 2 mit `typ: daten`: Gates, eine Review-Runde (Agent `pruefer`), Befundliste
-      `review/<pr>.yaml` lokal und nicht committet (in `.gitignore`), Review-Stand als Kopie im Scratchpad festhalten.
+      `review/<pr>.yaml` lokal und nicht committet, Review-Stand als Kopie im Scratchpad festhalten.
     haltepunkt: "Gate rot -> zurück an bearbeiter, zählt nicht als Review-Runde; Befundliste ungültig (Validator) -> failed"
     status: pending
 
@@ -200,7 +199,7 @@ schritte:
     status: pending
 
 klaerungsrunde: >-
-  Offene Fragen gehen nicht ungeprüft an den Menschen. Nach `verify` (Fragen in `verified.yaml`) und nach `propose`
+  Nach `verify` (Fragen in `verified.yaml`) und nach `propose`
   (Offene Punkte in `proposal.md`) prüft die Hauptsitzung, ob eine Frage ohne `class: beantwortet` oder `entscheidung`
   doch aus `runs/<Lauf-ID>/text/` beantwortbar ist. Wenn ja, geht sie einmal an den Agenten zurück (`SendMessage`), er
   beantwortet sie mit Fundstelle. Höchstens eine Runde. Was danach offen bleibt, ist `entscheidung` oder
@@ -215,7 +214,7 @@ abbruch:
 
 worktree_entfernen: >-
   Erst wenn alle Subagents beendet sind und der PR gemergt ist (oder der Lauf ohne PR abgebrochen wurde): aus dem
-  Haupt-Checkout `git worktree remove <Worktree>`. Vorher entfernt, verlieren laufende Agents den Zugriff.
+  Haupt-Checkout `git worktree remove <Worktree>`.
 
 bericht: >-
   Kurz: Lauf-ID, Modus, Schritte mit Status, Zahlen (Abschnitte, Kandidaten, belegt, verworfen), Haltepunkte, PR-Link
