@@ -50,6 +50,7 @@ Globale Config in `~/.claude`, Ablauf `/dev` Schritt 3:
 | `architektur` | Agent `architecture-reviewer` (bei neuen Modulen, Paketen oder Abhängigkeiten) |
 | `sicherheit` | `/security-review` |
 | `performance`, `clean-code` | `/code-review` |
+| `clean-code` (Anweisungsdateien) | Agent `instructions-reviewer` (bei CLAUDE.md, `rules/`, `.claude/`) |
 | `observability` | Hauptsitzung anhand der Checkliste |
 
-Regeln je Tech-Stack lesen die beiden Agents aus `~/.claude/review-pakete/`.
+Regeln je Tech-Stack lesen `test-reviewer` und `architecture-reviewer` aus `~/.claude/review-pakete/`.

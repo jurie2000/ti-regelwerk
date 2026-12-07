@@ -732,7 +732,7 @@ class AgentsTest {
             .writeText("geheim\n")
         Files.createSymbolicLink(pakete.resolve("raus"), home.resolve(".ssh"))
 
-        for (agent in listOf("test-reviewer", "architecture-reviewer")) {
+        for (agent in listOf("test-reviewer", "architecture-reviewer", "instructions-reviewer")) {
             assertEquals(2, byAgent(agent, "Write", file("$root/data/x.yaml"), home), "$agent darf nicht schreiben")
             assertEquals(2, byAgent(agent, "Bash", bash("gh pr list"), home), "$agent: kein gh")
             assertEquals(0, byAgent(agent, "Read", file("$pakete/README.md"), home), "$agent liest review-pakete")

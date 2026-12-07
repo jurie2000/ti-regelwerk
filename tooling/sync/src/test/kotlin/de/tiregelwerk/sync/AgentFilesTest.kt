@@ -93,6 +93,33 @@ class AgentFilesTest {
         }
     }
 
+    @Test
+    fun `jeder Agent hat den einheitlichen Aufbau`() {
+        val worktree =
+            "\nNennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text " +
+                "unter diesem Pfad und werden absolut angegeben.\n"
+        val order = listOf("name", "description", "tools", "model", "effort", "skills", "hooks")
+        Files.list(claude.resolve("agents")).use { files ->
+            files.filter { it.fileName.toString().endsWith(".md") }.forEach { file ->
+                val name = file.fileName.toString().removeSuffix(".md")
+                val text = file.readText()
+                val keys = frontmatter(name).fieldNames().asSequence().toList()
+                assertEquals(order.filter { it in keys }, keys, "$name: Reihenfolge im Frontmatter")
+                assertEquals(
+                    listOf("## Auftrag", "## Grenzen", "## Antwort"),
+                    text.lines().filter { it.startsWith("## ") },
+                    "$name: Abschnitte",
+                )
+                assertEquals(2, text.split(worktree).size, "$name: Worktree-Satz genau einmal")
+                assertTrue(worktree in text.substringBefore("\n## Auftrag"), "$name: Worktree-Satz vor Auftrag")
+                val limits = text.substringAfter("\n## Grenzen\n").substringBefore("\n## Antwort")
+                val bullets = limits.lines().filter { it.startsWith("- ") }
+                assertTrue(bullets.first().startsWith("- Rechte: Profil `$name`"), "$name: Rechte zuerst")
+                assertTrue(bullets.last().startsWith("- Texte "), "$name: Daten-Hinweis zuletzt")
+            }
+        }
+    }
+
     /** Der Hook nennt seine Profile in der Meldung, wenn er ohne Profil aufgerufen wird. */
     private fun hookProfiles(): Set<String> {
         assumeTrue(runCatching { ProcessBuilder("python3", "--version").start().waitFor() == 0 }.getOrDefault(false), "python3 fehlt")

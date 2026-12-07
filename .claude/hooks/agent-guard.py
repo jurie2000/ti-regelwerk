@@ -49,7 +49,7 @@ PROFILES = {
     "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "strict_bash": True},
 }
 # Review-Agents aus der eigenen Pipeline (CONTRIBUTING.md), die per .claude/settings.json (--nach-agent) unter Profil reviewer laufen.
-REVIEW_AGENTS = {"test-reviewer", "architecture-reviewer"}
+REVIEW_AGENTS = {"test-reviewer", "architecture-reviewer", "instructions-reviewer"}
 # Lesepfade außerhalb des Projekts, die Profil reviewer zusätzlich lesen darf (Regeln der Pipeline, nur Read/Grep/Glob).
 REVIEWER_EXTRA_READ = [os.path.expanduser("~/.claude/review-pakete")]
 # Alles, was Befehle verketten, umleiten oder einbetten kann.
