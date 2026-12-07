@@ -29,8 +29,8 @@ vorbereitung:
   - >-
     Arbeitsverzeichnis ist ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
     `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`. Alle Befehle laufen dort.
-    Den absoluten Worktree-Pfad bekommt **jeder** Subagent im Auftrag (`extractor`, `gegenpruefer`, `bearbeiter`,
-    `pruefer`, `abnahme`): relative Pfade sperrt der Hook.
+    Den absoluten Worktree-Pfad bekommt **jeder** Subagent im Auftrag (`lueckenpruefer`, `extractor`, `gegenpruefer`,
+    `bearbeiter`, `pruefer`, `abnahme`): relative Pfade sperrt der Hook.
   - "Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'`."
   - |-
     Vorbedingungen prüfen. Exit ungleich 0: keinen Agent starten, die Meldungen nennen und anhalten.
@@ -139,8 +139,8 @@ schritte:
       Subagent `bearbeiter`: belegte Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten, die IDs
       unverändert übernehmen.
     haltepunkt: >-
-      preflight meldet mehr als den Stand (keinen Agent starten) oder scope.yaml ändert sich nach dem Nachziehen ->
-      waiting_for_human; offene Punkte erst aus den Quellen beantworten (klaerungsrunde); kein Kandidat weicht vom
+      preflight meldet etwas anderes als den veralteten Stand (keinen Agent starten) oder scope.yaml ändert sich nach
+      dem Nachziehen -> waiting_for_human; offene Punkte erst aus den Quellen beantworten (klaerungsrunde); kein Kandidat weicht vom
       Bestand ab -> done, kein PR
     status: pending
 
@@ -156,7 +156,7 @@ schritte:
   - id: pr
     art: tool
     befehl: pr
-    ablauf: "Tool `pr` (Branch, Pull Request mit Prüfbericht). PR-Link mit `--pr <url>` an `run-state`."
+    ablauf: "Tool `pr` (Branch, Pull Request mit Prüfbericht). PR-Link mit `--pr <url>` an `run-state`, Status `done`."
     haltepunkt: >-
       kein PR erstellt (nur Branch lokal) -> waiting_for_human; der Trockenlauf geht mit der PR-Nummer aus der
       Fixture weiter
