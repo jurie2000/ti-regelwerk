@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PreToolUse-Hook für die Agents des Pflege-Laufs und für Review und Abnahme. Beschreibung der Profile: .claude/rechte.md.
 
-Aufruf: agent-guard.py <extractor|gegenpruefer|lueckenpruefer|bearbeiter|pruefer|nachpruefer|abnahme|reviewer>, Hook-JSON auf stdin.
+Aufruf: agent-guard.py <extractor|gegenpruefer|lueckenpruefer|bearbeiter|pruefer|abnahme|reviewer>, Hook-JSON auf stdin.
 Oder: agent-guard.py --nach-agent (aus .claude/settings.json): Profil reviewer für Agents aus REVIEW_AGENTS, sonst erlaubt.
 Exit 0 = erlaubt, Exit 2 = blockiert (Meldung auf stderr geht an den Agent).
 Jeder Fehler blockiert (fail-closed). Prüft Bash und Dateizugriffe; Pfade werden aufgelöst (.., Symlinks).
@@ -39,10 +39,10 @@ PROFILES = {
         "write": [r"data/.+", rf"{RUN}/proposal\.md"],
         "bash": True,
     },
-    # Review und Abnahme (Skill review-ablauf, Schritte 2, 4.2 und 5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
+    # Review und Abnahme (Skill review-ablauf, Schritte 2 und 5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
     **{
         name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
-        for name in ("pruefer", "nachpruefer", "abnahme")
+        for name in ("pruefer", "abnahme")
     },
     # Mitgebrachte Review-Agents (REVIEW_AGENTS, Skill review-ablauf, Schritt 2): nur lesend. Sie lesen fremden PR-Inhalt
     # (Prompt-Injection), darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.

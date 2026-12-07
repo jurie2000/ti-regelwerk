@@ -48,7 +48,6 @@ data class RunState(
                 "pr",
                 "review",
                 "fix",
-                "nachpruefung",
                 "abnahme",
             )
 

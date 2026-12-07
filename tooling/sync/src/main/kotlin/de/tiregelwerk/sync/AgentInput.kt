@@ -13,7 +13,6 @@ enum class Agent {
     GEGENPRUEFER,
     BEARBEITER,
     PRUEFER,
-    NACHPRUEFER,
     ABNAHME,
     ;
 
@@ -70,7 +69,7 @@ object AgentInput {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.triage(required(dir, "triage.yaml")))}")
-                Agent.PRUEFER, Agent.NACHPRUEFER, Agent.ABNAHME -> emptyList()
+                Agent.PRUEFER, Agent.ABNAHME -> emptyList()
             }
         return (head + agentLines).joinToString("\n")
     }

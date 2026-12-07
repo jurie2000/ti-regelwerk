@@ -112,8 +112,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 | 10 | `pr` | Werkzeug | Branch und Pull Request mit Prüfbericht | PR |
 | 11 | `review` | `pruefer` | eine Review-Runde gegen `rules/daten.md` | `review/<pr>.yaml` (nur lokal) |
 | 12 | `fix` | `bearbeiter` | alle Befunde beheben | |
-| 13 | `nachpruefung` | `nachpruefer` | Fix prüfen, keine neuen Befunde | |
-| 14 | `abnahme` | `abnahme` | feste Checkliste `rules/abnahme.md` | |
+| 13 | `abnahme` | `abnahme` | feste Checkliste `rules/abnahme.md` | |
 
 ### 2 `discover` im Detail
 

@@ -175,7 +175,7 @@ verwaltete Richtlinien) prüft es nicht. Bei Abweichungen endet es mit Exit 1
 und nennt jede samt Abhilfe. Es ändert nichts außer dem Fetch.
 
 **`agent-input`** gibt den Auftragstext für `extractor`, `gegenpruefer`,
-`bearbeiter`, `pruefer`, `nachpruefer` oder `abnahme` aus (Lauf-ID und
+`bearbeiter`, `pruefer` oder `abnahme` aus (Lauf-ID und
 Worktree-Pfad) und schreibt die Eingabedatei:
 
 | Agent | Voraussetzung | Eingabedatei unter `runs/<id>/` | Zusätzlich im Auftrag |

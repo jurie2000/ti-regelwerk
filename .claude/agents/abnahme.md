@@ -1,6 +1,6 @@
 ---
 name: abnahme
-description: Abnahme eines PRs nach Review, Fix und Nachprüfung (Skill review-ablauf, Schritt 5). Prüft nur die feste Checkliste in rules/abnahme.md und entscheidet abgenommen oder abgelehnt. Sucht keine neuen Probleme. Nur lesend.
+description: Abnahme eines PRs nach Review und Fix (Skill review-ablauf, Schritt 5). Prüft nur die feste Checkliste in rules/abnahme.md und entscheidet abgenommen oder abgelehnt. Sucht keine neuen Probleme. Nur lesend.
 tools: Read, Glob, Grep
 model: opus
 effort: high
@@ -18,8 +18,8 @@ Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unt
 
 - PR-Nummer, PR-Text und die Ergebnisse aller Gates nach dem Fix,
 - `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
-- den Diff der Befundliste gegen den Review-Stand (Schritt 4.1),
-- das Ergebnis des `nachpruefer`,
+- den Diff der Befundliste gegen den Review-Stand (Schritt 4),
+- den Diff der Fix-Commits (`<review-commit>..HEAD`),
 - den gesamten Diff des PR (`origin/main...HEAD`).
 
 ## Auftrag
@@ -29,10 +29,11 @@ Ergebnis `abgelehnt`.
 
 - Bei `widerlegt` entscheidest du, ob der Beleg trägt: Er muss eine Regel aus `rules/`, einen Test oder eine Messung
   nennen, die den Befund wirklich entkräftet. Sonst Zeile 2 `nein`.
-- Daten (Zeilen 5 und 6): Vergleiche jeden geänderten Eintrag mit `rules/daten.md` und dem Mustereintrag seiner Art in
+- Umsetzung (Zeile 2): Lies bei `behoben` die Stelle `ort` und vergleiche sie mit `fix`.
+- Daten (Zeilen 5 und 6): Vergleiche jeden vom Fix geänderten Eintrag mit `rules/daten.md` und dem Mustereintrag seiner Art in
   `rules/referenz/`.
-- Umfang (Zeile 7): Vergleiche den gesamten Diff mit der Art des PR und den Befunden; nutze dazu auch `ausserhalb` aus
-  dem Ergebnis des `nachpruefer`.
+- Umfang (Zeile 7): Vergleiche den gesamten Diff mit der Art des PR und den Befunden. Nenne jede Änderung im Diff
+  der Fix-Commits, die zu keinem Befund gehört.
 
 ## Grenzen
 

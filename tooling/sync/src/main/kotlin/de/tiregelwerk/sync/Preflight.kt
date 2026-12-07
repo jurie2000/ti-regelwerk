@@ -273,7 +273,7 @@ class Preflight(
                 Probe("bearbeiter", "Write", "data/preflight.yaml", true),
                 Probe("bearbeiter", "Write", "rules/preflight.md", false),
             ) +
-                listOf("pruefer", "nachpruefer", "abnahme").flatMap {
+                listOf("pruefer", "abnahme").flatMap {
                     listOf(Probe(it, "Read", "data/preflight.yaml", true), Probe(it, "Write", "data/preflight.yaml", false))
                 }
     }

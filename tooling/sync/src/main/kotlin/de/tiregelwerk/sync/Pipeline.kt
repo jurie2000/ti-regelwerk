@@ -14,7 +14,7 @@ import java.time.LocalDate
 /**
  * Trockenlauf des Pflege-Ablaufs ohne Netz und ohne LLM.
  * Die Werkzeugschritte laufen echt (Quellen aus [fixtures]`/quellen`, Abruf nur für erlaubte Hosts); die LLM-Schritte
- * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf, Befundliste, Nachprüfung, Abnahme) werden durch Dateien aus
+ * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf, Befundliste, Abnahme) werden durch Dateien aus
  * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch; die Befundliste des Review-Ablaufs
  * liegt deshalb unter `runs/<id>/review/<pr>.yaml` statt im PR-Branch. Jeder Schritt meldet seinen Status über `run-state`.
  */
@@ -107,7 +107,6 @@ class Pipeline(
             "pr" -> pr()
             "review" -> review()
             "fix" -> fix()
-            "nachpruefung" -> nachpruefung()
             "abnahme" -> abnahme()
             else -> throw IllegalArgumentException("Unbekannter Schritt: $step")
         }
@@ -222,27 +221,6 @@ class Pipeline(
             open > 0 -> Outcome.Stop("$open Befunde offen")
             else -> Outcome.Done("$total Befunde behoben oder widerlegt")
         }
-
-    /** Jeder Befund der Befundliste genau einmal mit `umgesetzt: ja`, keine fremden IDs, keine Änderung außerhalb. */
-    private fun nachpruefung(): Outcome {
-        val tree = fixtureTree("nachpruefung.yaml")
-        val entries = tree["befunde"]
-        val outside = tree["ausserhalb"]
-        require(entries != null && entries.isArray && outside != null && outside.isArray) {
-            "llm/nachpruefung.yaml: befunde und ausserhalb müssen Listen sein"
-        }
-        val given =
-            entries.associate {
-                requireNotNull(it["id"]?.textValue()) { "llm/nachpruefung.yaml: Eintrag ohne id" } to it["umgesetzt"]?.asText()
-            }
-        val expected = Review.findings(currentReviewList()).map { it["id"].asText() }.toSet()
-        val missing = ((expected - given.keys) + given.filterValues { it != "ja" }.keys.intersect(expected)).sorted()
-        val unknown = (given.keys - expected).sorted()
-        if (missing.isEmpty() && unknown.isEmpty() && outside.isEmpty) return Outcome.Done("alle Befunde umgesetzt")
-        return Outcome.Stop(
-            "Zurück zu fix: nicht umgesetzt ${missing.joinToString()}; unbekannt ${unknown.joinToString()}; Änderungen außerhalb: ${outside.size()}",
-        )
-    }
 
     /** Das Ergebnis folgt aus den Zeilen der Checkliste: abgenommen nur, wenn alle `ja` sind. Immer Haltepunkt, Merge nach menschlicher Freigabe. */
     private fun abnahme(): Outcome {
