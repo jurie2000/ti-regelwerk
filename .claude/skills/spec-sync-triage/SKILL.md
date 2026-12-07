@@ -28,7 +28,7 @@ sucht der Agent `lueckenpruefer` Lücken (`selection-review.yaml`), Teil 2 entsc
    Titel und Fakten, deshalb gehören Dokumentnamen hierher, nicht nur Fachwörter.
 5. `korrektur`: im Auftrag genannte Kennungen (Fakt-, Eintrags- oder Quellen-ID) in `ids`.
 6. Leerer Auftrag oder nur `spec`: `mode: spec`, `keywords: []` (alle Quellen auf neue Versionen prüfen).
-7. Unsicher (Modus fehlt, Bereich unklar, Text passt nicht zum Modus oder verlangt zwei) → `question` setzen, nichts raten.
+7. Unsicher (Modus fehlt bei nicht leerem Auftrag, Bereich unklar, Text passt nicht zum Modus oder verlangt zwei) → `question` setzen, nichts raten.
 
 ```yaml
 mode: neu

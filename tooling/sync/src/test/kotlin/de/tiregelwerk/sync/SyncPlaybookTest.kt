@@ -112,6 +112,20 @@ class SyncPlaybookTest {
         ).forEach { assertTrue(it in text, "Sicherheitsregel fehlt: $it") }
     }
 
+    @Test
+    fun `Regeln und Abbruch passen zum Werkzeug`() {
+        fun keys(n: JsonNode) = n.fieldNames().asSequence().toSet()
+        val check = playbook["regeln"]["check"]
+        assertEquals(CheckStep.entries.map { it.id }.toSet(), keys(check["verfasser"]))
+        assertEquals(setOf("0", "1", "2", "3"), keys(check["exit"]))
+        val agents = keys(playbook["regeln"]["agent-input"]["agents"])
+        assertEquals(setOf("extractor", "gegenpruefer", "bearbeiter"), agents)
+        agents.forEach { Agent.of(it) }
+        listOf("ohne-ergebnis", "stop-after").forEach {
+            assertTrue("--status done --rest skipped" in playbook["abbruch"][it].asText(), it)
+        }
+    }
+
     private fun filled(node: JsonNode?): Boolean {
         if (node == null || node.isNull) return false
         return if (node.isTextual) node.asText().isNotBlank() else !node.isEmpty

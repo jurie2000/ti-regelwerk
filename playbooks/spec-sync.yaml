@@ -236,7 +236,7 @@ laufstatus:
   felder:
     runId: Lauf-ID (z. B. GitHub-Run-ID, string)
     startedAt: Zeitpunkt, ISO 8601 UTC
-    auftrag: Freitext der Eingabe (leer = alle Quellen)
+    auftrag: Wie eingabe.auftrag (leer = spec über alle Quellen), im Wochenlauf des Workflows ein freier Vermerk
     steps: Liste aus {id, status, note?}, id aus schritte, status aus status.schritt
     status: Gesamtstatus, aus status.gesamt
     pr: Verweis auf den PR (URL), nur wenn vorhanden

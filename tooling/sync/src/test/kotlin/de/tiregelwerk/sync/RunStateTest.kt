@@ -53,6 +53,24 @@ class RunStateTest {
         assertEquals("done", status["scope"])
         assertEquals("done", status["verify"])
         assertEquals(RunState.STEPS.drop(7).map { "skipped" }, s.steps.drop(7).map { it.status })
+        RunState.STEPS.take(6).forEach { store.update("r1", it, "done") }
+        assertEquals("done", store.update("r1", "verify", "done", skipRest = true).status)
+    }
+
+    @Test
+    fun `rest skipped überschreibt spätere gemeldete Schritte nicht`() {
+        store.update("r1", "pr", "waiting_for_human")
+        val s = store.update("r1", "verify", "done", skipRest = true)
+        val status = s.steps.associate { it.id to it.status }
+        assertEquals("waiting_for_human", status["pr"])
+        assertEquals("skipped", status["review"])
+        assertEquals("waiting_for_human", s.status)
+    }
+
+    @Test
+    fun `rest skipped ohne done wird abgelehnt und schreibt nichts`() {
+        assertThrows<IllegalArgumentException> { store.update("r1", "verify", "failed", skipRest = true) }
+        assertFalse(root.resolve("runs").exists())
     }
 
     @Test

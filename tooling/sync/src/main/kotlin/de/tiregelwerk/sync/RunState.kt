@@ -109,6 +109,7 @@ class RunStateStore(
         require(status in RunState.STEP_STATUSES) {
             "Unbekannter Status: $status (erlaubt: ${RunState.STEP_STATUSES.joinToString()})"
         }
+        require(!skipRest || status == "done") { "--rest skipped nur mit --status done" }
         require(note == null || TEXT.matches(note)) { "Ungültige Notiz (höchstens 500 Zeichen, keine Steuerzeichen)" }
         require(auftrag.isEmpty() || TEXT.matches(auftrag)) {
             "Ungültiger Auftrag (höchstens 500 Zeichen, keine Steuerzeichen)"
@@ -118,19 +119,28 @@ class RunStateStore(
         val old = if (file.exists()) reading(file) { json.readValue<RunState>(file.toFile()) } else RunState.new(runId, auftrag, clock())
         require(old.steps.any { it.id == step }) { "Schritt $step fehlt in ${root.relativize(file)}" }
         require(auftrag.isEmpty() || auftrag == old.auftrag) { "Auftrag weicht von dem des bestehenden Laufs ab" }
-        val index = old.steps.indexOfFirst { it.id == step }
-        val steps =
-            old.steps.mapIndexed { i, it ->
-                when {
-                    i == index -> StepState(step, status, note ?: it.note)
-                    skipRest && i > index && it.status == "pending" -> it.copy(status = "skipped")
-                    else -> it
-                }
-            }
+        val steps = updated(old.steps, step, status, note, skipRest)
         val state = old.copy(steps = steps, status = RunState.overall(steps), pr = pr ?: old.pr)
         write(file, state)
         write(root.resolve("runs/latest.json"), state)
         return state
+    }
+
+    private fun updated(
+        steps: List<StepState>,
+        step: String,
+        status: String,
+        note: String?,
+        skipRest: Boolean,
+    ): List<StepState> {
+        val index = steps.indexOfFirst { it.id == step }
+        return steps.mapIndexed { i, it ->
+            when {
+                i == index -> StepState(step, status, note ?: it.note)
+                skipRest && i > index && it.status == "pending" -> it.copy(status = "skipped")
+                else -> it
+            }
+        }
     }
 
     /** Schreibt über eine Temp-Datei im selben Ordner, damit Leser nie eine halbe Datei sehen. */
