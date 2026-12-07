@@ -8,8 +8,8 @@ Daten-PRs prüft der `pruefer` nach `rules/daten.md`.
 Diese Kriterien ersetzen die Entscheidung der eigenen Review-Pipeline
 (`CONTRIBUTING.md`), z. B. „mergebar / mit Auflagen / blockiert“.
 
-1. **Eine Review-Runde.** Nach den Fixes folgt nur Nachprüfung und Abnahme,
-   keine zweite Runde.
+1. **Eine Review-Runde.** Nach den Fixes wird nur noch bis zur Abnahme
+   geprüft, es gibt keine zweite Runde.
 2. **Alle Befunde werden behoben**, egal wie schwer. Die Schwere bestimmt nur
    die Reihenfolge. Es gibt keine „Empfehlungen als Ticket“.
 3. Einzige Ausnahme: ein Befund ist **nachweislich falsch**. Dann Status
