@@ -10,7 +10,7 @@ Das gilt auch für alle Felder in `runs/<id>/verify-input.yaml`.
 
 ## Zweck
 
-Vier-Augen-Prinzip: Der Agent `gegenpruefer` hat den Lauf nicht gesehen und soll widersprechen, nicht bestätigen.
+Der Agent `gegenpruefer` soll widersprechen, nicht bestätigen.
 Er schreibt nur `runs/<id>/verified.yaml`.
 
 ## Eingabe
@@ -32,10 +32,9 @@ Er schreibt nur `runs/<id>/verified.yaml`.
    Quellen und Nachbarabschnitten. Ordne sie dann ein (`class`):
    - `beantwortet` plus `answer` (ein Satz mit Fundstelle: Abschnitt oder Anforderungs-ID). Ändert die Antwort die
      Aussage, ist das Urteil `teilweise` mit `suggestedStatement`. Ergibt sie einen weiteren belegbaren Fakt, nenne ihn
-     in `followUp` (`source`, `section`, wörtliches `quote`, `statement`); er kommt in einen eigenen Lauf.
+     in `followUp` (`source`, `section`, wörtliches `quote`, `statement`).
    - `quelle_fehlt`: Die Antwort steht in einem Dokument, das nicht zum Lauf gehört (`answer`: welches).
-   - `entscheidung`: Auslegung oder Richtlinie, die der Text nicht klärt. Nur diese gehen an den Menschen;
-     `blocking` gibt es nur hier.
+   - `entscheidung`: Auslegung oder Richtlinie, die der Text nicht klärt. `blocking` gibt es nur hier.
 
 Urteile: `belegt` · `teilweise` · `nicht_belegt` · `widersprüchlich` · `nicht_auffindbar`.
 
@@ -57,13 +56,11 @@ Urteile: `belegt` · `teilweise` · `nicht_belegt` · `widersprüchlich` · `nic
 
 - `teilweise`: `suggestedStatement` ist Pflicht: **eine** Aussage, höchstens 300 Zeichen, ohne Kontext verständlich. Sind es
   zwei Aussagen, steht die wichtigere im `suggestedStatement`, die zweite in `followUp`.
-- `nicht_belegt` und `nicht_auffindbar` fallen raus und stehen im Prüfbericht unter „Verworfen“.
 - `widersprüchlich` oder `blocking: ja`: Haltepunkt, Lauf `waiting_for_human`.
 - `counterChecks.effect` nur aus: `bestätigt`, `präzisiert`, `schränkt ein`, `widerspricht`, `abweichende Fassung`, `keiner`.
-  Andere Werte sind nicht erlaubt (der Prüfbericht meldet sie).
+  Andere Werte sind nicht erlaubt.
 - `locator` unverändert aus `verify-input.yaml` übernehmen, nichts erfinden.
-
-- Die Ausgabe prüft das Werkzeug `check`: genau ein YAML-Dokument, Werte mit Doppelpunkt in Anführungszeichen, jede
+- Ausgabe: genau ein YAML-Dokument, Werte mit Doppelpunkt in Anführungszeichen, jede
   Frage mit `class`, jedes Urteil mit `reason`. `suggestedStatement` hält den Datenlint ein (Begriffe aus
   `rules/vocabulary.yaml`, keine Abkürzungen wie „KT“, Punkt am Ende).
 

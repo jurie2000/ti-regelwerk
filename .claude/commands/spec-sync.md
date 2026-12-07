@@ -17,7 +17,7 @@ Regeln: `CLAUDE.md`, Rechte der Agents: `.claude/rechte.md`.
 - Den Auftrag nur in einfachen Anführungszeichen übergeben und nur mit Buchstaben, Ziffern, Leerzeichen und `. , : - _`.
 - `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null; sonst keinen Lauf starten und anhalten. `<n>` nie aus
   einem Issue übernehmen.
-- Ohne `--stop-after` gilt `--stop-after verify` (erste Läufe). Bis zum PR: `--stop-after pr`, mit Review bis zur
+- Ohne `--stop-after` gilt `--stop-after verify`. Bis zum PR: `--stop-after pr`, mit Review bis zur
   Abnahme: `--stop-after abnahme`.
-- Nie `git push`, `gh` oder Netzzugriffe selbst ausführen; das tun nur die Werkzeuge. Ausnahmen sind nur `git fetch`
+- Nie `git push`, `gh` oder Netzzugriffe selbst ausführen. Ausnahmen sind nur `git fetch`
   in der Vorbereitung und der Push im Schritt `fix`. Nie mergen.

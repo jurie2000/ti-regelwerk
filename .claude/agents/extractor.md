@@ -28,7 +28,7 @@ Arbeite nach dem Skill `spec-sync-extract`.
 - Schreibe `runs/<id>/candidates.yaml` und `runs/<id>/coverage.yaml`.
 - Zitate wörtlich aus dem Abschnittstext, Aussagen in eigenen Worten.
 - Das Schlüsselwort der Stelle bleibt in der Aussage (MUSS bleibt „muss“, KANN bleibt „kann“), eine Aussage je Kandidat
-  (kein Semikolon, kein „sowie“). Kein `confidence`: das leitet `locate` ab.
+  (kein Semikolon, kein „sowie“). Kein `confidence`.
 
 ## Grenzen
 
