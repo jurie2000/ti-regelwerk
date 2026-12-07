@@ -14,8 +14,9 @@ eingabe:
       Leer = Modus spec über alle Quellen.
 
 status:
-  # Statusmodell je Schritt und Gesamtstatus
-  werte: [pending, running, done, failed, waiting_for_human, skipped]
+  # schritt setzt die Hauptsitzung per run-state. gesamt wird daraus berechnet (RunState.overall).
+  schritt: [pending, running, done, failed, waiting_for_human, skipped]
+  gesamt: [pending, running, done, failed, waiting_for_human]
 
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]
@@ -230,8 +231,8 @@ laufstatus:
     runId: Lauf-ID (z. B. GitHub-Run-ID, string)
     startedAt: Zeitpunkt, ISO 8601 UTC
     auftrag: Freitext der Eingabe (leer = alle Quellen)
-    steps: Liste aus {id, status, note?}, id aus schritte, status aus status.werte
-    status: Gesamtstatus, aus status.werte
+    steps: Liste aus {id, status, note?}, id aus schritte, status aus status.schritt
+    status: Gesamtstatus, aus status.gesamt
     pr: Verweis auf den PR (URL), nur wenn vorhanden
   beispiel:
     runId: "123456789"

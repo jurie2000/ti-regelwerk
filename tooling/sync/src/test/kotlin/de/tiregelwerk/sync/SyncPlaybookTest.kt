@@ -22,8 +22,9 @@ class SyncPlaybookTest {
     }
 
     @Test
-    fun `STATUSES gleich status werte im Playbook`() {
-        assertEquals(RunState.STATUSES, playbook["status"]["werte"].map { it.asText() })
+    fun `Statuslisten gleich status schritt und gesamt im Playbook`() {
+        assertEquals(RunState.STEP_STATUSES, playbook["status"]["schritt"].map { it.asText() })
+        assertEquals(RunState.OVERALL_STATUSES, playbook["status"]["gesamt"].map { it.asText() })
     }
 
     @Test

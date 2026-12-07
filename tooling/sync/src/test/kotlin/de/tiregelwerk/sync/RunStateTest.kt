@@ -56,6 +56,15 @@ class RunStateTest {
     }
 
     @Test
+    fun `Gesamtstatus liefert genau die Werte aus OVERALL_STATUSES`() {
+        val results =
+            RunState.STEP_STATUSES.flatMap { a ->
+                RunState.STEP_STATUSES.map { b -> RunState.overall(listOf(StepState("a", a), StepState("b", b))) }
+            }
+        assertEquals(RunState.OVERALL_STATUSES.toSet(), results.toSet())
+    }
+
+    @Test
     fun `Gesamtstatus wird aus den Schritten abgeleitet`() {
         fun overall(vararg status: String) = RunState.overall(status.mapIndexed { i, st -> StepState("s$i", st) })
         assertEquals("pending", overall("pending", "pending"))

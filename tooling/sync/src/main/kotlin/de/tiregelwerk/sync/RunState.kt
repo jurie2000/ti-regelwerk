@@ -11,7 +11,7 @@ import java.nio.file.StandardCopyOption
 import java.time.Instant
 import kotlin.io.path.exists
 
-/** Ein Schritt im Lauf: `id` aus [RunState.STEPS], `status` aus [RunState.STATUSES]. */
+/** Ein Schritt im Lauf: `id` aus [RunState.STEPS], `status` aus [RunState.STEP_STATUSES]. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class StepState(
     val id: String,
@@ -51,8 +51,11 @@ data class RunState(
                 "abnahme",
             )
 
-        /** Gleich `status.werte` im Playbook. */
-        val STATUSES = listOf("pending", "running", "done", "failed", "waiting_for_human", "skipped")
+        /** Gleich `status.schritt` im Playbook. */
+        val STEP_STATUSES = listOf("pending", "running", "done", "failed", "waiting_for_human", "skipped")
+
+        /** Ergebnisse von [overall], gleich `status.gesamt` im Playbook. */
+        val OVERALL_STATUSES = STEP_STATUSES - "skipped"
 
         fun new(
             runId: String,
@@ -104,8 +107,8 @@ class RunStateStore(
     ): RunState {
         require(RUN_ID.matches(runId) && runId !in RESERVED) { "Ungültige Lauf-ID: $runId" }
         require(step in RunState.STEPS) { "Unbekannter Schritt: $step (erlaubt: ${RunState.STEPS.joinToString()})" }
-        require(status in RunState.STATUSES) {
-            "Unbekannter Status: $status (erlaubt: ${RunState.STATUSES.joinToString()})"
+        require(status in RunState.STEP_STATUSES) {
+            "Unbekannter Status: $status (erlaubt: ${RunState.STEP_STATUSES.joinToString()})"
         }
         require(note == null || TEXT.matches(note)) { "Ungültige Notiz (höchstens 500 Zeichen, keine Steuerzeichen)" }
         require(auftrag.isEmpty() || TEXT.matches(auftrag)) {
