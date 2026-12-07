@@ -20,6 +20,7 @@ import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
+import de.tiregelwerk.sync.vorbereitung.umsetzung.Prepare
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.PrintStream
@@ -41,6 +42,7 @@ private const val USAGE =
   assign-ids --run <id> [--root <pfad>]
   check --run <id> --step <triage|extract|verify> [--root <pfad>]
   split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
+  prepare [--auftrag <text>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
   check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
@@ -139,10 +141,14 @@ internal val COMMANDS =
                 val n = Split.run(root(o), o.getValue("run"), o.getValue("to"), sources)
                 out.println("${o.getValue("to")}: $n Kandidaten aus ${sources.joinToString()}")
             },
+        "prepare" to
+            Command(emptyList(), listOf("auftrag", "root", "session")) { o, out ->
+                val r = Prepare().run(root(o), o["auftrag"] ?: "", session(o))
+                out.println("Lauf-ID: ${r.runId}\nWorktree: ${r.worktree}")
+            },
         "preflight" to
             Command(emptyList(), listOf("root", "session")) { o, out ->
-                val session = (o["session"] ?: System.getenv("CLAUDE_PROJECT_DIR"))?.let { Path.of(it) }
-                out.println("preflight ok: ${Preflight().run(root(o), session)}")
+                out.println("preflight ok: ${Preflight().run(root(o), session(o))}")
             },
         "agent-input" to
             Command(listOf("run", "agent"), listOf("paket", "root")) { o, out ->
@@ -152,6 +158,8 @@ internal val COMMANDS =
     )
 
 private fun root(o: Map<String, String>) = Path.of(o["root"] ?: ".")
+
+private fun session(o: Map<String, String>) = (o["session"] ?: System.getenv("CLAUDE_PROJECT_DIR"))?.let { Path.of(it) }
 
 private fun fixtures(o: Map<String, String>) = o["fixtures"]?.let { Path.of(it) }
 

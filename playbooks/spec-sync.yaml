@@ -29,13 +29,10 @@ aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <La
 
 # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
-  - "Lauf-ID erzeugen: `date -u +%Y%m%d-%H%M%S`."
-  - "Ordner ohne Branch anlegen: `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`."
-  - "Alle Befehle arbeiten in diesem Ordner (`<Worktree>`)."
-  - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
-  - 'Startprüfung: `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`.'
+  - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"prepare --auftrag '<Auftrag>'\"` (leerer Auftrag: ohne `--auftrag`)."
   - "Exit ungleich 0: keinen Agent starten, Meldungen nennen, anhalten."
-  - "Lauf anlegen: `run-state --run <Lauf-ID> --step triage --status running --auftrag '<Auftrag>'` (Aufruf wie `aufruf`)."
+  - "`Lauf-ID` und `Worktree` aus der Ausgabe übernehmen. Alle weiteren Befehle arbeiten in `<Worktree>`."
+  - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
 
 regeln:
   status:
@@ -164,7 +161,7 @@ schritte:
     skill: spec-sync-propose
     befehl: assign-ids
     ablauf:
-      - "Erneut `preflight`."
+      - 'Erneut `preflight`: `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`.'
       - "Ist die einzige Meldung, dass der Stand nicht `origin/main` ist: den darin genannten `git -C <Worktree> checkout --detach origin/main` ausführen, `scope` erneut ausführen, `preflight` wiederholen."
       - "Tool `assign-ids`: vergibt Fakt-IDs und `factPrefix` (`fact-ids.yaml`)."
       - "`agent-input`."

@@ -3,6 +3,7 @@ package de.tiregelwerk.sync.vorbereitung.pruefung
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
+import de.tiregelwerk.sync.vorbereitung.umsetzung.Prepare
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -11,8 +12,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
 import java.nio.file.Path
 import java.time.Duration
+import java.time.Instant
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertContains
@@ -236,6 +239,41 @@ class PreflightTest {
         assertContains(message, "Zeitüberschreitung nach 100 ms")
         assertContains(message, "in ${main.toRealPath()}")
         assertContains(message, "Hook-Profil abnahme")
+    }
+
+    private fun prepare() =
+        Prepare(preflight = Preflight(home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") })
+            .run(main, "spec gemSpec_KT")
+
+    private val prepared get() = tmp.toRealPath().resolve("repo-sync-20261207-050000")
+
+    @Test
+    fun `prepare legt Worktree und Laufstatus an`() {
+        val result = prepare()
+
+        assertEquals("20261207-050000", result.runId)
+        assertEquals(prepared, result.worktree)
+        assertContains(prepared.resolve("runs/20261207-050000/state.json").readText(), "spec gemSpec_KT")
+    }
+
+    @Test
+    fun `prepare legt bei fehlgeschlagener Startprüfung keinen Laufstatus an`() {
+        mainFile(".claude/settings.json", "{")
+
+        assertContains(assertThrows<IllegalArgumentException> { prepare() }.message!!, "Einstellungen nicht lesbar")
+        assertTrue(prepared.exists())
+        assertFalse(prepared.resolve("runs").exists())
+    }
+
+    @Test
+    fun `prepare lehnt abweichenden Werkzeug-Code ohne Worktree ab`() {
+        mainFile("tooling/x.txt", "geändert\n")
+        mainFile("tooling/neu.kt", "x\n")
+
+        val message = assertThrows<IllegalArgumentException> { prepare() }.message!!
+
+        assertContains(message, "tooling/x.txt, tooling/neu.kt")
+        assertFalse(prepared.exists())
     }
 
     @Test
