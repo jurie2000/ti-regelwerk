@@ -2,9 +2,10 @@ package de.tiregelwerk.sync.verify.pruefung
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
-import de.tiregelwerk.sync.gemeinsam.pruefung.textValue
+import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
+import java.nio.file.Files
 
 private val CLASSES = setOf("beantwortet", "quelle_fehlt", "entscheidung")
 
@@ -20,7 +21,7 @@ internal fun CheckContext.verify(complete: Boolean) {
 private fun CheckContext.judgements(candidates: Map<String, JsonNode>): Set<String> {
     val judged = mutableSetOf<String>()
     for (v in entries("verified.yaml", "verified")) {
-        val id = v.textValue("candidate")
+        val id = v.textAt("candidate")
         if (id == null) {
             out += "verified.yaml: Eintrag ohne candidate"
             continue
@@ -46,11 +47,11 @@ private fun CheckContext.judgement(
 ) {
     fields(at, v, "verdict", "reason")
     questions(at, v)
-    val verdict = v.textValue("verdict") ?: return
+    val verdict = v.textAt("verdict") ?: return
     if (verdict !in Verdicts.ALL) out += "$at: unbekanntes verdict ${show(verdict)} (erlaubt: ${Verdicts.ALL.joinToString()})"
     if (verdict == "teilweise") fields(at, v, "suggestedStatement")
     if (verdict in Verdicts.KEPT) {
-        lint(at, Verdicts.adoptedStatement(verdict, candidate?.textValue("statement"), v.textValue("suggestedStatement")))
+        lint(at, Verdicts.adoptedStatement(verdict, candidate?.textAt("statement"), v.textAt("suggestedStatement")))
     }
 }
 
@@ -59,7 +60,15 @@ private fun CheckContext.questions(
     v: JsonNode,
 ) {
     if (v.hasNonNull("questions") && !v["questions"].isArray) out += "$at: questions muss eine Liste sein"
-    v.list("questions").filter { it.textValue("class") !in CLASSES }.forEach {
-        out += "$at: questions.class muss ${CLASSES.joinToString()} sein (ist: ${show(it.textValue("class"))})"
+    v.list("questions").filter { it.textAt("class") !in CLASSES }.forEach {
+        out += "$at: questions.class muss ${CLASSES.joinToString()} sein (ist: ${show(it.textAt("class"))})"
     }
+}
+
+private fun CheckContext.notLocated(): Set<String> {
+    if (!Files.exists(dir.resolve("located.yaml"))) return emptySet()
+    return entries("located.yaml", "results")
+        .filter { it.textAt("status") == "nicht_auffindbar" }
+        .mapNotNull { it.textAt("candidate") }
+        .toSet()
 }

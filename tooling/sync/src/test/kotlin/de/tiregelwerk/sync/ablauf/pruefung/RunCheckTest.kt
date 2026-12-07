@@ -1,7 +1,6 @@
-package de.tiregelwerk.sync.gemeinsam.pruefung
+package de.tiregelwerk.sync.ablauf.pruefung
 
 import de.tiregelwerk.sync.extract.pruefung.Coverage
-import de.tiregelwerk.sync.extract.pruefung.extract
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.run
 import de.tiregelwerk.sync.scope.umsetzung.Scope

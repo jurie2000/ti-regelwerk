@@ -27,6 +27,7 @@ optionen:
 # <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
 aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
 
+# Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
   - "Lauf-ID erzeugen: `date -u +%Y%m%d-%H%M%S`."
   - "Ordner ohne Branch anlegen: `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`."

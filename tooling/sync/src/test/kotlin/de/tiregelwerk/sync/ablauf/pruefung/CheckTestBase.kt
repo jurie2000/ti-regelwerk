@@ -1,4 +1,4 @@
-package de.tiregelwerk.sync.gemeinsam.pruefung
+package de.tiregelwerk.sync.ablauf.pruefung
 
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.io.TempDir

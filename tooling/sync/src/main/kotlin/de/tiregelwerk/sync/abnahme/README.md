@@ -3,7 +3,7 @@
 Endkontrolle vor der menschlichen Freigabe.
 
 **Eingabe:** Pull Request, `review/<pr>.yaml` (nur lokal)
-**Ausgabe:** Befunde bzw. Entscheidung
+**Ausgabe:** abgenommen oder abgelehnt mit Punkten
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 

@@ -2,7 +2,7 @@ package de.tiregelwerk.sync.pr.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.extract.pruefung.CoverageReport
-import de.tiregelwerk.sync.extract.umsetzung.PackagesReport
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown
 import de.tiregelwerk.sync.gemeinsam.umsetzung.NaturalOrder
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
@@ -11,7 +11,6 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
-import de.tiregelwerk.sync.triage.pruefung.triage
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,17 +19,6 @@ import java.nio.file.Path
 internal object ReportInput {
     /** Das LLM liefert Kandidaten in wechselnder Reihenfolge; der Bericht ordnet sie fest nach ID. */
     private val CANDIDATE_ORDER = compareBy<JsonNode, String>(NaturalOrder) { it.str("id").orEmpty() }
-
-    private val WS = Regex("\\s+")
-
-    fun norm(s: String?) = s.orEmpty().replace(WS, " ").trim()
-
-    fun cell(s: String?) = norm(s).replace("|", "\\|")
-
-    private val MARKDOWN = Regex("[\\[\\]()<>!@`]")
-
-    /** Freitext des LLM im Prüfbericht und PR-Text: Links, Bilder, HTML und Erwähnungen werden zu reinem Text. */
-    fun inline(s: String?) = cell(s).replace(MARKDOWN) { "\\" + it.value }
 
     fun listFile(
         file: Path,
@@ -96,12 +84,12 @@ internal object ReportInput {
                     if (idToCandidate != null) {
                         accepted.firstOrNull { it.candidate.str("id") == idToCandidate[f.str("id")] }
                     } else {
-                        accepted.firstOrNull { statementOf(it) == norm(f.str("statement")) }
+                        accepted.firstOrNull { statementOf(it) == Markdown.norm(f.str("statement")) }
                     }
             }
 
         fun statementOf(l: Link) =
-            norm(Verdicts.adoptedStatement(l.verdict, l.candidate.str("statement"), l.verified.str("suggestedStatement")))
+            Markdown.norm(Verdicts.adoptedStatement(l.verdict, l.candidate.str("statement"), l.verified.str("suggestedStatement")))
 
         fun locator(l: Link): JsonNode? =
             l.verified?.get("locator")?.takeIf { it.isObject } ?: located[l.candidate.str("id")]?.get("locator")?.takeIf { it.isObject }
@@ -119,7 +107,7 @@ internal object ReportInput {
                     loc.str("page")?.let { "S. $it" },
                     req,
                 ).joinToString(", ")
-            return loc.str("link")?.let { "[${cell(text)}]($it)" } ?: cell(text)
+            return loc.str("link")?.let { "[${Markdown.cell(text)}]($it)" } ?: Markdown.cell(text)
         }
     }
 

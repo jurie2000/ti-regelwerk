@@ -2,8 +2,8 @@
 
 Eine Review-Runde über die geänderten Daten.
 
-**Eingabe:** Pull Request, `review/<pr>.yaml` (nur lokal)
-**Ausgabe:** Befunde bzw. Entscheidung
+**Eingabe:** Pull Request
+**Ausgabe:** `review/<pr>.yaml` mit Befunden (nur lokal)
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 

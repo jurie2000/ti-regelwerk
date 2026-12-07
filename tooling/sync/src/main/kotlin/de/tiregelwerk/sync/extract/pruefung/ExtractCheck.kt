@@ -3,7 +3,7 @@ package de.tiregelwerk.sync.extract.pruefung
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
-import de.tiregelwerk.sync.gemeinsam.pruefung.textValue
+import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 
@@ -14,7 +14,7 @@ private val SECTION = Regex("""\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*""")
 private const val MAX_REASON = 120
 
 internal fun CheckContext.extract() {
-    candidates().forEach { (id, c) -> lint("candidates.yaml: ${show(id)}", c.textValue("statement")) }
+    candidates().forEach { (id, c) -> lint("candidates.yaml: ${show(id)}", c.textAt("statement")) }
     coverage()
 }
 
@@ -22,7 +22,7 @@ private fun CheckContext.coverage() {
     val coverage = read("coverage.yaml") ?: return
     val read = entries("coverage.yaml", "read")
     read.forEachIndexed { i, r -> fields("coverage.yaml: read ${i + 1}", r, "source", "section") }
-    val distinct = read.map { it.textValue("source") to it.textValue("section") }.distinct().size
+    val distinct = read.map { it.textAt("source") to it.textAt("section") }.distinct().size
     if (distinct > Packages.MAX_SECTIONS) {
         out += "coverage.yaml: $distinct Abschnitte gelesen, höchstens ${Packages.MAX_SECTIONS} je Paket"
     }
@@ -42,9 +42,9 @@ private fun CheckContext.rejectedText(
     r: JsonNode,
 ) {
     fields(at, r, "source", "section")
-    if (r.textValue("source")?.let(RunFiles.SOURCE_ID::matches) == false) out += "$at: source ist keine gültige Quellen-ID"
-    if (r.textValue("section")?.let(SECTION::matches) == false) out += "$at: section ist keine Abschnittsnummer"
-    if ((r.textValue("reason")?.length ?: 0) > MAX_REASON) out += "$at: reason länger als $MAX_REASON Zeichen"
+    if (r.textAt("source")?.let(RunFiles.SOURCE_ID::matches) == false) out += "$at: source ist keine gültige Quellen-ID"
+    if (r.textAt("section")?.let(SECTION::matches) == false) out += "$at: section ist keine Abschnittsnummer"
+    if ((r.textAt("reason")?.length ?: 0) > MAX_REASON) out += "$at: reason länger als $MAX_REASON Zeichen"
 }
 
 /** Gelesene Abschnitte, die laut `packages.yaml` zu einem anderen Paket gehören, bearbeitet ein Folgelauf. */
@@ -54,10 +54,10 @@ private fun CheckContext.otherPackageReads(read: List<JsonNode>) {
         Packages
             .packages(dir)
             .flatMap { p ->
-                p.list("sections").map { (it.textValue("source") to it.textValue("section")) to p["number"]?.asInt() }
+                p.list("sections").map { (it.textAt("source") to it.textAt("section")) to p["number"]?.asInt() }
             }.toMap()
     read.forEachIndexed { i, r ->
-        val other = owner[r.textValue("source") to r.textValue("section")]
+        val other = owner[r.textAt("source") to r.textAt("section")]
         if (other != null && other != current) out += "coverage.yaml: read ${i + 1} gehört zu Paket $other, nicht zu Paket $current"
     }
 }

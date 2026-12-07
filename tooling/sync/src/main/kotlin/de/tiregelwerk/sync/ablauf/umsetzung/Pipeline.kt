@@ -1,22 +1,27 @@
-package de.tiregelwerk.sync.gemeinsam.umsetzung
+package de.tiregelwerk.sync.ablauf.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.ablauf.pruefung.CheckStep
+import de.tiregelwerk.sync.ablauf.pruefung.RunCheck
+import de.tiregelwerk.sync.discover.pruefung.SELECTION_REVIEW
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
-import de.tiregelwerk.sync.extract.pruefung.extract
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckStep
-import de.tiregelwerk.sync.gemeinsam.pruefung.RunCheck
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunState
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
-import de.tiregelwerk.sync.triage.pruefung.triage
-import de.tiregelwerk.sync.verify.pruefung.verify
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.validate.Review
 import de.tiregelwerk.validate.Severity
@@ -138,9 +143,9 @@ class Pipeline(
         if (mode() != "neu") return Outcome.Done("${catalog.size} Dokumente im Katalog")
         val selected = fixtureTree("selection.yaml")["selected"]
         if (selected == null || selected.isEmpty) return Outcome.Stop("Kein passendes Dokument im Katalog")
-        copy(RunCheck.SELECTION_REVIEW)
+        copy(SELECTION_REVIEW)
         RunCheck.requireValid(root, runId, CheckStep.TRIAGE)
-        val gaps = RunFiles.yaml.readTree(dir.resolve(RunCheck.SELECTION_REVIEW).toFile())["gaps"].size()
+        val gaps = RunFiles.yaml.readTree(dir.resolve(SELECTION_REVIEW).toFile())["gaps"].size()
         return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt, $gaps Lücken")
     }
 

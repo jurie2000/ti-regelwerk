@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.sections.umsetzung
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
@@ -45,6 +46,16 @@ data class TocEntry(
     /** Zahl der Anforderungs-Kopfzeilen im Abschnitt; nur gesetzt, wenn > 0. */
     val requirements: Int? = null,
 )
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+internal data class Toc(
+    val sections: List<TocEntry>,
+) {
+    companion object {
+        /** Zulässiger Dateiname eines Abschnittstexts. */
+        val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
+    }
+}
 
 /** Zerlegt Dokumente in Abschnitte nach Überschriften-Nummern. Abschnitte ohne eigenen Text entfallen. */
 object Sectioner {

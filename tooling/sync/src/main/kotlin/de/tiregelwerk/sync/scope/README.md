@@ -17,6 +17,6 @@ Vorher läuft die Prüfung von `triage.yaml`. Neue URLs müssen im Katalog (oder
 
 ## Wer liest das Ergebnis
 
-`sources-check` und `propose`.
+`sources-check`, `sections`, `propose`.
 
 Wann der Lauf anhält: `haltepunkt` im [Playbook](../../../../../../../../../playbooks/spec-sync.yaml).

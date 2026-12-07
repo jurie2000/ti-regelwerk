@@ -1,12 +1,13 @@
-package de.tiregelwerk.sync.gemeinsam.umsetzung
+package de.tiregelwerk.sync.ablauf.umsetzung
 
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.extract.umsetzung.Packages
-import de.tiregelwerk.sync.triage.pruefung.triage
+import de.tiregelwerk.sync.extract.umsetzung.SectionInput
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.verify.umsetzung.LocateResult
 import de.tiregelwerk.sync.verify.umsetzung.Locator
-import de.tiregelwerk.sync.verify.umsetzung.Toc
 import java.nio.file.Path
 import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
@@ -42,15 +43,6 @@ data class VerifyInput(
     val status: String,
     val reason: String?,
     val locator: Locator?,
-)
-
-/** Abschnitt in `extract-input.yaml`, dessen Titel oder Anforderungstitel ein Stichwort aus `triage.yaml` enthält. */
-data class SectionInput(
-    val source: String,
-    val section: String,
-    val file: String,
-    val title: String,
-    val requirements: Int,
 )
 
 /**
@@ -148,7 +140,7 @@ object AgentInput {
         val tocName = "text/${source.name}/toc.yaml"
         val tocFile = required(source, "toc.yaml")
         val toc = RunFiles.reading(tocName) { RunFiles.yaml.readValue<Toc>(tocFile.toFile()) }
-        require(toc.sections.all { Locate.FILE.matches(it.file) }) { "$tocName: sections.file mit unzulässigem Namen" }
+        require(toc.sections.all { Toc.FILE.matches(it.file) }) { "$tocName: sections.file mit unzulässigem Namen" }
         return toc.sections
             .filter { entry ->
                 val titles = (listOf(entry.title) + requirements[entry.number].orEmpty()).map { it.lowercase() }

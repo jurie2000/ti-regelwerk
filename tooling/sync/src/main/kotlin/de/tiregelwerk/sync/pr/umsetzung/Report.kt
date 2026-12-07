@@ -1,6 +1,8 @@
 package de.tiregelwerk.sync.pr.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown.cell
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown.norm
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
@@ -9,16 +11,13 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Entry
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Inputs
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Link
-import de.tiregelwerk.sync.pr.umsetzung.ReportInput.cell
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.load
-import de.tiregelwerk.sync.pr.umsetzung.ReportInput.norm
-import de.tiregelwerk.sync.triage.pruefung.triage
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * Prüfbericht für die menschliche Abnahme, erzeugt aus `verified.yaml`, `candidates.yaml`,
- * `located.yaml`, `sources.yaml` und dem Diff von `data/` gegen `HEAD`. Kein LLM-Text. Fakten werden den Kandidaten über `fact-ids.yaml`
+ * `located.yaml`, `sources.yaml` und dem Diff von `data/` gegen `HEAD`. Erzeugt vom Werkzeug, zitiert Texte der Agents. Fakten werden den Kandidaten über `fact-ids.yaml`
  * zugeordnet, ohne diese Datei über die Aussage (bei `teilweise` über `suggestedStatement`); Neues ohne Beleg steht unter „Was prüfen?“.
  */
 object Report {

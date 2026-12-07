@@ -3,7 +3,8 @@ package de.tiregelwerk.sync.gemeinsam.umsetzung
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import de.tiregelwerk.sync.COMMANDS
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckStep
+import de.tiregelwerk.sync.ablauf.pruefung.CheckStep
+import de.tiregelwerk.sync.ablauf.umsetzung.Agent
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path

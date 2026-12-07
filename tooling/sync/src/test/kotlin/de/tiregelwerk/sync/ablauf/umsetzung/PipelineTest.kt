@@ -1,9 +1,10 @@
-package de.tiregelwerk.sync.gemeinsam.umsetzung
+package de.tiregelwerk.sync.ablauf.umsetzung
 
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunState
+import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.run
-import de.tiregelwerk.sync.triage.pruefung.triage
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows

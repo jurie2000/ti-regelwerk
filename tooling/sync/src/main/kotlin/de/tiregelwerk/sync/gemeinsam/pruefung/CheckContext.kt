@@ -3,75 +3,32 @@ package de.tiregelwerk.sync.gemeinsam.pruefung
 import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.DeserializationFeature
 import com.fasterxml.jackson.databind.JsonNode
-import de.tiregelwerk.sync.extract.pruefung.extract
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
-import de.tiregelwerk.sync.triage.pruefung.triage
-import de.tiregelwerk.sync.verify.pruefung.verify
 import de.tiregelwerk.validate.DataLint
 import de.tiregelwerk.validate.Vocabulary
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
-/** Agent-Schritte, deren Ausgabe `check` prüft. */
-enum class CheckStep {
-    TRIAGE,
-    EXTRACT,
-    VERIFY,
-    ;
-
-    val id = name.lowercase()
-
-    companion object {
-        fun of(id: String): CheckStep =
-            requireNotNull(entries.firstOrNull { it.id == id }) {
-                "Keine Prüfung für Schritt $id (erlaubt: ${entries.joinToString { it.id }})"
-            }
-    }
-}
-
 /** Zeichen, die in keiner Meldung stehen: Steuer- und Formatzeichen. */
 internal val UNPRINTABLE = Regex("[\\p{Cc}\\p{Cf}]")
 
-/**
- * `check`: prüft die Ausgabe eines Agent-Schritts (YAML lesbar, Pflichtfelder, erlaubte Werte) und wendet die
- * Textregeln des Datenlints schon auf die Aussagen der Kandidaten an. `scope`, `coverage` und `assign-ids` rufen
- * dieselbe Prüfung auf, bevor sie die Datei verwenden. Fehlt eine Eingabedatei, wirft die Prüfung
- * [NoSuchFileException].
- */
-object RunCheck {
-    /** Ergebnis des `lueckenpruefer` (Schritt `discover`). */
-    internal const val SELECTION_REVIEW = "selection-review.yaml"
+/** Führt [check] für den Lauf aus und liefert die Meldungen. */
+internal fun checkProblems(
+    root: Path,
+    runId: String,
+    check: CheckContext.() -> Unit,
+): List<String> = CheckContext(root, RunFiles.runDir(root, runId)).apply(check).out
 
-    /**
-     * Wirft [IllegalArgumentException] mit allen Meldungen, eine je Zeile. Ohne [complete] darf in `verify` ein Urteil
-     * fehlen (`assign-ids` vergibt dann keine ID).
-     */
-    fun requireValid(
-        root: Path,
-        runId: String,
-        step: CheckStep,
-        complete: Boolean = true,
-    ) {
-        val problems = problems(root, runId, step, complete)
-        require(problems.isEmpty()) { problems.joinToString("\n") }
-    }
-
-    fun problems(
-        root: Path,
-        runId: String,
-        step: CheckStep,
-        complete: Boolean = true,
-    ): List<String> {
-        val check = CheckContext(root, RunFiles.runDir(root, runId))
-        when (step) {
-            CheckStep.TRIAGE -> check.triage()
-            CheckStep.EXTRACT -> check.extract()
-            CheckStep.VERIFY -> check.verify(complete)
-        }
-        return check.out
-    }
+/** Wirft [IllegalArgumentException] mit allen Meldungen von [check], eine je Zeile. */
+internal fun requireCheck(
+    root: Path,
+    runId: String,
+    check: CheckContext.() -> Unit,
+) {
+    val problems = checkProblems(root, runId, check)
+    require(problems.isEmpty()) { problems.joinToString("\n") }
 }
 
 /** Gemeinsamer Zustand einer Prüfung: Meldungen und Lesehilfen für die Schritt-Prüfungen. */
@@ -96,20 +53,12 @@ internal class CheckContext(
     fun candidates(): Map<String, JsonNode> {
         val result = linkedMapOf<String, JsonNode>()
         entries("candidates.yaml", "candidates").forEachIndexed { i, c ->
-            val id = c.textValue("id")
+            val id = c.textAt("id")
             val name = id?.let { show(it) } ?: "Eintrag ${i + 1}"
             fields("candidates.yaml: $name", c, "id", "source", "section", "quote", "statement")
             if (id != null && result.put(id, c) != null) out += "candidates.yaml: Kandidat $name doppelt"
         }
         return result
-    }
-
-    fun notLocated(): Set<String> {
-        if (!Files.exists(dir.resolve("located.yaml"))) return emptySet()
-        return entries("located.yaml", "results")
-            .filter { it.textValue("status") == "nicht_auffindbar" }
-            .mapNotNull { it.textValue("candidate") }
-            .toSet()
     }
 
     fun lint(
@@ -127,7 +76,7 @@ internal class CheckContext(
         node: JsonNode,
         vararg names: String,
     ) {
-        names.filter { node.textValue(it) == null }.forEach { out += "$at: $it fehlt oder ist kein Text (in Anführungszeichen setzen)" }
+        names.filter { node.textAt(it) == null }.forEach { out += "$at: $it fehlt oder ist kein Text (in Anführungszeichen setzen)" }
     }
 
     /** Liste [key] in [name]; mit [optional] darf der Schlüssel fehlen. */
@@ -182,4 +131,4 @@ internal class CheckContext(
 private const val MAX_SHOWN = 80
 
 /** Nicht leerer Text unter [key]. */
-internal fun JsonNode.textValue(key: String) = this[key]?.textValue()?.takeIf { it.isNotBlank() }
+internal fun JsonNode.textAt(key: String) = this[key]?.textValue()?.takeIf { it.isNotBlank() }

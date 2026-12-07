@@ -5,8 +5,7 @@ import de.tiregelwerk.model.CatalogLoader
 import de.tiregelwerk.model.Flow
 import de.tiregelwerk.sync.discover.umsetzung.Catalog
 import de.tiregelwerk.sync.discover.umsetzung.CatalogEntry
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckStep
-import de.tiregelwerk.sync.gemeinsam.pruefung.RunCheck
+import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.sourcescheck.umsetzung.ScopeSource
@@ -44,7 +43,7 @@ object Scope {
         fetcher: Fetcher = Fetcher(),
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
-        RunCheck.requireValid(root, runId, CheckStep.TRIAGE)
+        requireCheck(root, runId) { triage() }
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
         val mode = RunFiles.mode(triage)
 

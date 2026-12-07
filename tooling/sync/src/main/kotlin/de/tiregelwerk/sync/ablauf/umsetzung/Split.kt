@@ -1,10 +1,11 @@
-package de.tiregelwerk.sync.gemeinsam.umsetzung
+package de.tiregelwerk.sync.ablauf.umsetzung
 
 import com.fasterxml.jackson.core.JacksonException
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.databind.node.ArrayNode
 import com.fasterxml.jackson.databind.node.ObjectNode
-import de.tiregelwerk.sync.gemeinsam.pruefung.RunCheck
+import de.tiregelwerk.sync.discover.pruefung.SELECTION_REVIEW
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
@@ -110,7 +111,7 @@ object Split {
 
         private fun copyUnchanged() {
             // Die Lücken bleiben im Teil-Lauf entschieden, weil filterSelection fremde Quellen nach excluded verschiebt.
-            listOf("triage.yaml", "catalog.yaml", RunCheck.SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
+            listOf("triage.yaml", "catalog.yaml", SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
             requireNoSymlink(from.resolve("text"))
             sources.forEach { copyTree("text/$it") }
         }

@@ -2,7 +2,7 @@
 
 Arbeitet die belegten Aussagen als Entwurf in `data/` ein.
 
-**Eingabe:** `verified.yaml`, `located.yaml`, `data/`
+**Eingabe:** `candidates.yaml`, `verified.yaml`, `located.yaml`, `text/`, `triage.yaml`, `sources.yaml`, `scope.yaml`, `data/`
 **Ausgabe:** `fact-ids.yaml`, `data/`, `proposal.md`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.

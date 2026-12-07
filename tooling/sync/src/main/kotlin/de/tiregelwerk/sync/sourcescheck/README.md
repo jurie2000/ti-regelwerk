@@ -17,6 +17,6 @@ Abruf nur von erlaubten Hosts, auch bei Weiterleitungen.
 
 ## Wer liest das Ergebnis
 
-`sections`.
+`sections`, `locate`, `propose`, `pr`.
 
 Wann der Lauf anhält: `haltepunkt` im [Playbook](../../../../../../../../../playbooks/spec-sync.yaml).

@@ -3,7 +3,7 @@
 Behebt alle Befunde.
 
 **Eingabe:** Pull Request, `review/<pr>.yaml` (nur lokal)
-**Ausgabe:** Befunde bzw. Entscheidung
+**Ausgabe:** berichtigte `data/`, `status` und `nachweis` in `review/<pr>.yaml`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 

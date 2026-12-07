@@ -9,7 +9,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 ## Umsetzung
 
-Script `pr` (`umsetzung/Pr.kt`, `Report.kt`, `ReportInput.kt`). Der Prüfbericht enthält keinen LLM-Text.
+Script `pr` (`umsetzung/Pr.kt`, `Report.kt`, `ReportInput.kt`). Den Prüfbericht erzeugt das Script aus den Lauf-Dateien und `data/`; er zitiert Texte der Agents. Der PR-Text beginnt mit `proposal.md`.
 
 ## Prüfung
 

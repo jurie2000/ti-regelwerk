@@ -1,6 +1,6 @@
 package de.tiregelwerk.sync.verify.pruefung
 
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckTestBase
+import de.tiregelwerk.sync.ablauf.pruefung.CheckTestBase
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue

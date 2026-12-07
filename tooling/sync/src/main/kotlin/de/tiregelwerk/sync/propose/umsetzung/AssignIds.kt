@@ -1,15 +1,15 @@
 package de.tiregelwerk.sync.propose.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckStep
-import de.tiregelwerk.sync.gemeinsam.pruefung.RunCheck
+import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
+import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.sections.umsetzung.TocEntry
+import de.tiregelwerk.sync.verify.pruefung.verify
 import de.tiregelwerk.sync.verify.umsetzung.Locate
-import de.tiregelwerk.sync.verify.umsetzung.Toc
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -74,7 +74,7 @@ object AssignIds {
         runId: String,
     ): FactIds {
         val dir = RunFiles.runDir(root, runId)
-        RunCheck.requireValid(root, runId, CheckStep.VERIFY, complete = false)
+        requireCheck(root, runId) { verify(complete = false) }
         val result = compute(root, dir)
         RunFiles.writeYaml(dir.resolve(OUTPUT), result)
         return result

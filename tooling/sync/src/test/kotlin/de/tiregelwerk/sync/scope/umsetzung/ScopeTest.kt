@@ -1,7 +1,6 @@
 package de.tiregelwerk.sync.scope.umsetzung
 
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
-import de.tiregelwerk.sync.triage.pruefung.triage
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows

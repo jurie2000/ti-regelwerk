@@ -2,14 +2,14 @@
 
 Zerlegt die Dokumente in Abschnitte und Anforderungen.
 
-**Eingabe:** `sources.yaml`
+**Eingabe:** `sources.yaml`, `scope.yaml` (Modus)
 **Ausgabe:** `text/<quelle>/` mit `toc.yaml`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 ## Umsetzung
 
-Script `sections` (`umsetzung/Sections.kt`, `DocMeta.kt`, `Requirements.kt`).
+Zerlegt werden neue und geänderte Quellen, bei `korrektur` auch unveränderte. Script `sections` (`umsetzung/Sections.kt`, `DocMeta.kt`, `Requirements.kt`).
 
 ## Prüfung
 

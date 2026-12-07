@@ -5,7 +5,8 @@ import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.convertValue
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
-import de.tiregelwerk.sync.gemeinsam.umsetzung.reading
+import de.tiregelwerk.sync.sections.umsetzung.Requirements
+import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.sections.umsetzung.TocEntry
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourceResult
 import java.io.IOException
@@ -46,23 +47,10 @@ data class LocateResult(
     val warnings: List<String>? = null,
 )
 
-@JsonIgnoreProperties(ignoreUnknown = true)
-internal data class Toc(
-    val sections: List<TocEntry>,
-)
-
 /** `locate`: findet das Prüfzitat im zitierten Abschnitt und baut die Fundstelle. */
 object Locate {
-    internal val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private val CANDIDATE_ID = Regex("K-[0-9]{3,6}")
-    private const val REQ = """(?:[A-Z]+\d?-)?A_\d+(?:-\d+)?"""
-    private val REQ_ANY = Regex("""\b$REQ\b""")
-
-    /** Kopfzeile einer Anforderung `<ID> - <Titel>` (Gruppe 1 = ID, Gruppe 2 = Titel); einzige Definition, auch für `requirements.yaml`. */
-    internal val REQ_HEADING = Regex("""(?m)^\s*(?:\[=>]\s*)?($REQ)\s+[-–]\s+(\S.*)$""")
-
-    /** Endmarke eines Anforderungsblocks; Text danach gehört zu keiner Anforderung. */
-    internal const val REQ_END = "[<=]"
+    private val REQ_ANY = Regex("""\b${Requirements.REQ}\b""")
     private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
     private val MULTI_STATEMENT = Regex(""";|\bsowie\b""", RegexOption.IGNORE_CASE)
     private val CANONICAL =
@@ -150,7 +138,7 @@ object Locate {
     }
 
     /**
-     * Anforderung zum Zitat: die letzte Kopfzeile `ID - Titel` davor, außer ihr Block ist vor dem Zitat mit [REQ_END]
+     * Anforderung zum Zitat: die letzte Kopfzeile `ID - Titel` davor, außer ihr Block ist vor dem Zitat mit [Requirements.REQ_END]
      * geschlossen (dann `null`, Text ohne Anforderung). Ohne Kopfzeile davor jede ID davor.
      */
     fun requirement(
@@ -158,8 +146,8 @@ object Locate {
         range: IntRange,
     ): String? {
         val before = text.substring(0, range.last + 1)
-        val heading = REQ_HEADING.findAll(before).lastOrNull() ?: return REQ_ANY.findAll(before).lastOrNull()?.value
-        val end = text.indexOf(REQ_END, heading.range.last + 1)
+        val heading = Requirements.REQ_HEADING.findAll(before).lastOrNull() ?: return REQ_ANY.findAll(before).lastOrNull()?.value
+        val end = text.indexOf(Requirements.REQ_END, heading.range.last + 1)
         return if (end in 0 until range.first) null else heading.groupValues[1]
     }
 
@@ -274,7 +262,7 @@ object Locate {
                 .sections
                 .firstOrNull { it.number == c.section }
                 ?: return missing("Abschnitt ${c.section} nicht im Inhaltsverzeichnis von ${c.source}")
-        if (!FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
+        if (!Toc.FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
         val text = Files.readString(dir.resolve("text/${c.source}/${entry.file}"))
         val locator = locator(entry, text, c.quote, source.resolvedUrl) ?: return missing("Zitat nicht im Abschnitt ${c.section} gefunden")
         return LocateResult(c.id, "gefunden", locator = locator, confidence = confidence(locator), warnings = warnings)

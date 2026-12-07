@@ -3,10 +3,12 @@ package de.tiregelwerk.sync.discover.pruefung
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.discover.umsetzung.Catalog
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
-import de.tiregelwerk.sync.gemeinsam.pruefung.RunCheck
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
-import de.tiregelwerk.sync.gemeinsam.pruefung.textValue
+import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import java.nio.file.Files
+
+/** Ergebnis des `lueckenpruefer` (Schritt `discover`). */
+internal const val SELECTION_REVIEW = "selection-review.yaml"
 
 /** Höchstlänge eines Grunds laut Skill `spec-sync-luecken`. */
 private const val MAX_GAP_REASON = 200
@@ -23,7 +25,7 @@ internal fun CheckContext.selection(mode: String?) {
     excluded.forEachIndexed { i, s -> fields("selection.yaml: excluded ${i + 1}", s, "url", "reason") }
     val chosen = urls(selected)
     excluded.forEachIndexed { i, s ->
-        if (s.textValue("url") != null && !s.urlOutside(chosen)) out += "selection.yaml: excluded ${i + 1} steht auch unter selected"
+        if (s.textAt("url") != null && !s.urlOutside(chosen)) out += "selection.yaml: excluded ${i + 1} steht auch unter selected"
     }
     val covered = chosen + urls(excluded)
     val catalog = if (Files.exists(dir.resolve("catalog.yaml"))) entries("catalog.yaml", "entries") else null
@@ -31,8 +33,8 @@ internal fun CheckContext.selection(mode: String?) {
     excluded.forEachIndexed { i, s -> if (s.urlOutside(listed)) out += "selection.yaml: excluded ${i + 1}: URL nicht im Katalog" }
     catalog?.let { undecidedHits(it, covered) }
     when {
-        Files.exists(dir.resolve(RunCheck.SELECTION_REVIEW)) -> gaps(covered, listed)
-        mode == "neu" && selected.isNotEmpty() -> out += "${RunCheck.SELECTION_REVIEW} fehlt: lueckenpruefer ist nicht gelaufen"
+        Files.exists(dir.resolve(SELECTION_REVIEW)) -> gaps(covered, listed)
+        mode == "neu" && selected.isNotEmpty() -> out += "${SELECTION_REVIEW} fehlt: lueckenpruefer ist nicht gelaufen"
     }
 }
 
@@ -41,7 +43,7 @@ private fun CheckContext.undecidedHits(
     covered: Set<String>,
 ) = catalog
     .filter { it["hit"]?.asBoolean() == true && it.urlOutside(covered) }
-    .mapNotNull { it.textValue("url")?.replace(UNPRINTABLE, " ") }
+    .mapNotNull { it.textAt("url")?.replace(UNPRINTABLE, " ") }
     .forEach { out += "selection.yaml: $it passt zum Auftrag, steht aber weder unter selected noch unter excluded" }
 
 /** Jede Lücke aus `selection-review.yaml` stammt aus dem Katalog, hat einen kurzen Grund und ist entschieden. */
@@ -49,10 +51,10 @@ private fun CheckContext.gaps(
     covered: Set<String>,
     listed: Set<String>?,
 ) {
-    entries(RunCheck.SELECTION_REVIEW, "gaps").forEachIndexed { i, g ->
-        val at = "${RunCheck.SELECTION_REVIEW}: Lücke ${i + 1}"
+    entries(SELECTION_REVIEW, "gaps").forEachIndexed { i, g ->
+        val at = "${SELECTION_REVIEW}: Lücke ${i + 1}"
         fields(at, g, "url", "reason")
-        if ((g.textValue("reason")?.length ?: 0) > MAX_GAP_REASON) out += "$at: reason länger als $MAX_GAP_REASON Zeichen"
+        if ((g.textAt("reason")?.length ?: 0) > MAX_GAP_REASON) out += "$at: reason länger als $MAX_GAP_REASON Zeichen"
         when {
             g.urlOutside(listed) -> out += "$at: URL nicht im Katalog"
             g.urlOutside(covered) -> out += "$at: steht weder unter selected noch unter excluded"
@@ -60,7 +62,7 @@ private fun CheckContext.gaps(
     }
 }
 
-private fun urls(nodes: List<JsonNode>) = nodes.mapNotNull { it.textValue("url") }.map(Catalog::norm).toSet()
+private fun urls(nodes: List<JsonNode>) = nodes.mapNotNull { it.textAt("url") }.map(Catalog::norm).toSet()
 
 /** `true`, wenn es [set] gibt, die URL gesetzt ist und nicht darin steht. */
-private fun JsonNode.urlOutside(set: Set<String>?) = set != null && textValue("url")?.let { Catalog.norm(it) !in set } == true
+private fun JsonNode.urlOutside(set: Set<String>?) = set != null && textAt("url")?.let { Catalog.norm(it) !in set } == true

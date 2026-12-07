@@ -3,16 +3,16 @@ package de.tiregelwerk.sync.extract.pruefung
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.readValue
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckStep
-import de.tiregelwerk.sync.gemeinsam.pruefung.RunCheck
+import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown
 import de.tiregelwerk.sync.gemeinsam.umsetzung.NaturalOrder
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
-import de.tiregelwerk.sync.pr.umsetzung.ReportInput
 import de.tiregelwerk.sync.sections.umsetzung.Requirement
 import de.tiregelwerk.sync.sections.umsetzung.Requirements
+import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import java.io.IOException
 import java.nio.file.Files
@@ -151,7 +151,7 @@ object Coverage {
     ): CoverageResult {
         val dir = RunFiles.runDir(root, runId)
         val file = dir.resolve("coverage.yaml")
-        RunCheck.requireValid(root, runId, CheckStep.EXTRACT)
+        requireCheck(root, runId) { extract() }
         val input = RunFiles.yaml.readValue<CoverageInput>(file.toFile())
         val locations = candidateLocations(root, runId)
         val violations = mutableListOf<String>()
@@ -296,7 +296,7 @@ object Coverage {
         source: String,
         file: String,
     ): String {
-        if (!Locate.FILE.matches(file)) throw IOException("Quelle $source: ungültiger Dateiname in toc.yaml: $file")
+        if (!Toc.FILE.matches(file)) throw IOException("Quelle $source: ungültiger Dateiname in toc.yaml: $file")
         return Files.readString(dir.resolve("$source/$file"))
     }
 
@@ -374,7 +374,7 @@ internal object CoverageReport {
             s
                 .list(
                     "rejected",
-                ).forEach { md.append("  - verworfen: ${it.str("id").orEmpty()}: ${ReportInput.inline(it.str("reason"))}\n") }
+                ).forEach { md.append("  - verworfen: ${it.str("id").orEmpty()}: ${Markdown.inline(it.str("reason"))}\n") }
             if (open.isNotEmpty()) md.append("  - offen: ${open.joinToString(", ")}\n")
             if (unread.isNotEmpty()) {
                 md.append(
@@ -414,7 +414,7 @@ internal object CoverageReport {
             "  - Text ohne Anforderung: $sections Abschnitte, ${counts(text.str("accepted").orEmpty(), rejected.size, open.size)}\n",
         )
         rejected.forEach {
-            md.append("    - verworfen: ${it.str("section").orEmpty()}: ${ReportInput.inline(it.str("reason"))}\n")
+            md.append("    - verworfen: ${it.str("section").orEmpty()}: ${Markdown.inline(it.str("reason"))}\n")
         }
         if (open.isNotEmpty()) {
             md.append("    - offen: ${open.joinToString(", ")}\n")

@@ -3,7 +3,6 @@ package de.tiregelwerk.sync.gemeinsam.umsetzung
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import de.tiregelwerk.sync.pr.umsetzung.Report
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
-import de.tiregelwerk.sync.verify.pruefung.verify
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
