@@ -7,50 +7,61 @@ eingabe:
   auftrag:
     typ: string
     beschreibung: >-
-      Freitext, z. B. "Quelle gemSpec_KT auf neue Version prüfen".
-      Leer = alle Quellen auf neue Versionen prüfen.
+      Erstes Wort ist der Modus (siehe `modi`), danach Freitext.
+      neu: "neu Kartenterminal und Konnektor".
+      spec: "spec gemSpec_KT".
+      korrektur: "korrektur F-KT-003 stimmt nicht".
+      Leer = Modus spec über alle Quellen.
 
 status:
-  # Statusmodell je Schritt und Gesamtstatus
-  werte: [pending, running, done, failed, waiting_for_human, skipped]
+  # schritt setzt die Hauptsitzung per run-state. gesamt wird daraus berechnet (RunState.overall).
+  schritt: [pending, running, done, failed, waiting_for_human, skipped]
+  gesamt: [running, done, failed, waiting_for_human]
 
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]
 optionen:
-  stop-after: "Nach diesem Schritt anhalten."
-  paket: "Arbeitspaket für extract."
+  stop-after: "Nach diesem Schritt anhalten. Standard: verify."
+  paket: "Arbeitspaket für extract. Standard: 1."
 
-# <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen: Shell-Variablen gelten nur für einen Aufruf.
-# preflight läuft ohne --run.
+# <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
 aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
 
 vorbereitung:
-  - "Lauf-ID: `date -u +%Y%m%d-%H%M%S`."
-  - >-
-    Arbeitsverzeichnis ist ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
-    `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`. Alle Befehle laufen dort.
-    Den absoluten Worktree-Pfad bekommt **jeder** Subagent im Auftrag (`lueckenpruefer`, `extractor`, `gegenpruefer`,
-    `bearbeiter`, `pruefer`, `abnahme`): relative Pfade sperrt der Hook.
-  - "Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'`."
-  - |-
-    Vorbedingungen prüfen. Exit ungleich 0: keinen Agent starten, die Meldungen nennen und anhalten.
-    `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`
+  - "Lauf-ID erzeugen: `date -u +%Y%m%d-%H%M%S`."
+  - "Ordner ohne Branch anlegen: `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`."
+  - "Alle Befehle arbeiten in diesem Ordner (`<Worktree>`)."
+  - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
+  - 'Startprüfung: `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`.'
+  - "Exit ungleich 0: keinen Agent starten, Meldungen nennen, anhalten."
+  - "Lauf anlegen: `run-state --run <Lauf-ID> --step triage --status running --auftrag '<Auftrag>'` (Aufruf wie `aufruf`)."
 
 regeln:
-  status: >-
-    Vor jedem Schritt `run-state --run <Lauf-ID> --step <schritt> --status running`, danach
-    `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>` mit `done`, `failed`,
-    `waiting_for_human` oder `skipped` (Aufruf wie `aufruf`).
-  haltepunkt: "Greift ein `haltepunkt` mit waiting_for_human: die Frage knapp nennen und anhalten."
-  agent-input: >-
-    Den Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`) erzeugt das Tool:
-    `agent-input --run <Lauf-ID> --agent <name>`, beim `extractor` zusätzlich `--paket <n>`. Die Ausgabe geht
-    unverändert in den Prompt; Eingabedateien und Abschnittslisten nie von Hand bauen. Exit ungleich 0: keinen
-    Agent starten, Schritt `failed` mit der Meldung als Notiz.
-  check: >-
-    `check --run <Lauf-ID> --step <triage|extract|verify>` prüft die Ausgabe eines Schritts. Exit 1 oder 3
-    (`Datei fehlt`): die Meldungen einmal an den Verfasser zurück (Agent per `SendMessage`, bei `triage` die
-    Hauptsitzung selbst) und erneut prüfen, danach `failed`. Exit 2: Aufruf nach der Vorlage korrigieren.
+  status:
+    - "Vor jedem Schritt: `run-state --run <Lauf-ID> --step <schritt> --status running`."
+    - "Danach: `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>`."
+    - "`<status>` ist `done`, `failed`, `waiting_for_human` oder `skipped`."
+  haltepunkt:
+    - "Greift ein `haltepunkt` mit waiting_for_human: Frage knapp nennen und anhalten."
+  agent-input:
+    befehl: "agent-input --run <Lauf-ID> --agent <name>"
+    agents:
+      extractor: "Schritt extract, zusätzlich `--paket <n>`"
+      gegenpruefer: "Schritt verify"
+      bearbeiter: "Schritt propose"
+    ausgabe: "Unverändert in den Prompt geben. Eingabedateien und Abschnittslisten nie von Hand bauen."
+    fehler: "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
+  check:
+    befehl: "check --run <Lauf-ID> --step <triage|extract|verify>"
+    exit:
+      0: "weiter"
+      1: "Meldungen einmal an den Verfasser, erneut prüfen, danach `failed`"
+      2: "Aufruf nach der Vorlage korrigieren"
+      3: "wie 1"
+    verfasser:
+      triage: "Hauptsitzung"
+      extract: "`extractor` (per `SendMessage`)"
+      verify: "`gegenpruefer` (per `SendMessage`)"
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: tool (Kotlin, `aufruf`), skill (Hauptsitzung; ein Feld agent nennt den Subagent, den sie dabei startet) oder agent (Subagent mit Skill).
@@ -148,8 +159,7 @@ schritte:
     art: tool
     befehl: "./gradlew check"
     ablauf: >-
-      `./gradlew check` und der Validator auf `data/`, von der Hauptsitzung selbst im Worktree ausgeführt; der Bericht
-      `check:` des `bearbeiter` ersetzt das nicht.
+      `./gradlew check` und der Validator auf `data/`, von der Hauptsitzung selbst im Worktree ausgeführt.
     haltepunkt: "rot -> bearbeiter einmal nachbessern lassen, sonst failed"
     status: pending
 
@@ -168,7 +178,7 @@ schritte:
     agent: pruefer
     ablauf: >-
       Skill-Schritte 1 und 2 mit `typ: daten`: Gates, eine Review-Runde (Agent `pruefer`), Befundliste
-      `review/<pr>.yaml` lokal und nicht committet (in `.gitignore`), Review-Stand als Kopie im Scratchpad festhalten.
+      `review/<pr>.yaml` lokal und nicht committet, Review-Stand als Kopie im Scratchpad festhalten.
     haltepunkt: "Gate rot -> zurück an bearbeiter, zählt nicht als Review-Runde; Befundliste ungültig (Validator) -> failed"
     status: pending
 
@@ -197,21 +207,22 @@ schritte:
     status: pending
 
 klaerungsrunde: >-
-  Offene Fragen gehen nicht ungeprüft an den Menschen. Nach `verify` (Fragen in `verified.yaml`) und nach `propose`
+  Nach `verify` (Fragen in `verified.yaml`) und nach `propose`
   (Offene Punkte in `proposal.md`) prüft die Hauptsitzung, ob eine Frage ohne `class: beantwortet` oder `entscheidung`
   doch aus `runs/<Lauf-ID>/text/` beantwortbar ist. Wenn ja, geht sie einmal an den Agenten zurück (`SendMessage`), er
   beantwortet sie mit Fundstelle. Höchstens eine Runde. Was danach offen bleibt, ist `entscheidung` oder
   `quelle_fehlt` und geht an den Menschen.
 
 abbruch:
-  ohne-ergebnis: "Rest `skipped`, Lauf `done`, kein PR, im Bericht sagen warum."
+  ohne-ergebnis: >-
+    Den Schritt mit `--status done --rest skipped` melden: Rest `skipped`, Lauf `done`, kein PR, im Bericht sagen warum.
   stop-after: >-
-    Nach dem genannten Schritt anhalten, Rest bleibt `pending`, Zwischenstand zeigen (Kandidaten mit Urteil unter
-    `runs/<Lauf-ID>/`).
+    Den genannten Schritt, wenn er `done` ist, mit `--status done --rest skipped` melden, dann anhalten und den
+    Zwischenstand zeigen (Kandidaten mit Urteil unter `runs/<Lauf-ID>/`).
 
 worktree_entfernen: >-
   Erst wenn alle Subagents beendet sind und der PR gemergt ist (oder der Lauf ohne PR abgebrochen wurde): aus dem
-  Haupt-Checkout `git worktree remove <Worktree>`. Vorher entfernt, verlieren laufende Agents den Zugriff.
+  Haupt-Checkout `git worktree remove <Worktree>`.
 
 bericht: >-
   Kurz: Lauf-ID, Modus, Schritte mit Status, Zahlen (Abschnitte, Kandidaten, belegt, verworfen), Haltepunkte, PR-Link
@@ -225,9 +236,9 @@ laufstatus:
   felder:
     runId: Lauf-ID (z. B. GitHub-Run-ID, string)
     startedAt: Zeitpunkt, ISO 8601 UTC
-    auftrag: Freitext der Eingabe (leer = alle Quellen)
-    steps: Liste aus {id, status, note?}, id aus schritte, status aus status.werte
-    status: Gesamtstatus, aus status.werte
+    auftrag: Wie eingabe.auftrag (leer = spec über alle Quellen), im Wochenlauf des Workflows ein freier Vermerk
+    steps: Liste aus {id, status, note?}, id aus schritte, status aus status.schritt
+    status: Gesamtstatus, aus status.gesamt
     pr: Verweis auf den PR (URL), nur wenn vorhanden
   beispiel:
     runId: "123456789"

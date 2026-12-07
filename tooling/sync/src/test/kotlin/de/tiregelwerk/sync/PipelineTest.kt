@@ -159,11 +159,9 @@ class PipelineTest {
     @Test
     fun `mit stop-after verify laufen die späteren Schritte nicht und es gibt keinen Branch`() {
         val state = pipeline().run(stopAfter = "verify")
-        assertEquals("running", state.status)
+        assertEquals("done", state.status)
         assertEquals(
-            listOf("done").let { d ->
-                RunState.STEPS.take(7).map { d[0] } + RunState.STEPS.drop(7).map { "pending" }
-            },
+            RunState.STEPS.take(7).map { "done" } + RunState.STEPS.drop(7).map { "skipped" },
             state.steps.map { it.status },
         )
         assertTrue(repo.resolve("runs/r1/verified.yaml").exists())
@@ -358,12 +356,12 @@ class PipelineTest {
         val state = pipeline().run(stopAfter = "pr")
         assertEquals("done", status(state, "pr"))
         assertEquals(
-            listOf("pending", "pending", "pending"),
+            listOf("skipped", "skipped", "skipped"),
             listOf("review", "fix", "abnahme").map {
                 status(state, it)
             },
         )
-        assertEquals("running", state.status)
+        assertEquals("done", state.status)
         assertFalse(repo.resolve("runs/r1/review").exists())
     }
 
@@ -482,7 +480,7 @@ class PipelineTest {
         assertTrue(
             out.toString().contains("triage: done") &&
                 out.toString().contains("scope: done") &&
-                out.toString().contains("Gesamtstatus: running"),
+                out.toString().contains("Gesamtstatus: done"),
         )
     }
 

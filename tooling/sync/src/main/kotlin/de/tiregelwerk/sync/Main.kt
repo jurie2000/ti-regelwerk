@@ -9,7 +9,7 @@ import kotlin.system.exitProcess
 
 private const val USAGE =
     """Aufruf:
-  run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--root <pfad>]
+  run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--rest skipped] [--root <pfad>]
   sources-check --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
   scope --run <id> [--root <pfad>]
@@ -34,7 +34,8 @@ internal class Command(
 internal val COMMANDS =
     mapOf(
         "run-state" to
-            Command(listOf("run", "step", "status"), listOf("note", "pr", "auftrag", "root")) { o, out ->
+            Command(listOf("run", "step", "status"), listOf("note", "pr", "auftrag", "rest", "root")) { o, out ->
+                require(o["rest"] == null || o["rest"] == "skipped") { "--rest kennt nur den Wert skipped" }
                 val state =
                     RunStateStore(root(o)).update(
                         runId = o.getValue("run"),
@@ -43,6 +44,7 @@ internal val COMMANDS =
                         note = o["note"],
                         pr = o["pr"],
                         auftrag = o["auftrag"] ?: "",
+                        skipRest = o["rest"] != null,
                     )
                 out.println("${state.runId}: ${state.status}")
             },

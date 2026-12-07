@@ -41,9 +41,51 @@ class RunStateTest {
     }
 
     @Test
+    fun `rest skipped beendet den Lauf und lässt frühere Schritte stehen`() {
+        store.update("r1", "scope", "done")
+        val args = listOf("run-state", "--run", "r1", "--step", "verify", "--status", "done", "--root", root.toString())
+        val sink = java.io.PrintStream(java.io.ByteArrayOutputStream())
+        assertEquals(1, run(args + listOf("--rest", "done"), sink, sink))
+        assertEquals(0, run(args + listOf("--rest", "skipped"), sink, sink))
+        val s = jacksonObjectMapper().readValue<RunState>(root.resolve("runs/r1/state.json").toFile())
+        val status = s.steps.associate { it.id to it.status }
+        assertEquals("pending", status["triage"])
+        assertEquals("done", status["scope"])
+        assertEquals("done", status["verify"])
+        assertEquals(RunState.STEPS.drop(7).map { "skipped" }, s.steps.drop(7).map { it.status })
+        RunState.STEPS.take(6).forEach { store.update("r1", it, "done") }
+        assertEquals("done", store.update("r1", "verify", "done", skipRest = true).status)
+    }
+
+    @Test
+    fun `rest skipped überschreibt spätere gemeldete Schritte nicht`() {
+        store.update("r1", "pr", "waiting_for_human")
+        val s = store.update("r1", "verify", "done", skipRest = true)
+        val status = s.steps.associate { it.id to it.status }
+        assertEquals("waiting_for_human", status["pr"])
+        assertEquals("skipped", status["review"])
+        assertEquals("waiting_for_human", s.status)
+    }
+
+    @Test
+    fun `rest skipped ohne done wird abgelehnt und schreibt nichts`() {
+        assertThrows<IllegalArgumentException> { store.update("r1", "verify", "failed", skipRest = true) }
+        assertFalse(root.resolve("runs").exists())
+    }
+
+    @Test
+    fun `Gesamtstatus liefert genau die Werte aus OVERALL_STATUSES`() {
+        val results =
+            RunState.STEP_STATUSES.flatMap { a ->
+                RunState.STEP_STATUSES.map { b -> RunState.overall(listOf(StepState("a", a), StepState("b", b))) }
+            }
+        assertEquals(RunState.OVERALL_STATUSES.toSet(), results.toSet())
+    }
+
+    @Test
     fun `Gesamtstatus wird aus den Schritten abgeleitet`() {
         fun overall(vararg status: String) = RunState.overall(status.mapIndexed { i, st -> StepState("s$i", st) })
-        assertEquals("pending", overall("pending", "pending"))
+        assertEquals("running", overall("pending", "pending"))
         assertEquals("running", overall("done", "pending"))
         assertEquals("running", overall("done", "running", "pending"))
         assertEquals("waiting_for_human", overall("running", "waiting_for_human"))

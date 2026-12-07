@@ -46,7 +46,7 @@ class Pipeline(
     private val dir = RunFiles.runDir(root, runId)
     private val store = RunStateStore(root)
 
-    /** Führt die Schritte der Reihe nach aus; mit [stopAfter] nach diesem Schritt anhalten. Liefert den Endstand. */
+    /** Führt die Schritte der Reihe nach aus; mit [stopAfter] nach diesem Schritt anhalten, der Rest ist dann `skipped`. Liefert den Endstand. */
     fun run(
         stopAfter: String? = null,
         auftrag: String = "",
@@ -54,7 +54,7 @@ class Pipeline(
         require(stopAfter == null || stopAfter in RunState.STEPS) { "Unbekannter Schritt für --stop-after: $stopAfter" }
         var state: RunState? = null
         var skipping = false
-        for ((i, step) in RunState.STEPS.withIndex()) {
+        for (step in RunState.STEPS) {
             if (skipping) {
                 state = store.update(runId, step, "skipped", auftrag = auftrag)
                 continue
@@ -76,7 +76,7 @@ class Pipeline(
                     skipping = true
                 }
             }
-            if (step == stopAfter && i < RunState.STEPS.lastIndex) return state
+            if (step == stopAfter) return store.update(runId, step, "done", skipRest = true)
         }
         return state!!
     }

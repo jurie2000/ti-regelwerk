@@ -7,18 +7,20 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (A
 ## Start
 
 ```
-/spec-sync <Auftrag> [--paket <n>] [--stop-after <schritt>]
+/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt>]
 ```
 
 `--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 6.
 
 **Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
 
-| Modus | Auftrag (Beispiele) | Wirkung |
+Das erste Wort ist der Modus. Ohne Auftrag läuft `spec` über alle Quellen.
+
+| Modus | Beispiel | Wirkung |
 |---|---|---|
-| `neu` | „aufnehmen“, „ergänzen“ | neue Quellen und Einträge |
-| `spec` | leer, „neue Version“, „prüfen“ | die TI hat sich geändert |
-| `korrektur` | „falsch“, „berichtigen“ | wir hatten es falsch |
+| `neu` | `/spec-sync neu Kartenterminal und Konnektor` | neue Quellen und Einträge |
+| `spec` | `/spec-sync spec gemSpec_KT` | die TI hat sich geändert |
+| `korrektur` | `/spec-sync korrektur F-KT-003 stimmt nicht` | wir hatten es falsch |
 
 ## Diagramm
 
@@ -92,7 +94,7 @@ flowchart TD
     St -- ja --> Stop(["Anhalten, Zwischenstand zeigen"])
 ```
 
-`--stop-after <schritt>` kann nach jedem Schritt anhalten. Das Werkzeug für die Startprüfung heißt `preflight`.
+`--stop-after <schritt>` kann nach jedem Schritt anhalten, die restlichen Schritte stehen dann auf `skipped`. Das Werkzeug für die Startprüfung heißt `preflight`.
 
 ## Schritte
 
@@ -146,7 +148,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 Veranschaulichung, kein echter Lauf.
 
-1. `/spec-sync eGK aufnehmen --stop-after verify`
+1. `/spec-sync neu eGK --stop-after verify`
 2. `triage` setzt Modus `neu` und Stichworte wie `eGK`, `elektronische Gesundheitskarte`.
 3. `discover` findet passende Dokumente; gewählt wird jedes aktuelle, relevante davon.
 4. `scope`, `sources-check`, `sections` laden sie in fester Version und zerlegen sie.

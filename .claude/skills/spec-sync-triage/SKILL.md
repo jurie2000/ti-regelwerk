@@ -15,23 +15,20 @@ sucht der Agent `lueckenpruefer` Lücken (`selection-review.yaml`), Teil 2 entsc
 
 ## Eingabe
 
-- `auftrag` aus `runs/<id>/state.json` (Freitext, darf leer sein).
+- `auftrag` aus `runs/<id>/state.json` (erstes Wort ist der Modus, danach Freitext; darf leer sein).
 - Teil 2: `catalog.yaml` (`entries` mit `title`, `url`, `docType`, `version`, `foundOn`, `hit`), danach
   `selection-review.yaml` (`gaps` mit `url` und `reason`).
 
 ## Arbeitsschritte, Teil 1
 
-1. Modus bestimmen. Genau einer, nie beides:
-   - „aufnehmen“, „ergänzen“, neuer Bereich → `neu`
-   - leer, „neue Version“, „prüfen“ → `spec`
-   - „falsch“, „stimmt nicht“, „berichtigen“ → `korrektur`
+1. `mode` ist das erste Wort des Auftrags (`neu`, `spec`, `korrektur`). Nicht aus dem übrigen Text umdeuten.
 2. Bereich in einem Satz nennen (`area`).
 3. 3 bis 10 Stichworte in `keywords`, mit Aliassen (Kürzel und Langform).
 4. `sourceHints`: Dokumentnamen wie `gemSpec_KT`. `discover` und `scope` suchen per Teilstring in Name,
    Titel und Fakten, deshalb gehören Dokumentnamen hierher, nicht nur Fachwörter.
 5. `korrektur`: im Auftrag genannte Kennungen (Fakt-, Eintrags- oder Quellen-ID) in `ids`.
-6. Leerer Auftrag: `mode: spec`, `keywords: []` (alle Quellen auf neue Versionen prüfen).
-7. Unsicher (Modus oder Bereich unklar, Auftrag verlangt beides) → `question` setzen, nichts raten.
+6. Leerer Auftrag oder nur `spec`: `mode: spec`, `keywords: []` (alle Quellen auf neue Versionen prüfen).
+7. Unsicher (Modus fehlt bei nicht leerem Auftrag, Bereich unklar, Text passt nicht zum Modus oder verlangt zwei) → `question` setzen, nichts raten.
 
 ```yaml
 mode: neu
@@ -66,9 +63,9 @@ excluded:
 
 ## Beispiele
 
-Gut: Auftrag „Kartenterminal und Konnektor aufnehmen“ → `mode: neu`, Dokumentnamen in `sourceHints`.
-Gut: Auftrag „Die Aussage F-KT-003 stimmt nicht“ → `mode: korrektur`, `ids: [F-KT-003]`.
-Schlecht: „aufnehmen und F-KT-003 berichtigen“ als ein Lauf → stattdessen `question`.
+Gut: Auftrag „neu Kartenterminal und Konnektor“ → `mode: neu`, Dokumentnamen in `sourceHints`.
+Gut: Auftrag „korrektur F-KT-003 stimmt nicht“ → `mode: korrektur`, `ids: [F-KT-003]`.
+Schlecht: „neu Konnektor und F-KT-003 berichtigen“ als ein Lauf → stattdessen `question`.
 Schlecht: URL aus dem Gedächtnis oder von einer Webseite in `selection.yaml` (nicht im Katalog).
 Schlecht: einen Treffer (`hit: true`) still weglassen oder mit „nicht relevant“ ohne Bezug zum Bereich ausschließen.
 Schlecht: ein relevantes Dokument ausschließen, weil die Auswahl schon groß ist („eigener Lauf“).
