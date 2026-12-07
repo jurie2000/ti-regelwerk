@@ -256,7 +256,7 @@ class AgentInputTest {
     @Test
     fun `Review-Agents bekommen nur Lauf-ID und Worktree`() {
         file("triage.yaml", "mode: neu")
-        listOf(Agent.PRUEFER, Agent.NACHPRUEFER, Agent.ABNAHME).forEach {
+        listOf(Agent.PRUEFER, Agent.ABNAHME).forEach {
             assertEquals(2, prompt(it).lines().size, it.id)
         }
     }

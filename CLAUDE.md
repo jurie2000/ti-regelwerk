@@ -39,7 +39,7 @@
   (`.claude/agents/`) haben Vorrang vor den globalen.
 - Ablauf je PR (Skill `review-ablauf`, Befundliste `review/<pr>.yaml`):
   Gates (`./gradlew check`, Validator, Abdeckung, Benchmark) → eine
-  Review-Runde → Fix aller Befunde → Nachprüfung (`nachpruefer`) →
+  Review-Runde → Fix aller Befunde →
   Abnahme (`abnahme`, `rules/abnahme.md`) → Merge nach menschlicher Freigabe.
 - Review für Code-PRs: mit der eigenen Review-Pipeline (z. B. globales
   Setup), Vorgaben in `CONTRIBUTING.md`. Das Repo legt nur das Ergebnis fest

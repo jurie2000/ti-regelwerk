@@ -1,4 +1,4 @@
-# Fixture: Code-PR nach Fix und Nachprüfung.
+# Fixture: Code-PR nach dem Fix.
 pr: 12
 typ: code
 art: tooling

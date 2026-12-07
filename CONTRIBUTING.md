@@ -11,8 +11,7 @@ Skill `review-ablauf` (`.claude/skills/review-ablauf/SKILL.md`):
 2. **Review, eine Runde:** Daten-PRs prüft der Agent `pruefer` gegen `rules/daten.md`. Code-PRs prüfst du mit deiner
    eigenen Pipeline (siehe unten).
 3. **Fix** aller Befunde, oder `widerlegt` mit Beleg.
-4. **Nachprüfung** durch den Agent `nachpruefer`.
-5. **Abnahme** durch den Agent `abnahme` (`rules/abnahme.md`), danach Merge nach menschlicher Freigabe.
+4. **Abnahme** durch den Agent `abnahme` (`rules/abnahme.md`), danach Merge nach menschlicher Freigabe.
 
 ## Eigene Review-Pipeline für Code-PRs
 

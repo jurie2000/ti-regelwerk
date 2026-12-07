@@ -1,6 +1,6 @@
 ---
 name: review-ablauf
-description: Ablauf je PR in diesem Repo, von den Gates bis zur Abnahme (Gates, eine Review-Runde, Fix aller Befunde, Nachprüfung, Abnahme), mit Befundliste review/<pr>.yaml. Bei Code-PRs mit der eigenen Review-Pipeline (CONTRIBUTING.md), bei Daten-PRs mit dem Agent pruefer. Läuft in der Hauptsitzung, sobald ein PR fertig für das Review ist.
+description: Ablauf je PR in diesem Repo, von den Gates bis zur Abnahme (Gates, eine Review-Runde, Fix aller Befunde, Abnahme), mit Befundliste review/<pr>.yaml. Bei Code-PRs mit der eigenen Review-Pipeline (CONTRIBUTING.md), bei Daten-PRs mit dem Agent pruefer. Läuft in der Hauptsitzung, sobald ein PR fertig für das Review ist.
 ---
 
 # review-ablauf
@@ -14,7 +14,7 @@ einzige Ausnahme ist ein nachweislich falscher Befund (`widerlegt` mit Beleg: Re
 hat einen konkreten Fix; was eine Maschine prüft, prüft kein Agent.
 
 Im Pflege-Lauf (`/spec-sync`) bilden die Schritte 1 und 2 den Lauf-Schritt `review`, die Schritte 3 bis 5 die Lauf-Schritte
-`fix`, `nachpruefung` und `abnahme`; die Prüfung aus 4.1 läuft am Ende von `fix`. Jeder Lauf-Schritt meldet seinen Status
+`fix` und `abnahme`; die Prüfung aus Schritt 4 läuft am Ende von `fix`. Jeder Lauf-Schritt meldet seinen Status
 per `run-state` (`.claude/commands/spec-sync.md`).
 
 Subagents lesen das Scratchpad nicht (außerhalb der Projektwurzel): Inhalte von dort gibt die Hauptsitzung im Auftrag
@@ -57,27 +57,23 @@ mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, 
 Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
 
 Danach die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
-`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet** (`review/` steht in `.gitignore`): Sicherheitsbefunde gehören nicht ins Repo. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`).
+`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet** (`review/` steht in `.gitignore`): Sicherheitsbefunde gehören nicht ins Repo. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`). Den geprüften Commit merken (`git rev-parse HEAD`, `<review-commit>`).
 
 ## 3. Fix
 
 Alle Befunde beheben, `hoch` zuerst (Code: Hauptsitzung; Daten: Agent `bearbeiter`). In `review/<pr>.yaml` ändern
 sich danach nur `status` und `nachweis`: `behoben` mit Commit oder Datei, `widerlegt` mit Beleg. Gates erneut.
 
-## 4. Nachprüfung
+## 4. Befundliste vergleichen
 
-1. `diff <review-stand> review/<pr>.yaml` darf je Befund nur `status` und
-   `nachweis` ändern. Fehlt ein Befund, kommt einer hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freigabe
-   melden.
-2. Agent `nachpruefer` mit `review/<pr>.yaml`, diesem Diff und dem Diff der Fix-Commits
-   (`git diff --no-ext-diff --no-textconv origin/main...HEAD`), beides als Text im Auftrag, denn er hat kein Bash.
-   Er erzeugt keine neuen Befunde. Meldet er „nicht umgesetzt“, zurück zu Schritt 3 für genau diese Befunde.
+`diff <review-stand> review/<pr>.yaml` darf je Befund nur `status` und `nachweis` ändern. Fehlt ein Befund, kommt einer
+hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freigabe melden.
 
 ## 5. PR-Text und Abnahme
 
 1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`).
-2. Agent `abnahme` mit PR-Nummer, PR-Text, den Gate-Ergebnissen, `review/<pr>.yaml`, dem Diff aus Schritt 4.1, dem
-   Ergebnis des `nachpruefer` und dem gesamten Diff des PR (`git diff --no-ext-diff --no-textconv origin/main...HEAD`),
+2. Agent `abnahme` mit PR-Nummer, PR-Text, den Gate-Ergebnissen, `review/<pr>.yaml`, dem Diff aus Schritt 4, dem
+   Diff der Fix-Commits (`git diff --no-ext-diff --no-textconv <review-commit>..HEAD`) und dem gesamten Diff des PR (`git diff --no-ext-diff --no-textconv origin/main...HEAD`),
    alles als Text im Auftrag, denn sie hat kein Bash.
 3. `abgelehnt`: nur die genannten Punkte beheben, erneut Abnahme. Nach der zweiten Ablehnung entscheidet die menschliche Freigabe.
 4. `abgenommen`: `review/<pr>.yaml` und die Kopie `<review-stand>` lokal löschen (kein Commit nötig). CI abwarten. Gemergt wird nach menschlicher Freigabe.

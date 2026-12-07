@@ -212,7 +212,7 @@ class PreflightTest {
     fun `zu großzügiger Hook wird je Profil gemeldet`() {
         hook("import sys\nsys.stdin.read()\n")
         val message = failure()
-        listOf("extractor", "gegenpruefer", "bearbeiter", "pruefer", "nachpruefer", "abnahme").forEach {
+        listOf("extractor", "gegenpruefer", "bearbeiter", "pruefer", "abnahme").forEach {
             assertTrue(Regex("Hook-Profil $it: \\w+ \\S+ ergibt Exit 0 statt 2").containsMatchIn(message), "$it: $message")
         }
     }

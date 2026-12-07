@@ -19,7 +19,7 @@ Buchstaben, Ziffern, Leerzeichen und `. , : -`.
 2. Lauf-ID: `RUN=$(date -u +%Y%m%d-%H%M%S)`.
 3. Arbeitsverzeichnis: ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
    `git fetch && git worktree add --detach ../ti-regelwerk-sync-$RUN origin/main`. Alle Befehle laufen dort. Den absoluten Worktree-Pfad nennst du **jedem** Subagent im Auftrag
-   (`extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `nachpruefer`, `abnahme`): relative Pfade sperrt der Hook.
+   (`extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `abnahme`): relative Pfade sperrt der Hook.
 4. Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'` (siehe unten).
 5. Vorbedingungen mit dem Tool `preflight` prüfen:
    `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`. Exit ungleich 0: keinen Agent
@@ -63,8 +63,7 @@ nur für einen Aufruf.
 | `validate` | `./gradlew check` und der Validator auf `data/`, von dir selbst im Worktree ausgeführt; der Bericht `check:` des `bearbeiter` ersetzt das nicht. Rot: `bearbeiter` einmal nachbessern lassen, sonst `failed` |
 | `pr` | Tool `pr`. PR-Link mit `--pr <url>` an `run-state`, Status `done`. Ohne PR (nur Branch lokal): `waiting_for_human` |
 | `review` | Skill `review-ablauf`, Schritte 1 und 2 mit `typ: daten`: Gates, Agent `pruefer`, Befundliste `review/<pr>.yaml` lokal und nicht committet (in `.gitignore`), Review-Stand als Kopie im Scratchpad festhalten. Gate rot: zurück an `bearbeiter`, zählt nicht als Review-Runde |
-| `fix` | Skill `review-ablauf`, Schritt 3: Agent `bearbeiter` behebt alle Befunde in `data/` und schreibt nie in `review/`. `status` und `nachweis` in `review/<pr>.yaml` sowie Commit und Push setzt die Hauptsitzung. Danach Gates erneut und Prüfung aus Schritt 4.1 (nur `status` und `nachweis` geändert); sonst `waiting_for_human` |
-| `nachpruefung` | Skill `review-ablauf`, Schritt 4.2: Agent `nachpruefer`. Nicht umgesetzt, unbekannt oder Änderung außerhalb: `waiting_for_human`, zurück zu `fix` |
+| `fix` | Skill `review-ablauf`, Schritt 3: Agent `bearbeiter` behebt alle Befunde in `data/` und schreibt nie in `review/`. `status` und `nachweis` in `review/<pr>.yaml` sowie Commit und Push setzt die Hauptsitzung. Danach Gates erneut und Prüfung aus Schritt 4 (nur `status` und `nachweis` geändert); sonst `waiting_for_human` |
 | `abnahme` | Skill `review-ablauf`, Schritt 5: Agent `abnahme`. Immer `waiting_for_human`. Nur bei abgenommen löscht die Hauptsitzung `review/<pr>.yaml` lokal (kein Commit), Merge nach menschlicher Freigabe. Nach der zweiten Ablehnung entscheidet die menschliche Freigabe |
 
 ## Klärungsrunde

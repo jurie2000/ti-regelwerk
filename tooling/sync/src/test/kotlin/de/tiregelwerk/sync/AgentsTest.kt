@@ -109,7 +109,7 @@ class AgentsTest {
             assertEquals(2, code, cmd)
             assertTrue(wt.toString() in err, "$cmd: $err")
         }
-        for (profile in listOf("bearbeiter", "pruefer", "nachpruefer", "abnahme")) {
+        for (profile in listOf("bearbeiter", "pruefer", "abnahme")) {
             val (code, err) = run(profile, "Grep", mapOf("path" to "data", "pattern" to "x"))
             assertEquals(2, code, profile)
             assertTrue("$wt/data" in err, err)
@@ -523,10 +523,10 @@ class AgentsTest {
         assertEquals(2, q.exitValue())
     }
 
-    private val readOnly = listOf("pruefer", "nachpruefer", "abnahme")
+    private val readOnly = listOf("pruefer", "abnahme")
 
     @Test
-    fun `pruefer, nachpruefer und abnahme schreiben nichts und haben kein Bash`() {
+    fun `pruefer und abnahme schreiben nichts und haben kein Bash`() {
         for (name in readOnly) {
             listOf(
                 "data/facts/gemSpec_KT.yaml",
@@ -550,7 +550,7 @@ class AgentsTest {
     }
 
     @Test
-    fun `pruefer, nachpruefer und abnahme lesen im Projekt, aber nicht in git oder archive`() {
+    fun `pruefer und abnahme lesen im Projekt, aber nicht in git oder archive`() {
         for (name in readOnly) {
             listOf("data/facts", "CLAUDE.md", "rules/daten.md", "runs/r1/text/gemSpec_KT/1.1.txt").forEach {
                 allowed(name, "Read", file(it))

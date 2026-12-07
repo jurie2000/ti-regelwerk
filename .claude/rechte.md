@@ -38,7 +38,6 @@ Dateizugriffe; jeder Fehler im Hook blockiert.
 | `lueckenpruefer` | `lueckenpruefer` | nur `runs/<id>/triage.yaml`, `runs/<id>/catalog.yaml`, `runs/<id>/selection.yaml`, `runs/<id>/selection-review.yaml` | `runs/<id>/selection-review.yaml` | nein |
 | `bearbeiter` | `bearbeiter` | Projekt | `data/`, `runs/<id>/proposal.md` | `./gradlew` offline, Suche |
 | `pruefer` | `pruefer` | Projekt | nichts | nein |
-| `nachpruefer` | `nachpruefer` | Projekt | nichts | nein |
 | `abnahme` | `abnahme` | Projekt | nichts | nein |
 | `reviewer` | mitgebrachte Review-Agents aus `REVIEW_AGENTS` | Projekt, `~/.claude/review-pakete/` | nichts | Suche, `./gradlew` offline, lesendes `git` |
 

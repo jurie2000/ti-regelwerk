@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 
 /**
  * P-008 und R-006: Trockenlauf mit Fixtures, ohne Netz, mit Quelle aus Datei: alle Zwischendateien, ein lokaler Branch und
- * danach der Review-Ablauf (review, fix, nachpruefung, abnahme).
+ * danach der Review-Ablauf (review, fix, abnahme).
  */
 class PipelineTest {
     @TempDir
@@ -96,7 +96,6 @@ class PipelineTest {
             "pruefbericht.md",
             "pr-body.md",
             "review/1.yaml",
-            "nachpruefung.yaml",
             "abnahme.yaml",
             "state.json",
         ).forEach { assertTrue(run.resolve(it).exists(), "$it fehlt") }
@@ -345,12 +344,11 @@ class PipelineTest {
         val latest = jacksonObjectMapper().readValue<RunState>(repo.resolve("runs/latest.json").toFile())
         assertEquals(state, latest)
         assertEquals(
-            listOf("review" to "done", "fix" to "done", "nachpruefung" to "done", "abnahme" to "waiting_for_human"),
-            latest.steps.takeLast(4).map { it.id to it.status },
+            listOf("review" to "done", "fix" to "done", "abnahme" to "waiting_for_human"),
+            latest.steps.takeLast(3).map { it.id to it.status },
         )
         assertEquals("1 Befunde, alle Sichten beantwortet", note(latest, "review"))
         assertEquals("1 Befunde behoben oder widerlegt", note(latest, "fix"))
-        assertEquals("alle Befunde umgesetzt", note(latest, "nachpruefung"))
         assertEquals("abgenommen, Merge nach menschlicher Freigabe", note(latest, "abnahme"))
         assertTrue(repo.resolve("runs/r1/review/1.yaml").readText().contains("status: behoben"), "Stand nach fix")
     }
@@ -360,8 +358,8 @@ class PipelineTest {
         val state = pipeline().run(stopAfter = "pr")
         assertEquals("done", status(state, "pr"))
         assertEquals(
-            listOf("pending", "pending", "pending", "pending"),
-            listOf("review", "fix", "nachpruefung", "abnahme").map {
+            listOf("pending", "pending", "pending"),
+            listOf("review", "fix", "abnahme").map {
                 status(state, it)
             },
         )
@@ -398,47 +396,6 @@ class PipelineTest {
         assertEquals("failed", status(state, "fix"))
         assertTrue("pr 2 weicht von 1 ab" in note(state, "fix"), note(state, "fix"))
         assertFalse(repo.resolve("runs/r1/review/2.yaml").exists())
-    }
-
-    @Test
-    fun `Änderung außerhalb der Befunde in der Nachprüfung geht zurück zu fix`() {
-        fixture("nachpruefung.yaml", "ausserhalb: []", "ausserhalb:\n  - data/facts/gemSpec_Demo.yaml")
-        val state = pipeline().run()
-        assertEquals("waiting_for_human", status(state, "nachpruefung"))
-        assertTrue("Änderungen außerhalb: 1" in note(state, "nachpruefung"), note(state, "nachpruefung"))
-        assertEquals("pending", status(state, "abnahme"))
-    }
-
-    @Test
-    fun `Nachprüfung ohne Eintrag für einen Befund der Befundliste geht zurück zu fix`() {
-        fx.resolve("llm/nachpruefung.yaml").writeText("befunde: []\nausserhalb: []\n")
-        val state = pipeline().run()
-        assertEquals("waiting_for_human", status(state, "nachpruefung"))
-        assertTrue("nicht umgesetzt B-01" in note(state, "nachpruefung"), note(state, "nachpruefung"))
-    }
-
-    @Test
-    fun `Nachprüfung mit fremder ID meldet sie als unbekannt`() {
-        fixture("nachpruefung.yaml", "    grund: null\n", "    grund: null\n  - id: B-09\n    umgesetzt: ja\n")
-        val state = pipeline().run()
-        assertEquals("waiting_for_human", status(state, "nachpruefung"))
-        assertTrue("unbekannt B-09" in note(state, "nachpruefung"), note(state, "nachpruefung"))
-    }
-
-    @Test
-    fun `Nachprüfung ohne Liste befunde lässt den Schritt scheitern`() {
-        fx.resolve("llm/nachpruefung.yaml").writeText("ausserhalb: []\n")
-        val state = pipeline().run()
-        assertEquals("failed", status(state, "nachpruefung"))
-        assertTrue("müssen Listen sein" in note(state, "nachpruefung"), note(state, "nachpruefung"))
-    }
-
-    @Test
-    fun `Nachprüfung mit Befund ohne id lässt den Schritt scheitern statt hängen zu bleiben`() {
-        fx.resolve("llm/nachpruefung.yaml").writeText("befunde:\n  - {umgesetzt: nein}\nausserhalb: []\n")
-        val state = pipeline().run()
-        assertEquals("failed", status(state, "nachpruefung"))
-        assertTrue("ohne id" in note(state, "nachpruefung"), note(state, "nachpruefung"))
     }
 
     @Test
@@ -489,15 +446,6 @@ class PipelineTest {
         val state = pipeline().run()
         assertEquals("waiting_for_human", status(state, "fix"))
         assertEquals("1 Befunde offen", note(state, "fix"))
-        assertEquals("pending", status(state, "nachpruefung"))
-    }
-
-    @Test
-    fun `nicht umgesetzter Befund in der Nachprüfung geht zurück zu fix`() {
-        fx.resolve("llm/nachpruefung.yaml").let { it.writeText(it.readText().replace("umgesetzt: ja", "umgesetzt: nein")) }
-        val state = pipeline().run()
-        assertEquals("waiting_for_human", status(state, "nachpruefung"))
-        assertTrue("Zurück zu fix: nicht umgesetzt B-01" in note(state, "nachpruefung"), note(state, "nachpruefung"))
         assertEquals("pending", status(state, "abnahme"))
     }
 
