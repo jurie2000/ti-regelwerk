@@ -14,27 +14,209 @@ status:
   # Statusmodell je Schritt und Gesamtstatus
   werte: [pending, running, done, failed, waiting_for_human, skipped]
 
+# Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
+modi: [neu, spec, korrektur]
+optionen:
+  stop-after: "Nach diesem Schritt anhalten."
+  paket: "Arbeitspaket für extract."
+
+# <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen: Shell-Variablen gelten nur für einen Aufruf.
+# preflight läuft ohne --run.
+aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
+
+vorbereitung:
+  - "Lauf-ID: `date -u +%Y%m%d-%H%M%S`."
+  - >-
+    Arbeitsverzeichnis ist ein eigener Worktree ohne Branch, damit `main` unberührt bleibt:
+    `git fetch && git worktree add --detach ../ti-regelwerk-sync-<Lauf-ID> origin/main`. Alle Befehle laufen dort.
+    Den absoluten Worktree-Pfad bekommt **jeder** Subagent im Auftrag (`extractor`, `gegenpruefer`, `bearbeiter`,
+    `pruefer`, `abnahme`): relative Pfade sperrt der Hook.
+  - "Den Auftrag einmal festhalten: erster `run-state`-Aufruf mit `--auftrag '<Auftrag>'`."
+  - |-
+    Vorbedingungen prüfen. Exit ungleich 0: keinen Agent starten, die Meldungen nennen und anhalten.
+    `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`
+
+regeln:
+  status: >-
+    Vor jedem Schritt `run-state --run <Lauf-ID> --step <schritt> --status running`, danach
+    `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>` mit `done`, `failed`,
+    `waiting_for_human` oder `skipped` (Aufruf wie `aufruf`).
+  haltepunkt: "Greift ein `haltepunkt` mit waiting_for_human: die Frage knapp nennen und anhalten."
+  agent-input: >-
+    Den Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`) erzeugt das Tool:
+    `agent-input --run <Lauf-ID> --agent <name>`, beim `extractor` zusätzlich `--paket <n>`. Die Ausgabe geht
+    unverändert in den Prompt; Eingabedateien und Abschnittslisten nie von Hand bauen. Exit ungleich 0: keinen
+    Agent starten, Schritt `failed` mit der Meldung als Notiz.
+  check: >-
+    `check --run <Lauf-ID> --step <triage|extract|verify>` prüft die Ausgabe eines Schritts. Exit 1 oder 3
+    (`Datei fehlt`): die Meldungen einmal an den Verfasser zurück (Agent per `SendMessage`, bei `triage` die
+    Hauptsitzung selbst) und erneut prüfen, danach `failed`. Exit 2: Aufruf nach der Vorlage korrigieren.
+
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: tool (Kotlin, `aufruf`), skill (Hauptsitzung; ein Feld agent nennt den Subagent, den sie dabei startet) oder agent (Subagent mit Skill).
-# haltepunkt: wann der Lauf anhält.
-modi: [neu, spec, korrektur]
-aufruf: './gradlew -q :tooling:sync:run --args="<befehl> --run <id>"'
-optionen:
-  stop-after: "Nach diesem Schritt anhalten (für die ersten Läufe: verify)."
+# ablauf: was die Hauptsitzung tut. haltepunkt: wann der Lauf anhält oder abbricht.
 schritte:
-  - {id: triage, art: skill, skill: spec-sync-triage, zweck: "Auftrag in Modus (neu, spec, korrektur), Bereich und Stichworte übersetzen; vorher preflight, danach check --step triage", haltepunkt: "question gesetzt (Modus oder Bereich unklar) -> waiting_for_human", status: pending}
-  - {id: discover, art: tool, befehl: discover, skill: spec-sync-triage, agent: lueckenpruefer, zweck: "Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen; im Modus neu Auswahl daraus mit Grund je Aufnahme und Ausschluss (selection.yaml), Lückenprüfung durch lueckenpruefer (selection-review.yaml), jede Lücke entscheiden, check --step triage", haltepunkt: "Modus neu ohne passendes Dokument im Katalog -> waiting_for_human; Lücke außerhalb des Katalogs nach einem Neustart des lueckenpruefer -> waiting_for_human", status: pending}
-  - {id: scope, art: tool, befehl: scope, zweck: "Betroffene Quellen und Einträge über basedOn finden; neue Quellen nur aus dem Katalog", haltepunkt: "keine betroffene Quelle -> done, kein PR", status: pending}
-  - {id: sources-check, art: tool, befehl: sources-check, zweck: "Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen", haltepunkt: "unklar -> Quelle überspringen (Offener Punkt); Modus spec und alle unverändert -> done, kein PR", status: pending}
-  - {id: sections, art: tool, befehl: sections, zweck: "Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen", haltepunkt: "keiner", status: pending}
-  - {id: extract, art: agent, agent: extractor, skill: spec-sync-extract, befehl: coverage, zweck: "Auftrag per agent-input für ein Arbeitspaket (packages.yaml, höchstens 15 Abschnitte, --paket <n>); Fakt-Kandidaten mit Prüfzitat schreiben, check --step extract; danach Abdeckung der gelesenen Abschnitte messen (coverage.yaml, coverage-result.yaml)", haltepunkt: "Paket fehlt -> failed; keine Kandidaten -> done, kein PR; coverage Exit 1 (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt) -> waiting_for_human", status: pending}
-  - {id: verify, art: agent, agent: gegenpruefer, skill: spec-sync-verify, befehl: locate, zweck: "Fundstelle finden, Eingabe per agent-input, unabhängig gegenprüfen, check --step verify", haltepunkt: "offene Fragen erst beantworten (Klärungsrunde, einmal); widersprüchlich oder blocking ja -> waiting_for_human; erste Läufe: --stop-after verify", status: pending}
-  - {id: propose, art: agent, agent: bearbeiter, skill: spec-sync-propose, befehl: assign-ids, zweck: "Erneut preflight, Auftrag per agent-input; Fakt-IDs und factPrefix vom Werkzeug vergeben lassen (fact-ids.yaml), dann belegte Kandidaten mit data/ abgleichen und als Entwurf einarbeiten", haltepunkt: "preflight meldet mehr als den Stand oder scope.yaml ändert sich nach dem Nachziehen -> waiting_for_human; offene Punkte erst aus den Quellen beantworten (Klärungsrunde, einmal); kein Kandidat weicht vom Bestand ab -> done, kein PR", status: pending}
-  - {id: validate, art: tool, befehl: "./gradlew check", zweck: "Validator und ./gradlew check auf dem Lauf-Stand", haltepunkt: "rot -> propose darf einmal nachbessern, sonst failed", status: pending}
-  - {id: pr, art: tool, befehl: pr, zweck: "Branch, Pull Request mit Prüfbericht", haltepunkt: "kein PR erstellt (nur Branch lokal) -> waiting_for_human; der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter", status: pending}
-  - {id: review, art: skill, skill: review-ablauf, agent: pruefer, zweck: "Skill-Schritte 1 und 2: Gates, eine Review-Runde (Agent pruefer); Befundliste review/<pr>.yaml lokal und nicht committet (in .gitignore), Review-Stand als Kopie im Scratchpad festhalten", haltepunkt: "Gate rot -> zurück an bearbeiter, zählt nicht als Review-Runde; Befundliste ungültig (Validator) -> failed", status: pending}
-  - {id: fix, art: skill, skill: review-ablauf, agent: bearbeiter, zweck: "Skill-Schritt 3: bearbeiter behebt alle Befunde in data/; status und nachweis in review/<pr>.yaml sowie Commit und Push setzt die Hauptsitzung; danach Gates erneut (./gradlew check, Validator mit PR-Modus) und Prüfung aus Skill-Schritt 4 (nur status und nachweis geändert)", haltepunkt: "Gate rot, Befund offen oder Befundliste über status und nachweis hinaus geändert -> waiting_for_human", status: pending}
-  - {id: abnahme, art: skill, skill: review-ablauf, agent: abnahme, zweck: "Skill-Schritt 5: feste Checkliste rules/abnahme.md; nur bei abgenommen löscht die Hauptsitzung review/<pr>.yaml lokal (kein Commit)", haltepunkt: "immer waiting_for_human: abgenommen -> Merge nach menschlicher Freigabe; abgelehnt -> nur die genannten Punkte beheben, erneut abnahme; nach der zweiten Ablehnung entscheidet die menschliche Freigabe", status: pending}
+  - id: triage
+    art: skill
+    skill: spec-sync-triage
+    ablauf: >-
+      Skill Teil 1: Auftrag in Modus, Bereich und Stichworte übersetzen (`runs/<Lauf-ID>/triage.yaml`), danach
+      `check --step triage`.
+    haltepunkt: "question gesetzt (Modus oder Bereich unklar) -> waiting_for_human"
+    status: pending
+
+  - id: discover
+    art: tool
+    befehl: discover
+    skill: spec-sync-triage
+    agent: lueckenpruefer
+    ablauf: >-
+      Tool `discover` baut den Katalog möglicher Dokumente aus gematik-Verzeichnissen. Nur im Modus `neu` danach:
+      Skill Teil 2 (`selection.yaml`: jeder Treffer `hit` aufgenommen oder begründet ausgeschlossen), Subagent
+      `lueckenpruefer` (`selection-review.yaml`), Teil 2 Schritt 6 (jede Lücke entscheiden), erneut
+      `check --step triage`.
+    haltepunkt: >-
+      Modus neu ohne passendes Dokument im Katalog -> waiting_for_human; `check` meldet eine Lücke außerhalb des
+      Katalogs -> lueckenpruefer einmal neu starten, sonst waiting_for_human
+    status: pending
+
+  - id: scope
+    art: tool
+    befehl: scope
+    ablauf: "Tool `scope`: betroffene Quellen und Einträge über basedOn finden; neue Quellen nur aus dem Katalog."
+    haltepunkt: "keine betroffene Quelle -> done, kein PR"
+    status: pending
+
+  - id: sources-check
+    art: tool
+    befehl: sources-check
+    ablauf: "Tool `sources-check`: Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen."
+    haltepunkt: "unklar -> Quelle überspringen (Offener Punkt); Modus spec und alle unverändert -> done, kein PR"
+    status: pending
+
+  - id: sections
+    art: tool
+    befehl: sections
+    ablauf: "Tool `sections`: Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen."
+    haltepunkt: "keiner"
+    status: pending
+
+  - id: extract
+    art: agent
+    agent: extractor
+    skill: spec-sync-extract
+    befehl: coverage
+    ablauf: >-
+      `agent-input` für ein Arbeitspaket (bildet Pakete zu höchstens 15 Abschnitten, `packages.yaml`, und gibt nur
+      Paket `<n>` weiter), Subagent `extractor` (Fakt-Kandidaten mit Prüfzitat), `check --step extract`, dann Tool
+      `coverage` (Abdeckung der gelesenen Abschnitte, `coverage.yaml`, `coverage-result.yaml`).
+    haltepunkt: >-
+      Paket fehlt -> failed; keine Kandidaten -> done, kein PR; coverage Exit 1 (Anforderung oder Text ohne
+      Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt) -> waiting_for_human mit den Meldungen als
+      Notiz; der Agent soll offene Anforderungen und offenen Text aufnehmen oder verwerfen
+    status: pending
+
+  - id: verify
+    art: agent
+    agent: gegenpruefer
+    skill: spec-sync-verify
+    befehl: locate
+    ablauf: >-
+      Tool `locate` (Fundstellen), `agent-input` (schreibt `runs/<Lauf-ID>/verify-input.yaml`), Subagent
+      `gegenpruefer` (unabhängige Gegenprüfung), `check --step verify`.
+    haltepunkt: "offene Fragen erst beantworten (klaerungsrunde); widersprüchlich oder blocking ja -> waiting_for_human"
+    status: pending
+
+  - id: propose
+    art: agent
+    agent: bearbeiter
+    skill: spec-sync-propose
+    befehl: assign-ids
+    ablauf: >-
+      Erneut `preflight`. Ist die einzige Meldung, dass der Stand nicht `origin/main` ist: den darin genannten
+      `git -C <Worktree> checkout --detach origin/main` ausführen, `scope` erneut ausführen und `preflight`
+      wiederholen. Dann Tool `assign-ids` (vergibt Fakt-IDs und `factPrefix`, `fact-ids.yaml`), `agent-input`,
+      Subagent `bearbeiter`: belegte Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten, die IDs
+      unverändert übernehmen.
+    haltepunkt: >-
+      preflight meldet mehr als den Stand (keinen Agent starten) oder scope.yaml ändert sich nach dem Nachziehen ->
+      waiting_for_human; offene Punkte erst aus den Quellen beantworten (klaerungsrunde); kein Kandidat weicht vom
+      Bestand ab -> done, kein PR
+    status: pending
+
+  - id: validate
+    art: tool
+    befehl: "./gradlew check"
+    ablauf: >-
+      `./gradlew check` und der Validator auf `data/`, von der Hauptsitzung selbst im Worktree ausgeführt; der Bericht
+      `check:` des `bearbeiter` ersetzt das nicht.
+    haltepunkt: "rot -> bearbeiter einmal nachbessern lassen, sonst failed"
+    status: pending
+
+  - id: pr
+    art: tool
+    befehl: pr
+    ablauf: "Tool `pr` (Branch, Pull Request mit Prüfbericht). PR-Link mit `--pr <url>` an `run-state`."
+    haltepunkt: >-
+      kein PR erstellt (nur Branch lokal) -> waiting_for_human; der Trockenlauf geht mit der PR-Nummer aus der
+      Fixture weiter
+    status: pending
+
+  - id: review
+    art: skill
+    skill: review-ablauf
+    agent: pruefer
+    ablauf: >-
+      Skill-Schritte 1 und 2 mit `typ: daten`: Gates, eine Review-Runde (Agent `pruefer`), Befundliste
+      `review/<pr>.yaml` lokal und nicht committet (in `.gitignore`), Review-Stand als Kopie im Scratchpad festhalten.
+    haltepunkt: "Gate rot -> zurück an bearbeiter, zählt nicht als Review-Runde; Befundliste ungültig (Validator) -> failed"
+    status: pending
+
+  - id: fix
+    art: skill
+    skill: review-ablauf
+    agent: bearbeiter
+    ablauf: >-
+      Skill-Schritt 3: Agent `bearbeiter` behebt alle Befunde in `data/` und schreibt nie in `review/`. `status` und
+      `nachweis` in `review/<pr>.yaml` sowie Commit und Push setzt die Hauptsitzung. Danach Gates erneut
+      (`./gradlew check`, Validator mit PR-Modus) und Prüfung aus Skill-Schritt 4 (nur `status` und `nachweis`
+      geändert).
+    haltepunkt: "Gate rot, Befund offen oder Befundliste über status und nachweis hinaus geändert -> waiting_for_human"
+    status: pending
+
+  - id: abnahme
+    art: skill
+    skill: review-ablauf
+    agent: abnahme
+    ablauf: >-
+      Skill-Schritt 5: Agent `abnahme` mit der festen Checkliste `rules/abnahme.md`. Nur bei abgenommen löscht die
+      Hauptsitzung `review/<pr>.yaml` lokal (kein Commit).
+    haltepunkt: >-
+      immer waiting_for_human: abgenommen -> Merge nach menschlicher Freigabe; abgelehnt -> nur die genannten Punkte
+      beheben, erneut abnahme; nach der zweiten Ablehnung entscheidet die menschliche Freigabe
+    status: pending
+
+klaerungsrunde: >-
+  Offene Fragen gehen nicht ungeprüft an den Menschen. Nach `verify` (Fragen in `verified.yaml`) und nach `propose`
+  (Offene Punkte in `proposal.md`) prüft die Hauptsitzung, ob eine Frage ohne `class: beantwortet` oder `entscheidung`
+  doch aus `runs/<Lauf-ID>/text/` beantwortbar ist. Wenn ja, geht sie einmal an den Agenten zurück (`SendMessage`), er
+  beantwortet sie mit Fundstelle. Höchstens eine Runde. Was danach offen bleibt, ist `entscheidung` oder
+  `quelle_fehlt` und geht an den Menschen.
+
+abbruch:
+  ohne-ergebnis: "Rest `skipped`, Lauf `done`, kein PR, im Bericht sagen warum."
+  stop-after: >-
+    Nach dem genannten Schritt anhalten, Rest bleibt `pending`, Zwischenstand zeigen (Kandidaten mit Urteil unter
+    `runs/<Lauf-ID>/`).
+
+worktree_entfernen: >-
+  Erst wenn alle Subagents beendet sind und der PR gemergt ist (oder der Lauf ohne PR abgebrochen wurde): aus dem
+  Haupt-Checkout `git worktree remove <Worktree>`. Vorher entfernt, verlieren laufende Agents den Zugriff.
+
+bericht: >-
+  Kurz: Lauf-ID, Modus, Schritte mit Status, Zahlen (Abschnitte, Kandidaten, belegt, verworfen), Haltepunkte, PR-Link
+  oder Hinweis `Branch lokal`. Danach anhalten. Zum Üben ohne Netz und ohne LLM gibt es
+  `dry-run --fixtures <verzeichnis> --root <repo>` (siehe `tooling/sync/src/test/resources/dryrun`).
 
 # Format von runs/latest.json (erscheint auf Pages unter runs/latest.json).
 # Vor dem ersten Lauf ist die Datei ein leeres Objekt {}.

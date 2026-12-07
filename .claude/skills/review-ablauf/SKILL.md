@@ -15,7 +15,7 @@ hat einen konkreten Fix; was eine Maschine prüft, prüft kein Agent.
 
 Im Pflege-Lauf (`/spec-sync`) bilden die Schritte 1 und 2 den Lauf-Schritt `review`, die Schritte 3 bis 5 die Lauf-Schritte
 `fix` und `abnahme`; die Prüfung aus Schritt 4 läuft am Ende von `fix`. Jeder Lauf-Schritt meldet seinen Status
-per `run-state` (`.claude/commands/spec-sync.md`).
+per `run-state` (`playbooks/spec-sync.yaml`, `regeln`).
 
 Subagents lesen das Scratchpad nicht (außerhalb der Projektwurzel): Inhalte von dort gibt die Hauptsitzung im Auftrag
 als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
