@@ -2,7 +2,7 @@
 
 Die Pipeline übernimmt Inhalte aus gematik-Dokumenten als belegte Fakten und Modell-Einträge nach `data/`. Sie endet mit einem Pull Request; gemergt wird nur nach menschlicher Freigabe.
 
-Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml), [`.claude/commands/spec-sync.md`](../../.claude/commands/spec-sync.md) und der Code in diesem Ordner. Weicht diese Datei davon ab, gelten sie.
+Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (Ablauf), [`.claude/commands/spec-sync.md`](../../.claude/commands/spec-sync.md) (Start und Eingaberegeln) und der Code in diesem Ordner. Weicht diese Datei davon ab, gelten sie.
 
 ## Start
 
