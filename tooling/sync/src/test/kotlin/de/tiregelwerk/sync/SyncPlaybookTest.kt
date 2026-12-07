@@ -35,7 +35,7 @@ class SyncPlaybookTest {
             val id = step["id"].asText()
             val art = step["art"].asText()
             assertTrue(art in setOf("tool", "skill", "agent"), "$id: art $art")
-            assertTrue(filled(step["haltepunkt"]), "$id: haltepunkt fehlt")
+            assertTrue(filled(step["haltepunkt"]) && step["haltepunkt"].isArray, "$id: haltepunkt fehlt oder ist keine Liste")
             assertTrue(filled(step["ablauf"]), "$id: ablauf fehlt")
             step["befehl"]?.asText()?.let { cmd ->
                 assertTrue(cmd in COMMANDS || cmd.startsWith("./gradlew"), "$id: befehl $cmd ist kein Werkzeug")

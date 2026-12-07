@@ -168,7 +168,10 @@ object Sectioner {
 
 /** `sections`: `runs/<id>/sources.yaml` → `text/<quelle>/<abschnitt>.txt` + `toc.yaml`. */
 object SectionsRunner {
-    private val PROCESSED = setOf("neu", "geändert")
+    private val CHANGED = setOf("neu", "geändert")
+
+    /** Status der Quellen, die zerlegt werden. `korrektur` liest auch unveränderte: Der Fehler liegt dann in `data/`. */
+    fun processed(mode: String?): Set<String> = if (mode == "korrektur") CHANGED + "unverändert" else CHANGED
 
     /** Liefert je verarbeiteter Quelle die Zahl der Abschnitte. Quellen mit anderem Status werden übersprungen. */
     fun run(
@@ -179,7 +182,10 @@ object SectionsRunner {
         val dir = RunFiles.runDir(root, runId)
         val sources = RunFiles.yaml.readValue<Map<String, List<SourceResult>>>(dir.resolve("sources.yaml").toFile())["sources"].orEmpty()
         sources.forEach { require(RunFiles.SOURCE_ID.matches(it.id)) { "Ungültige Quellen-ID: ${it.id}" } }
-        return sources.filter { it.status in PROCESSED }.associate { it.id to write(dir, it, fetcher) }
+        val scope = dir.resolve("scope.yaml")
+        val mode = if (Files.exists(scope)) RunFiles.yaml.readTree(scope.toFile())["mode"]?.asText() else null
+        val processed = processed(mode)
+        return sources.filter { it.status in processed }.associate { it.id to write(dir, it, fetcher) }
     }
 
     private fun write(

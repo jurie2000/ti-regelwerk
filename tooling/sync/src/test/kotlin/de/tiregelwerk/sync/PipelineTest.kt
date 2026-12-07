@@ -290,8 +290,8 @@ class PipelineTest {
         assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
     }
 
-    @Test
-    fun `Modus spec mit unveränderten Quellen endet ohne PR (Abbruch ohne Ergebnis)`() {
+    /** Legt `gemSpec_Demo` mit dem aktuellen Hash in `data/` ab, sodass `sources-check` `unverändert` meldet. */
+    private fun unchangedSource() {
         val first = pipeline("r0").run(stopAfter = "sources-check")
         assertEquals("done", status(first, "sources-check"))
         val sha = Regex("sha256: (\\w+)").find(repo.resolve("runs/r0/sources.yaml").readText())!!.groupValues[1]
@@ -301,6 +301,44 @@ class PipelineTest {
             .also { Files.createDirectories(it) }
             .resolve("gemSpec_Demo.yaml")
             .writeText(source.readText().replace(Regex("sha256: \".*\""), "sha256: \"$sha\""))
+    }
+
+    @Test
+    fun `Modus korrektur zerlegt auch unveränderte Quellen`() {
+        unchangedSource()
+        fx
+            .resolve("llm/triage.yaml")
+            .writeText("mode: korrektur\narea: Demo berichtigen\nkeywords: []\nsourceHints: [gemSpec_Demo]\nquestion: null\n")
+        val state = pipeline("r1").run(stopAfter = "sections")
+        assertEquals("done", status(state, "sources-check"))
+        assertEquals("done", status(state, "sections"))
+        assertTrue(repo.resolve("runs/r1/text/gemSpec_Demo/toc.yaml").exists())
+    }
+
+    @Test
+    fun `Modus korrektur ohne betroffene Quelle wartet auf einen Menschen`() {
+        fx
+            .resolve("llm/triage.yaml")
+            .writeText("mode: korrektur\narea: Demo berichtigen\nkeywords: []\nids: [F-GIBTSNICHT-001]\nquestion: null\n")
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", status(state, "scope"))
+        assertEquals("pending", status(state, "sources-check"))
+    }
+
+    @Test
+    fun `Modus spec ohne betroffene Quelle endet ohne PR`() {
+        fx
+            .resolve("llm/triage.yaml")
+            .writeText("mode: spec\narea: Unbekannt\nkeywords: [gibt-es-nicht]\nquestion: null\n")
+        val state = pipeline().run()
+        assertEquals("done", state.status)
+        assertEquals("done", status(state, "scope"))
+        assertEquals("skipped", status(state, "sources-check"))
+    }
+
+    @Test
+    fun `Modus spec mit unveränderten Quellen endet ohne PR (Abbruch ohne Ergebnis)`() {
+        unchangedSource()
         fx
             .resolve(
                 "llm/triage.yaml",
