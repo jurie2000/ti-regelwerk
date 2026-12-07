@@ -31,7 +31,8 @@ Ohne eigene Pipeline prüft die Hauptsitzung alle Sichten selbst anhand der Chec
 
 Review-Agents lesen fremden PR-Inhalt und können so manipuliert werden (Prompt-Injection). Im Repo laufen sie deshalb nur
 lesend unter dem Profil `reviewer` (`.claude/rechte.md`). Das gilt aber nur für Agents, deren Name in `REVIEW_AGENTS` in
-`.claude/hooks/agent-guard.py` steht; `.claude/settings.json` ruft dafür den Hook mit `--nach-agent` auf.
+`.claude/hooks/agent-guard.py` steht; `.claude/settings.json` ruft dafür den Hook mit `--nach-agent` auf. Claude Code liest
+diese Datei nur, wenn die Sitzung an der Repo-Wurzel läuft: Reviews dort starten (Guard-Probe im Skill `review-ablauf`).
 
 Wenn du eigene Review-Agents mitbringst:
 

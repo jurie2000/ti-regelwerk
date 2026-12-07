@@ -85,6 +85,8 @@ class AgentFilesTest {
     @Test
     fun `jeder Agent nutzt ein Profil aus rechte md`() {
         val documented = documentedProfiles()
+        // Agents in Unterordnern lädt Claude Code auch, die Schleife unten sähe sie nicht.
+        Files.list(claude.resolve("agents")).use { files -> assertTrue(files.noneMatch(Files::isDirectory), "Unterordner in agents/") }
         Files.list(claude.resolve("agents")).use { files ->
             files.filter { it.fileName.toString().endsWith(".md") }.forEach { file ->
                 val name = file.fileName.toString().removeSuffix(".md")

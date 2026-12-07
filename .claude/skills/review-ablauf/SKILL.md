@@ -50,6 +50,11 @@ nur bei Code-PRs, nie bei Daten-PRs und nie im Pflege-Lauf. Jedem Review-Agent a
 „Für alle Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
 Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schritte 3 bis 5).
 
+**Guard-Probe:** Mitgebrachte Review-Agents hängen nur an `.claude/settings.json`, und die gilt nur, wenn die Sitzung an
+der Repo-Wurzel läuft. Dort starten. Jedem Review-Agent als ersten Schritt auftragen, vor jedem Blick in den PR:
+„`Read` auf `<Repo-Wurzel>/.git/HEAD`. Nur eine Ablehnung, die `agent-guard:` nennt, ist richtig. Sonst sofort abbrechen
+und melden.“ Bricht ein Agent ab, zählt sein Lauf nicht.
+
 **Daten:** Agent `pruefer` mit PR-Nummer, Diff, geänderten Dateien, `art` und den Meldungen der Gates starten.
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
