@@ -227,6 +227,10 @@ Browser prüfen, bei vorübergehender Störung den Lauf neu starten, bei
 geändertem Seitenaufbau ein Issue anlegen. Ein roter Lauf sagt nichts darüber,
 ob sich Quellen geändert haben.
 
+## Mitwirken
+
+Ablauf je PR und wie du deine eigene Review-Pipeline einbindest: `CONTRIBUTING.md`.
+
 ## Lizenzen
 
 Code: MIT (`LICENSE`). Daten in `data/`: CC BY 4.0 (`data/LICENSE`). Wer die

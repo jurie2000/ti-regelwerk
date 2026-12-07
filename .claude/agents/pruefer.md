@@ -1,6 +1,6 @@
 ---
 name: pruefer
-description: Review eines Daten-PRs (Skill review-ablauf, Schritt 2). Prüft geänderte Einträge in data/ in einer Runde aus allen Sichten gegen rules/daten.md und die Referenz-Einträge und gibt eine vollständige Befundliste zurück. Nur lesend. Code-PRs prüft /pr-review, nicht dieser Agent.
+description: Review eines Daten-PRs (Skill review-ablauf, Schritt 2). Prüft geänderte Einträge in data/ in einer Runde aus allen Sichten gegen rules/daten.md und die Referenz-Einträge und gibt eine vollständige Befundliste zurück. Nur lesend. Code-PRs prüft die Review-Pipeline nach CONTRIBUTING.md, nicht dieser Agent.
 tools: Read, Glob, Grep
 model: opus
 effort: high

@@ -32,39 +32,30 @@ class AgentFilesTest {
     }
 
     @Test
-    fun `die sechs Fach-Agents haben Modell, Skill, nur lesende Werkzeuge und den Hook mit Profil reviewer`() {
-        // Security entscheidet über Blocker und bekommt Opus; die regelbasierten Sichten laufen auf Sonnet (Konzept 002, Frage 4).
-        val agents =
-            mapOf(
-                "security-reviewer" to Erwartet("appsec-review", "opus", "high"),
-                "test-coverage-reviewer" to Erwartet("test-coverage-review", "sonnet", "medium"),
-                "clean-code-reviewer" to Erwartet("clean-code-review", "sonnet", "medium"),
-                "architecture-reviewer" to Erwartet("architecture-review", "sonnet", "medium"),
-                "performance-reviewer" to Erwartet("performance-review", "sonnet", "medium"),
-                "observability-reviewer" to Erwartet("observability-review", "sonnet", "medium"),
-            )
-        for ((name, erwartet) in agents) {
-            val fm = frontmatter(name)
-            assertEquals(name, fm["name"].asText())
-            assertEquals(erwartet.model, fm["model"].asText(), "$name: Modell")
-            assertEquals(erwartet.effort, fm["effort"].asText(), "$name: effort")
-            assertEquals("Read, Grep, Glob, Bash", fm["tools"].asText(), "$name: Werkzeuge")
-            assertEquals(listOf(erwartet.skill), fm["skills"].map { it.asText() }, "$name: Skill")
-            assertTrue(claude.resolve("skills/${erwartet.skill}/SKILL.md").exists(), "$name: Skill ${erwartet.skill} fehlt")
-            assertGuardHook(fm, "reviewer", name)
+    fun `Code-Review kommt aus der eigenen Pipeline, mitgebrachte Review-Agents laufen per settings json unter dem Guard`() {
+        // Das Repo bringt keine Code-Reviewer mit (CONTRIBUTING.md); ein Rest würde die Agents der eigenen Pipeline verdecken.
+        for (name in listOf("security", "test-coverage", "clean-code", "architecture", "performance", "observability", "test")) {
+            assertFalse(claude.resolve("agents/$name-reviewer.md").exists(), "$name-reviewer liegt noch im Repo")
         }
-        assertTrue(claude.resolve("skills/pr-review/SKILL.md").exists(), "Skill pr-review fehlt")
-        assertTrue(claude.resolve("commands/pr-review.md").exists(), "Command /pr-review fehlt")
+        assertFalse(claude.resolve("skills/pr-review").exists(), "Skill pr-review liegt noch im Repo")
+        assertFalse(claude.resolve("commands/pr-review.md").exists(), "Command /pr-review liegt noch im Repo")
         assertTrue(claude.resolve("skills/review-ablauf/SKILL.md").exists(), "Skill review-ablauf fehlt")
         assertFalse(claude.resolve("skills/security-review").exists(), "Projekt-Skill security-review verdeckt den eingebauten Skill")
         assertFalse(claude.resolve("skills/review").exists(), "Projekt-Skill review verdeckt den eingebauten Befehl /review")
-    }
 
-    private data class Erwartet(
-        val skill: String,
-        val model: String,
-        val effort: String,
-    )
+        val hook =
+            YAMLMapper()
+                .readTree(claude.resolve("settings.json").readText())
+                .path("hooks")
+                .path("PreToolUse")
+                .path(0)
+        assertEquals("Bash|Write|Edit|NotebookEdit|Read|Grep|Glob", hook["matcher"].asText(), "settings.json: Matcher")
+        assertEquals(
+            "python3 \"\$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py\" --nach-agent",
+            hook["hooks"][0]["command"].asText(),
+            "settings.json: Hook",
+        )
+    }
 
     private fun assertGuardHook(
         fm: JsonNode,

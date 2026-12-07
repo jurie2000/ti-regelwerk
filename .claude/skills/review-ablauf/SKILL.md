@@ -1,6 +1,6 @@
 ---
 name: review-ablauf
-description: Ablauf je PR in diesem Repo, von den Gates bis zur Abnahme (Gates, eine Review-Runde, Fix aller Befunde, Nachprüfung, Abnahme), mit Befundliste review/<pr>.yaml. Bei Code-PRs mit /pr-review, bei Daten-PRs mit dem Agent pruefer. Läuft in der Hauptsitzung, sobald ein PR fertig für das Review ist.
+description: Ablauf je PR in diesem Repo, von den Gates bis zur Abnahme (Gates, eine Review-Runde, Fix aller Befunde, Nachprüfung, Abnahme), mit Befundliste review/<pr>.yaml. Bei Code-PRs mit der eigenen Review-Pipeline (CONTRIBUTING.md), bei Daten-PRs mit dem Agent pruefer. Läuft in der Hauptsitzung, sobald ein PR fertig für das Review ist.
 ---
 
 # review-ablauf
@@ -18,7 +18,7 @@ Im Pflege-Lauf (`/spec-sync`) bilden die Schritte 1 und 2 den Lauf-Schritt `revi
 per `run-state` (`.claude/commands/spec-sync.md`).
 
 Subagents lesen das Scratchpad nicht (außerhalb der Projektwurzel): Inhalte von dort gibt die Hauptsitzung im Auftrag
-als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Fach-Agents
+als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
 nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
 und verlässt sich nicht auf den Bericht eines Agents.
 
@@ -34,7 +34,7 @@ und verlässt sich nicht auf den Bericht eines Agents.
 
 Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, das zählt nicht als Review-Runde.
 
-- `./gradlew check koverXmlReport`. Bei PRs aus Forks laufen die Gates nur in der CI; die Fach-Agents bekommen dann
+- `./gradlew check koverXmlReport`. Bei PRs aus Forks laufen die Gates nur in der CI; die Review-Agents bekommen dann
   keinen `./gradlew`-Auftrag (`.claude/rechte.md`).
 - `./gradlew :tooling:gates:coverage -Pbase=origin/main` (geänderter Code ≥ 80 %)
 - Benchmark: CI-Job `validate` (main und PR je dreimal, `benchCompare` höchstens 20 % langsamer)
@@ -42,15 +42,18 @@ Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, da
 
 ## 2. Review (eine Runde)
 
-**Code:** Skill `pr-review` mit Basis `origin/main` ausführen. Die Fach-Agents laufen nur hier und nur bei Code-PRs,
-nie proaktiv, nie bei Daten-PRs und nie im Pflege-Lauf. Jedem Fach-Agent aus `.claude/rechte.md` den Abschnitt „Für alle
-Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
-Standard-Entscheidung des Skills.
+**Code:** Code-Review mit Basis `origin/main` und der Review-Pipeline der Person, die den PR bearbeitet
+(`CONTRIBUTING.md`). Das Repo schreibt keine Werkzeuge vor, nur das Ergebnis: jede Code-Sicht (`tests`, `performance`,
+`clean-code`, `sicherheit`, `architektur`, `observability`) ist `geprueft` oder `nicht-betroffen` mit Grund. Deckt die
+Pipeline eine Sicht nicht ab, prüft die Hauptsitzung sie selbst anhand der Checkliste. Review-Agents laufen nur hier und
+nur bei Code-PRs, nie bei Daten-PRs und nie im Pflege-Lauf. Jedem Review-Agent aus `.claude/rechte.md` den Abschnitt
+„Für alle Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
+Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schritte 3 bis 5).
 
 **Daten:** Agent `pruefer` mit PR-Nummer, Diff, geänderten Dateien, `art` und den Meldungen der Gates starten.
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
-mit `ok`, `befund` oder `nicht betroffen` beantwortet: von den Fach-Agents im Auftrag, den Rest von der Hauptsitzung.
+mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, den Rest von der Hauptsitzung.
 Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
 
 Danach die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
@@ -107,6 +110,5 @@ befunde:
     nachweis: null         # Commit/Datei bzw. Beleg bei widerlegt
 ```
 
-Zuordnung der Fach-Agents zu `sicht`: `security-reviewer` → `sicherheit`, `test-coverage-reviewer` → `tests`,
-`clean-code-reviewer` → `clean-code`, `architecture-reviewer` → `architektur`, `performance-reviewer` → `performance`,
-`observability-reviewer` → `observability`. Eine übersprungene Sicht ist `nicht-betroffen` mit dem Grund aus RF-2.
+Jeder Befund der Pipeline kommt in die Sicht, zu der er fachlich gehört. Eine übersprungene Sicht ist `nicht-betroffen`
+mit Grund.

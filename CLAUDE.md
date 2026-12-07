@@ -34,21 +34,23 @@
 
 ## Abweichung vom globalen Workflow
 
-- Die Review-Agents und Review-Skills aus dem globalen Setup (`~/.claude`)
-  in diesem Repo **nicht** verwenden, auch wenn der globale Workflow sie
-  vorsieht. Diese Regel geht dem globalen Workflow vor. Gleichnamige Agents
-  im Repo (`.claude/agents/`) haben Vorrang vor den globalen.
+- Der Ablauf je PR (Skill `review-ablauf`) geht dem globalen Workflow vor,
+  z. B. eine Review-Runde statt zwei. Gleichnamige Agents im Repo
+  (`.claude/agents/`) haben Vorrang vor den globalen.
 - Ablauf je PR (Skill `review-ablauf`, Befundliste `review/<pr>.yaml`):
   Gates (`./gradlew check`, Validator, Abdeckung, Benchmark) → eine
   Review-Runde → Fix aller Befunde → Nachprüfung (`nachpruefer`) →
   Abnahme (`abnahme`, `rules/abnahme.md`) → Merge nach menschlicher Freigabe.
-- Review für Code-PRs: `/pr-review` (Skill `pr-review` mit den Fach-Agents).
+- Review für Code-PRs: mit der eigenen Review-Pipeline (z. B. globales
+  Setup), Vorgaben in `CONTRIBUTING.md`. Das Repo legt nur das Ergebnis fest
+  (alle Code-Sichten, `review/<pr>.yaml`).
   **Merge-Kriterien:** `rules/review-code.md`. Sie ersetzen die
-  Standard-Entscheidung des Skills; jeder Befund wird behoben oder
+  Entscheidung der Pipeline; jeder Befund wird behoben oder
   `widerlegt`, es gibt keine „Empfehlungen als Ticket“.
 - Rechte aller Subagents: `.claude/rechte.md` (durchgesetzt vom Hook
   `.claude/hooks/agent-guard.py`). Sie gehen den Agent- und Skill-Texten vor.
-  Wann und wie die Fach-Agents laufen, steht im Skill `review-ablauf`.
+  Mitgebrachte Review-Agents laufen nur unter dem Guard, wenn sie in
+  `REVIEW_AGENTS` im Hook stehen.
 - Review für Daten-PRs: Agent `pruefer` gegen `rules/daten.md`.
 - `review/<pr>.yaml` ist nur lokaler Arbeitsstand, steht in `.gitignore` und
   wird nie committet. Der PR-Text nennt nur die Anzahl der Befunde je Schwere
