@@ -64,7 +64,7 @@ regeln:
       verify: "`gegenpruefer` (per `SendMessage`)"
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
-# art: womit der Schritt beginnt: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). skill und agent nennen auch, was danach dazukommt.
+# art: Hauptträger des Schritts: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). befehl, skill und agent nennen, was beteiligt ist; die Reihenfolge steht in ablauf.
 # ablauf: was die Hauptsitzung tut. haltepunkt: wann der Lauf anhält oder abbricht.
 schritte:
   - id: triage
@@ -108,9 +108,9 @@ schritte:
     ablauf:
       - "Tool `sources-check`: Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen."
     haltepunkt:
-      - "Einzelne Quelle unklar -> überspringen, als offenen Punkt nennen"
-      - "Keine Quelle lesbar -> waiting_for_human"
-      - "Modus spec und alle unverändert -> done, kein PR"
+      - "Einzelne Quelle unklar, andere zu zerlegen -> überspringen, als offenen Punkt nennen"
+      - "Keine Quelle zu zerlegen und mindestens eine unklar -> waiting_for_human"
+      - "Alle Quellen unverändert (nicht bei korrektur) -> done, kein PR"
 
   - id: sections
     art: tool
@@ -133,8 +133,7 @@ schritte:
     haltepunkt:
       - "Paket fehlt -> failed"
       - "Keine Kandidaten -> done, kein PR"
-      - "`coverage` Exit 1 (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt) -> waiting_for_human mit den Meldungen als Notiz"
-      - "Der Agent soll offene Anforderungen und offenen Text aufnehmen oder verwerfen"
+      - "`coverage` Exit 1 (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt) -> waiting_for_human mit den Meldungen als Notiz; danach soll der Agent offene Anforderungen und offenen Text aufnehmen oder verwerfen"
 
   - id: verify
     art: agent
@@ -165,7 +164,7 @@ schritte:
       - "`preflight` meldet etwas anderes als den veralteten Stand -> keinen Agent starten, waiting_for_human"
       - "`scope.yaml` ändert sich nach dem Nachziehen -> waiting_for_human"
       - "Offene Punkte erst aus den Quellen beantworten (`klaerungsrunde`)"
-      - "Kein Kandidat weicht vom Bestand ab -> done, kein PR"
+      - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human)"
 
   - id: validate
     art: tool
@@ -182,8 +181,7 @@ schritte:
       - "Tool `pr`: Branch und Pull Request mit Prüfbericht."
       - "PR-Link mit `--pr <url>` an `run-state` melden, Status `done`."
     haltepunkt:
-      - "Kein PR erstellt (nur Branch lokal) -> waiting_for_human"
-      - "Der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter"
+      - "Kein PR erstellt (nur Branch lokal) -> waiting_for_human (Ausnahme: Der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter)"
 
   - id: review
     art: skill
@@ -237,8 +235,8 @@ abbruch:
     - "Anhalten und den Zwischenstand zeigen (Kandidaten mit Urteil unter `runs/<Lauf-ID>/`)."
 
 worktree_entfernen:
-  - "Entfernen nur nach gemergtem PR oder nach einem Lauf ohne Ergebnis."
-  - "Nach `stop-after`, `waiting_for_human` oder `failed` bleibt der Worktree."
+  - "Entfernen nur nach gemergtem PR (gleich, welcher Status) oder nach einem Lauf ohne Ergebnis."
+  - "Ohne gemergten PR bleibt der Worktree nach `stop-after`, `waiting_for_human` oder `failed`."
   - "Vorher müssen alle Subagents beendet sein."
   - "Aus dem Haupt-Checkout: `git worktree remove <Worktree>`."
 

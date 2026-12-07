@@ -315,6 +315,60 @@ class PipelineTest {
         assertTrue(repo.resolve("runs/r1/text/gemSpec_Demo/toc.yaml").exists())
     }
 
+    private fun triage(
+        mode: String,
+        extra: String,
+    ) = fx.resolve("llm/triage.yaml").writeText("mode: $mode\narea: Demo\nkeywords: [Pairing]\n$extra\nquestion: null\n")
+
+    /** Quelle, deren Seite in den Fixtures fehlt: `sources-check` meldet `unklar`. */
+    private fun unreadableSource() {
+        val source = fx.resolve("llm/data/sources/gemSpec_Demo.yaml").readText()
+        repo
+            .resolve("data/sources")
+            .also { Files.createDirectories(it) }
+            .resolve("gemSpec_Fehlt.yaml")
+            .writeText(source.replace("gemSpec_Demo", "gemSpec_Fehlt").replace("factPrefix: DEMO", "factPrefix: FEHLT"))
+    }
+
+    @Test
+    fun `Modus korrektur gleicht Kandidaten mit dem Bestandsfakt einer unveränderten Quelle ab`() {
+        unchangedSource()
+        val facts = fx.resolve("llm/data/facts/gemSpec_Demo.yaml").readText()
+        repo
+            .resolve("data/facts")
+            .also { Files.createDirectories(it) }
+            .resolve("gemSpec_Demo.yaml")
+            .writeText(facts.replace("höchstens einem", "genau einem"))
+        sh("git", "add", "data")
+        sh("git", "commit", "-q", "-m", "bestand")
+        triage("korrektur", "ids: [F-DEMO-001]")
+        val state = pipeline("r1").run(stopAfter = "propose")
+        assertEquals("done", status(state, "propose"))
+        val ids = repo.resolve("runs/r1/fact-ids.yaml").readText()
+        assertTrue("F-DEMO-001" in ids && "abweichend" in ids, ids)
+    }
+
+    @Test
+    fun `keine lesbare Quelle wartet auf einen Menschen`() {
+        unreadableSource()
+        triage("korrektur", "sourceHints: [gemSpec_Fehlt]")
+        val state = pipeline().run()
+        assertEquals("waiting_for_human", status(state, "sources-check"))
+        assertTrue(note(state, "sources-check").startsWith("Keine Quelle lesbar"), note(state, "sources-check"))
+        assertEquals("pending", status(state, "sections"))
+    }
+
+    @Test
+    fun `Modus korrektur läuft mit der lesbaren Quelle weiter, wenn eine unklar ist`() {
+        unchangedSource()
+        unreadableSource()
+        triage("korrektur", "sourceHints: [gemSpec_Demo, gemSpec_Fehlt]")
+        val state = pipeline("r1").run(stopAfter = "sections")
+        assertEquals("done", status(state, "sections"))
+        assertTrue(repo.resolve("runs/r1/text/gemSpec_Demo").exists())
+        assertFalse(repo.resolve("runs/r1/text/gemSpec_Fehlt").exists())
+    }
+
     @Test
     fun `Modus korrektur ohne betroffene Quelle wartet auf einen Menschen`() {
         fx

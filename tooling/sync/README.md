@@ -87,8 +87,9 @@ flowchart TD
     Nq -- "nein, erneut beheben" --> H
     ABq -- "zweimal abgelehnt" --> H
     VAq -- "weiter fehlerhaft" --> Fail(["Gescheitert"])
-    Sq -- nein --> Ende(["Fertig ohne Änderung"])
+    Sq -- "nein, sonst" --> Ende(["Fertig ohne Änderung"])
     Sq -- "nein, bei korrektur" --> H
+    SCq -- "keine lesbar" --> H
     SCq -- ja --> Ende
     Ek -- nein --> Ende
     Pq -- nein --> Ende
@@ -161,7 +162,8 @@ Veranschaulichung, kein echter Lauf.
 Der Lauf wartet unter anderem, wenn:
 
 - Modus oder Bereich unklar sind oder kein Dokument passt,
-- bei `korrektur` keine Quelle betroffen ist,
+- bei `korrektur` keine Quelle betroffen ist oder nichts vom Bestand abweicht,
+- keine Quelle lesbar ist,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
 - ein Gate rot ist.
@@ -185,7 +187,7 @@ Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt
 | `pr` | Branch und Pull Request |
 | `split` | aus einem Lauf einen Teil-Lauf mit ausgewählten Quellen anlegen (nicht Teil von `/spec-sync`) |
 | `check-updates` | neue Quellen und Versionen erkennen (kein `--run`) |
-| `dry-run` | Üben ohne Netz und LLM mit Fixtures |
+| `dry-run` | Üben ohne Netz und LLM: `dry-run --run <id> --fixtures <verzeichnis> --root <repo>` (Beispiel-Fixtures: `src/test/resources/dryrun`) |
 
 Rechte der Agents: [`.claude/rechte.md`](../../.claude/rechte.md).
 

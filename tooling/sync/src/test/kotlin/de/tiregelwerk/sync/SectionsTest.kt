@@ -180,9 +180,15 @@ class SectionsTest {
 
     @Test
     fun `im Modus korrektur werden auch unveränderte Quellen zerlegt, unklare nicht`() {
-        sources(Triple("gemSpec_X", "/kt/", "unverändert"), Triple("gemSpec_U", "/kt/", "unklar"))
+        sources(
+            Triple("gemSpec_KT", "/kt/", "geändert"),
+            Triple("gemSpec_X", "/kt/", "unverändert"),
+            Triple("gemSpec_U", "/kt/", "unklar"),
+        )
         root.resolve("runs/r1/scope.yaml").writeText("mode: korrektur\n")
-        assertEquals(mapOf("gemSpec_X" to 5), SectionsRunner.run(root, "r1", fetcher()))
+        assertEquals(mapOf("gemSpec_KT" to 5, "gemSpec_X" to 5), SectionsRunner.run(root, "r1", fetcher()))
+        root.resolve("runs/r1/scope.yaml").writeText("mode: spec\n")
+        assertEquals(mapOf("gemSpec_KT" to 5), SectionsRunner.run(root, "r1", fetcher()))
     }
 
     @Test

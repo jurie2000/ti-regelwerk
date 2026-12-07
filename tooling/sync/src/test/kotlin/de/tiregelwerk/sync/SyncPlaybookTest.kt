@@ -127,6 +127,14 @@ class SyncPlaybookTest {
         }
     }
 
+    @Test
+    fun `alle Ablauflisten enthalten nur Text`() {
+        fun textList(n: JsonNode?) = n != null && n.isArray && !n.isEmpty && n.all { it.isTextual && it.asText().isNotBlank() }
+        val steps = playbook["schritte"].flatMap { listOf(it["ablauf"], it["haltepunkt"]) }
+        val blocks = listOf("vorbereitung", "klaerungsrunde", "worktree_entfernen", "bericht").map { playbook[it] }
+        (steps + blocks + playbook["abbruch"].toList()).forEach { assertTrue(textList(it), "keine Textliste: $it") }
+    }
+
     private fun filled(node: JsonNode?): Boolean {
         if (node == null || node.isNull) return false
         return if (node.isTextual) node.asText().isNotBlank() else !node.isEmpty
