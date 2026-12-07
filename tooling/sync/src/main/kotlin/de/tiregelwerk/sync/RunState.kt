@@ -89,7 +89,8 @@ class RunStateStore(
     /**
      * Setzt [step] auf [status]; legt den Lauf beim ersten Aufruf an. Eine Notiz lässt sich überschreiben, nicht löschen.
      * `runs/latest.json` zeigt immer den zuletzt gemeldeten Lauf. [auftrag] zählt nur beim Anlegen; ein abweichender
-     * nicht leerer Wert bei einem bestehenden Lauf ist ein Fehler. Ungültige Eingaben (`IllegalArgumentException`)
+     * nicht leerer Wert bei einem bestehenden Lauf ist ein Fehler. Mit [skipRest] werden alle späteren `pending`-Schritte
+     * `skipped` (Lauf endet hier). Ungültige Eingaben (`IllegalArgumentException`)
      * schreiben nichts.
      */
     fun update(
@@ -99,6 +100,7 @@ class RunStateStore(
         note: String? = null,
         pr: String? = null,
         auftrag: String = "",
+        skipRest: Boolean = false,
     ): RunState {
         require(RUN_ID.matches(runId) && runId !in RESERVED) { "Ungültige Lauf-ID: $runId" }
         require(step in RunState.STEPS) { "Unbekannter Schritt: $step (erlaubt: ${RunState.STEPS.joinToString()})" }
@@ -114,7 +116,15 @@ class RunStateStore(
         val old = if (file.exists()) reading(file) { json.readValue<RunState>(file.toFile()) } else RunState.new(runId, auftrag, clock())
         require(old.steps.any { it.id == step }) { "Schritt $step fehlt in ${root.relativize(file)}" }
         require(auftrag.isEmpty() || auftrag == old.auftrag) { "Auftrag weicht von dem des bestehenden Laufs ab" }
-        val steps = old.steps.map { if (it.id == step) StepState(step, status, note ?: it.note) else it }
+        val index = old.steps.indexOfFirst { it.id == step }
+        val steps =
+            old.steps.mapIndexed { i, it ->
+                when {
+                    i == index -> StepState(step, status, note ?: it.note)
+                    skipRest && i > index && it.status == "pending" -> it.copy(status = "skipped")
+                    else -> it
+                }
+            }
         val state = old.copy(steps = steps, status = RunState.overall(steps), pr = pr ?: old.pr)
         write(file, state)
         write(root.resolve("runs/latest.json"), state)

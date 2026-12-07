@@ -41,6 +41,21 @@ class RunStateTest {
     }
 
     @Test
+    fun `rest skipped beendet den Lauf und lässt frühere Schritte stehen`() {
+        store.update("r1", "scope", "done")
+        val args = listOf("run-state", "--run", "r1", "--step", "verify", "--status", "done", "--root", root.toString())
+        val sink = java.io.PrintStream(java.io.ByteArrayOutputStream())
+        assertEquals(1, run(args + listOf("--rest", "done"), sink, sink))
+        assertEquals(0, run(args + listOf("--rest", "skipped"), sink, sink))
+        val s = jacksonObjectMapper().readValue<RunState>(root.resolve("runs/r1/state.json").toFile())
+        val status = s.steps.associate { it.id to it.status }
+        assertEquals("pending", status["triage"])
+        assertEquals("done", status["scope"])
+        assertEquals("done", status["verify"])
+        assertEquals(RunState.STEPS.drop(7).map { "skipped" }, s.steps.drop(7).map { it.status })
+    }
+
+    @Test
     fun `Gesamtstatus wird aus den Schritten abgeleitet`() {
         fun overall(vararg status: String) = RunState.overall(status.mapIndexed { i, st -> StepState("s$i", st) })
         assertEquals("pending", overall("pending", "pending"))

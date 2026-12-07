@@ -7,8 +7,11 @@ eingabe:
   auftrag:
     typ: string
     beschreibung: >-
-      Freitext, z. B. "Quelle gemSpec_KT auf neue Version prüfen".
-      Leer = alle Quellen auf neue Versionen prüfen.
+      Erstes Wort ist der Modus (siehe `modi`), danach Freitext.
+      neu: "neu Kartenterminal und Konnektor".
+      spec: "spec gemSpec_KT".
+      korrektur: "korrektur F-KT-003 stimmt nicht".
+      Leer = Modus spec über alle Quellen.
 
 status:
   # Statusmodell je Schritt und Gesamtstatus
@@ -17,8 +20,8 @@ status:
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]
 optionen:
-  stop-after: "Nach diesem Schritt anhalten."
-  paket: "Arbeitspaket für extract."
+  stop-after: "Nach diesem Schritt anhalten. Standard: verify."
+  paket: "Arbeitspaket für extract. Standard: 1."
 
 # <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen: Shell-Variablen gelten nur für einen Aufruf.
 # preflight läuft ohne --run.
@@ -204,10 +207,11 @@ klaerungsrunde: >-
   `quelle_fehlt` und geht an den Menschen.
 
 abbruch:
-  ohne-ergebnis: "Rest `skipped`, Lauf `done`, kein PR, im Bericht sagen warum."
+  ohne-ergebnis: >-
+    Den Schritt mit `--status done --rest skipped` melden: Rest `skipped`, Lauf `done`, kein PR, im Bericht sagen warum.
   stop-after: >-
-    Nach dem genannten Schritt anhalten, Rest bleibt `pending`, Zwischenstand zeigen (Kandidaten mit Urteil unter
-    `runs/<Lauf-ID>/`).
+    Den genannten Schritt, wenn er `done` ist, mit `--status done --rest skipped` melden, dann anhalten und den
+    Zwischenstand zeigen (Kandidaten mit Urteil unter `runs/<Lauf-ID>/`).
 
 worktree_entfernen: >-
   Erst wenn alle Subagents beendet sind und der PR gemergt ist (oder der Lauf ohne PR abgebrochen wurde): aus dem
