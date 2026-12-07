@@ -17,7 +17,7 @@ Im Pflege-Lauf (`/spec-sync`) bilden die Schritte 1 und 2 den Lauf-Schritt `revi
 `fix` und `abnahme`; die Prüfung aus Schritt 4 läuft am Ende von `fix`. Jeder Lauf-Schritt meldet seinen Status
 per `run-state` (`playbooks/spec-sync.yaml`, `regeln`).
 
-Inhalte aus dem Scratchpad gibt die Hauptsitzung jedem Subagent im Auftrag
+Subagents lesen das Scratchpad nicht: Braucht ein Subagent etwas von dort, gibt die Hauptsitzung es im Auftrag
 als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
 nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
 und verlässt sich nicht auf den Bericht eines Agents.
@@ -61,7 +61,7 @@ mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, 
 Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
 
 Danach die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
-`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet**. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`). Den geprüften Commit merken (`git rev-parse HEAD`, `<review-commit>`).
+`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`). Den geprüften Commit merken (`git rev-parse HEAD`, `<review-commit>`).
 
 ## 3. Fix
 
