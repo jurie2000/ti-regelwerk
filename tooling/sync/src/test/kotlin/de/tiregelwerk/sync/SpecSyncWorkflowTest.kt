@@ -68,6 +68,7 @@ class SpecSyncWorkflowTest {
     @Test
     fun `latest json gibt jeden Ausgang wieder`() {
         latest().let { (status, steps) ->
+            assertEquals(RunState.STEPS, steps.keys.toList())
             assertEquals("done", status)
             assertEquals("done: check-updates: 0 Funde", steps["sources-check"])
             assertEquals("done", steps["discover"])

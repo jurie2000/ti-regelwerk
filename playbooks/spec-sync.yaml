@@ -222,35 +222,38 @@ schritte:
       - "Abgelehnt -> nur die genannten Punkte beheben, erneut abnahme"
       - "Nach der zweiten Ablehnung entscheidet die menschliche Freigabe"
 
-klaerungsrunde: >-
-  Nach `verify` (Fragen in `verified.yaml`) und nach `propose`
-  (Offene Punkte in `proposal.md`) prüft die Hauptsitzung, ob eine Frage ohne `class: beantwortet` oder `entscheidung`
-  doch aus `runs/<Lauf-ID>/text/` beantwortbar ist. Wenn ja, geht sie einmal an den Agenten zurück (`SendMessage`), er
-  beantwortet sie mit Fundstelle. Höchstens eine Runde. Was danach offen bleibt, ist `entscheidung` oder
-  `quelle_fehlt` und geht an den Menschen.
+klaerungsrunde:
+  - "Nach `verify` (Fragen in `verified.yaml`) und nach `propose` (Offene Punkte in `proposal.md`)."
+  - "Jede Frage mit `class: quelle_fehlt` bzw. unter `Quelle fehlt` prüfen: doch aus `runs/<Lauf-ID>/text/` beantwortbar?"
+  - "Wenn ja: einmal an den Agenten zurück (`SendMessage`), er antwortet mit Fundstelle."
+  - "Höchstens eine Runde. Was offen bleibt, geht an den Menschen."
 
 abbruch:
-  ohne-ergebnis: >-
-    Den Schritt mit `--status done --rest skipped` melden: Rest `skipped`, Lauf `done`, kein PR, im Bericht sagen warum.
-  stop-after: >-
-    Den genannten Schritt, wenn er `done` ist, mit `--status done --rest skipped` melden, dann anhalten und den
-    Zwischenstand zeigen (Kandidaten mit Urteil unter `runs/<Lauf-ID>/`).
+  ohne-ergebnis:
+    - "Den Schritt mit `--status done --rest skipped` melden."
+    - "Kein PR. Im Bericht sagen, warum."
+  stop-after:
+    - "Den genannten Schritt, wenn er `done` ist, mit `--status done --rest skipped` melden."
+    - "Anhalten und den Zwischenstand zeigen (Kandidaten mit Urteil unter `runs/<Lauf-ID>/`)."
 
-worktree_entfernen: >-
-  Erst wenn alle Subagents beendet sind und der PR gemergt ist (oder der Lauf ohne PR abgebrochen wurde): aus dem
-  Haupt-Checkout `git worktree remove <Worktree>`.
+worktree_entfernen:
+  - "Entfernen nur nach gemergtem PR oder nach einem Lauf ohne Ergebnis."
+  - "Nach `stop-after`, `waiting_for_human` oder `failed` bleibt der Worktree."
+  - "Vorher müssen alle Subagents beendet sein."
+  - "Aus dem Haupt-Checkout: `git worktree remove <Worktree>`."
 
-bericht: >-
-  Kurz: Lauf-ID, Modus, Schritte mit Status, Zahlen (Abschnitte, Kandidaten, belegt, verworfen), Haltepunkte, PR-Link
-  oder Hinweis `Branch lokal`. Danach anhalten. Zum Üben ohne Netz und ohne LLM gibt es
-  `dry-run --fixtures <verzeichnis> --root <repo>` (siehe `tooling/sync/src/test/resources/dryrun`).
+bericht:
+  - "Kurz: Lauf-ID, Modus, Schritte mit Status."
+  - "Zahlen: Abschnitte, Kandidaten, belegt, verworfen."
+  - "Haltepunkte, PR-Link oder Hinweis `Branch lokal`."
+  - "Danach anhalten."
 
-# Format von runs/latest.json (erscheint auf Pages unter runs/latest.json).
-# Vor dem ersten Lauf ist die Datei ein leeres Objekt {}.
+# Format von runs/latest.json. Auf Pages erscheint nur die Datei aus dem Workflow spec-sync.yml;
+# lokale Läufe schreiben ihre in den Worktree. Vor dem ersten Lauf ist die Datei auf Pages ein leeres Objekt {}.
 laufstatus:
   datei: runs/latest.json
   felder:
-    runId: Lauf-ID (z. B. GitHub-Run-ID, string)
+    runId: Lauf-ID als string (lokal Zeitstempel, im Workflow GitHub-Run-ID)
     startedAt: Zeitpunkt, ISO 8601 UTC
     auftrag: Wie eingabe.auftrag (leer = spec über alle Quellen), im Wochenlauf des Workflows ein freier Vermerk
     steps: Liste aus {id, status, note?}, id aus schritte, status aus status.schritt

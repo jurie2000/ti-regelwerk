@@ -138,10 +138,15 @@ jobs:
                 {id: "discover", status: $check},
                 {id: "scope", status: "skipped"},
                 {id: "sources-check", status: $check, note: $checkNote},
+                {id: "sections", status: "skipped"},
                 {id: "extract", status: "skipped"},
+                {id: "verify", status: "skipped"},
                 {id: "propose", status: "skipped"},
                 {id: "validate", status: $validate, note: $validateNote},
-                {id: "pr", status: "skipped"}
+                {id: "pr", status: "skipped"},
+                {id: "review", status: "skipped"},
+                {id: "fix", status: "skipped"},
+                {id: "abnahme", status: "skipped"}
               ],
               status: $status}' > runs/latest.json
           cat runs/latest.json

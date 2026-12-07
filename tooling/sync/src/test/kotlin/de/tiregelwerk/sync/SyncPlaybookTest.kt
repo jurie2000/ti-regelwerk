@@ -123,7 +123,7 @@ class SyncPlaybookTest {
         assertEquals(setOf("extractor", "gegenpruefer", "bearbeiter"), agents)
         agents.forEach { Agent.of(it) }
         listOf("ohne-ergebnis", "stop-after").forEach {
-            assertTrue("--status done --rest skipped" in playbook["abbruch"][it].asText(), it)
+            assertTrue(playbook["abbruch"][it].any { line -> "--status done --rest skipped" in line.asText() }, it)
         }
     }
 
