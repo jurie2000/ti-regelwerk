@@ -44,16 +44,24 @@ regeln:
   haltepunkt:
     - "Greift ein `haltepunkt` mit waiting_for_human: Frage knapp nennen und anhalten."
   agent-input:
-    - "Auftrag an `extractor`, `gegenpruefer` und `bearbeiter` (Schritt `propose`): `agent-input --run <Lauf-ID> --agent <name>`."
-    - "Beim `extractor` zusätzlich `--paket <n>`."
-    - "Die Ausgabe unverändert in den Prompt geben."
-    - "Eingabedateien und Abschnittslisten nie von Hand bauen."
-    - "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
+    befehl: "agent-input --run <Lauf-ID> --agent <name>"
+    agents:
+      extractor: "Schritt extract, zusätzlich `--paket <n>`"
+      gegenpruefer: "Schritt verify"
+      bearbeiter: "Schritt propose"
+    ausgabe: "Unverändert in den Prompt geben. Eingabedateien und Abschnittslisten nie von Hand bauen."
+    fehler: "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
   check:
-    - "Ausgabe prüfen: `check --run <Lauf-ID> --step <triage|extract|verify>`."
-    - "Exit 1 oder 3: Meldungen einmal an den Verfasser zurückgeben und erneut prüfen, danach `failed`."
-    - "Verfasser ist der Agent (per `SendMessage`), bei `triage` die Hauptsitzung."
-    - "Exit 2: Aufruf nach der Vorlage korrigieren."
+    befehl: "check --run <Lauf-ID> --step <triage|extract|verify>"
+    exit:
+      0: "weiter"
+      1: "Meldungen einmal an den Verfasser, erneut prüfen, danach `failed`"
+      2: "Aufruf nach der Vorlage korrigieren"
+      3: "wie 1"
+    verfasser:
+      triage: "Hauptsitzung"
+      extract: "`extractor` (per `SendMessage`)"
+      verify: "`gegenpruefer` (per `SendMessage`)"
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: tool (Kotlin, `aufruf`), skill (Hauptsitzung; ein Feld agent nennt den Subagent, den sie dabei startet) oder agent (Subagent mit Skill).
