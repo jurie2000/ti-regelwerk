@@ -53,7 +53,8 @@ class SyncPlaybookTest {
     fun `der Ablauf jedes Schritts nennt seinen Befehl und Agent`() {
         for (step in playbook["schritte"]) {
             val id = step["id"].asText()
-            val ablauf = step["ablauf"].asText()
+            assertTrue(step["ablauf"].isArray, "$id: ablauf ist keine Liste")
+            val ablauf = step["ablauf"].joinToString("\n") { it.asText() }
             step["befehl"]?.asText()?.let { assertTrue("`$it`" in ablauf, "$id: Befehl $it fehlt im Ablauf") }
             step["agent"]?.asText()?.let { assertTrue("`$it`" in ablauf, "$id: Agent $it fehlt im Ablauf") }
         }
