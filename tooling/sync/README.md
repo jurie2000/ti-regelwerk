@@ -87,7 +87,9 @@ flowchart TD
     Nq -- "nein, erneut beheben" --> H
     ABq -- "zweimal abgelehnt" --> H
     VAq -- "weiter fehlerhaft" --> Fail(["Gescheitert"])
-    Sq -- nein --> Ende(["Fertig ohne Änderung"])
+    Sq -- "nein, sonst" --> Ende(["Fertig ohne Änderung"])
+    Sq -- "nein, bei korrektur" --> H
+    SCq -- "keine lesbar" --> H
     SCq -- ja --> Ende
     Ek -- nein --> Ende
     Pq -- nein --> Ende
@@ -106,7 +108,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 | 2 | `discover` ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 3 | `scope` | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
 | 4 | `sources-check` | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
-| 5 | `sections` | Werkzeug | Dokumente in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
+| 5 | `sections` | Werkzeug | neue und geänderte Dokumente (bei `korrektur` auch unveränderte) in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
 | 6 | `extract` ★ | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
 | 7 | `verify` ★ | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
 | 8 | `propose` ★ | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
@@ -160,6 +162,8 @@ Veranschaulichung, kein echter Lauf.
 Der Lauf wartet unter anderem, wenn:
 
 - Modus oder Bereich unklar sind oder kein Dokument passt,
+- bei `korrektur` keine Quelle betroffen ist oder nichts vom Bestand abweicht,
+- keine Quelle lesbar ist,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
 - ein Gate rot ist.
@@ -183,7 +187,7 @@ Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt
 | `pr` | Branch und Pull Request |
 | `split` | aus einem Lauf einen Teil-Lauf mit ausgewählten Quellen anlegen (nicht Teil von `/spec-sync`) |
 | `check-updates` | neue Quellen und Versionen erkennen (kein `--run`) |
-| `dry-run` | Üben ohne Netz und LLM mit Fixtures |
+| `dry-run` | Üben ohne Netz und LLM: `dry-run --run <id> --fixtures <verzeichnis> --root <repo>` (Beispiel-Fixtures: `src/test/resources/dryrun`) |
 
 Rechte der Agents: [`.claude/rechte.md`](../../.claude/rechte.md).
 

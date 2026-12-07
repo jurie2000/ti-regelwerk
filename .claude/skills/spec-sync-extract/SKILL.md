@@ -25,7 +25,8 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
 
 1. Mit den Abschnitten des Pakets beginnen. Ohne Vorauswahl aus `toc.yaml` die Abschnitte wählen, die zum Bereich
    passen, auch nach der Zahl `requirements` und den Titeln in `requirements.yaml`. Insgesamt höchstens 15 Abschnitte
-   unter `read`; Abschnitte anderer Pakete nicht lesen.
+   unter `read`; Abschnitte anderer Pakete nicht lesen. Modus `korrektur`: zuerst die Abschnitte zu der in `area`
+   genannten Aussage lesen; fehlen sie im Paket, unter `auffaelligkeiten` melden.
 2. Je gelesener Aussage ein Kandidat. Eine Aussage je Kandidat: kein Semikolon, kein „sowie“ in `statement`.
    Sagt die Stelle zwei Dinge, werden es zwei Kandidaten (je eigenes `quote`).
 3. `statement`: eigene Worte, höchstens 300 Zeichen, Subjekt ausgeschrieben, ohne „dieser“ oder „siehe“,

@@ -35,7 +35,7 @@ class SyncPlaybookTest {
             val id = step["id"].asText()
             val art = step["art"].asText()
             assertTrue(art in setOf("tool", "skill", "agent"), "$id: art $art")
-            assertTrue(filled(step["haltepunkt"]), "$id: haltepunkt fehlt")
+            assertTrue(filled(step["haltepunkt"]) && step["haltepunkt"].isArray, "$id: haltepunkt fehlt oder ist keine Liste")
             assertTrue(filled(step["ablauf"]), "$id: ablauf fehlt")
             step["befehl"]?.asText()?.let { cmd ->
                 assertTrue(cmd in COMMANDS || cmd.startsWith("./gradlew"), "$id: befehl $cmd ist kein Werkzeug")
@@ -53,7 +53,8 @@ class SyncPlaybookTest {
     fun `der Ablauf jedes Schritts nennt seinen Befehl und Agent`() {
         for (step in playbook["schritte"]) {
             val id = step["id"].asText()
-            val ablauf = step["ablauf"].asText()
+            assertTrue(step["ablauf"].isArray, "$id: ablauf ist keine Liste")
+            val ablauf = step["ablauf"].joinToString("\n") { it.asText() }
             step["befehl"]?.asText()?.let { assertTrue("`$it`" in ablauf, "$id: Befehl $it fehlt im Ablauf") }
             step["agent"]?.asText()?.let { assertTrue("`$it`" in ablauf, "$id: Agent $it fehlt im Ablauf") }
         }
@@ -122,8 +123,16 @@ class SyncPlaybookTest {
         assertEquals(setOf("extractor", "gegenpruefer", "bearbeiter"), agents)
         agents.forEach { Agent.of(it) }
         listOf("ohne-ergebnis", "stop-after").forEach {
-            assertTrue("--status done --rest skipped" in playbook["abbruch"][it].asText(), it)
+            assertTrue(playbook["abbruch"][it].any { line -> "--status done --rest skipped" in line.asText() }, it)
         }
+    }
+
+    @Test
+    fun `alle Ablauflisten enthalten nur Text`() {
+        fun textList(n: JsonNode?) = n != null && n.isArray && !n.isEmpty && n.all { it.isTextual && it.asText().isNotBlank() }
+        val steps = playbook["schritte"].flatMap { listOf(it["ablauf"], it["haltepunkt"]) }
+        val blocks = listOf("vorbereitung", "klaerungsrunde", "worktree_entfernen", "bericht").map { playbook[it] }
+        (steps + blocks + playbook["abbruch"].toList()).forEach { assertTrue(textList(it), "keine Textliste: $it") }
     }
 
     private fun filled(node: JsonNode?): Boolean {

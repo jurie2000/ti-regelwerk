@@ -25,7 +25,9 @@ Teil 1: Auftrag in `runs/<id>/triage.yaml` übersetzen. Teil 2 (nur Modus `neu`,
 3. 3 bis 10 Stichworte in `keywords`, mit Aliassen (Kürzel und Langform).
 4. `sourceHints`: Dokumentnamen wie `gemSpec_KT`. `discover` und `scope` suchen per Teilstring in Name,
    Titel und Fakten, deshalb gehören Dokumentnamen hierher, nicht nur Fachwörter.
-5. `korrektur`: im Auftrag genannte Kennungen (Fakt-, Eintrags- oder Quellen-ID) in `ids`.
+5. `korrektur`: im Auftrag genannte Kennungen (Fakt-, Eintrags- oder Quellen-ID) in `ids`. Jeden genannten Fakt per grep
+   in `data/facts` lesen: seine Quelle in `sourceHints`, die Begriffe seiner Aussage in `keywords`, die strittige Aussage
+   in `area`.
 6. Leerer Auftrag oder nur `spec`: `mode: spec`, `keywords: []` (alle Quellen auf neue Versionen prüfen).
 7. Unsicher (Modus fehlt bei nicht leerem Auftrag, Bereich unklar, Text passt nicht zum Modus oder verlangt zwei) → `question` setzen, nichts raten.
 

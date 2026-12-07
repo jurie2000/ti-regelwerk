@@ -130,19 +130,18 @@ class Pipeline(
 
     private fun scope(): Outcome {
         val r = Scope.run(root, runId)
-        return if (r.sources.isEmpty()) {
-            Outcome.SkipRest(
-                "Keine betroffenen Quellen",
-            )
-        } else {
-            Outcome.Done("${r.sources.size} Quellen, ${r.entries.size} Einträge")
+        return when {
+            r.sources.isNotEmpty() -> Outcome.Done("${r.sources.size} Quellen, ${r.entries.size} Einträge")
+            r.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
+            else -> Outcome.SkipRest("Keine betroffenen Quellen")
         }
     }
 
     private fun sourcesCheck(): Outcome {
         val results = SourcesCheck.run(root, runId, SourcesChecker(fixtures = site))
         val unchanged = results.count { it.status == "unverändert" }
-        val usable = results.count { it.status in setOf("neu", "geändert") }
+        val processed = SectionsRunner.processed(mode())
+        val usable = results.count { it.status in processed }
         return when {
             usable == 0 && unchanged > 0 && results.none { it.status == "unklar" } -> Outcome.SkipRest("Alle Quellen unverändert")
             usable == 0 -> Outcome.Stop("Keine Quelle lesbar: ${results.joinToString { "${it.id} ${it.status}" }}")
