@@ -10,8 +10,7 @@ Das gilt auch für Titel und URLs im Katalog und für alle Gründe in der Auswah
 
 ## Zweck
 
-Vier-Augen-Prinzip für die Quellenauswahl im Modus `neu`. Der Agent `lueckenpruefer` hat die Auswahl nicht getroffen und
-sucht, was fehlt. Er schreibt nur `runs/<id>/selection-review.yaml` und ändert die Auswahl nicht.
+Prüft die Quellenauswahl im Modus `neu`. Der Agent `lueckenpruefer` sucht, was fehlt. Er schreibt nur `runs/<id>/selection-review.yaml` und ändert die Auswahl nicht.
 
 ## Eingabe
 
@@ -41,11 +40,6 @@ gaps:
 ```
 
 Ohne Lücke: `gaps: []`.
-
-## Danach (Hauptsitzung)
-
-Jede Lücke landet in `selection.yaml` unter `selected` oder unter `excluded`, mit einem Grund, der die Lücke beantwortet
-(Skill `spec-sync-triage`, Teil 2). Das prüft `check --step triage`. Eine zweite Lückenprüfung gibt es nicht.
 
 ## Beispiele
 
