@@ -111,9 +111,7 @@ class RunStateStore(
         }
         require(!skipRest || status == "done") { "--rest skipped nur mit --status done" }
         require(note == null || TEXT.matches(note)) { "Ungültige Notiz (höchstens 500 Zeichen, keine Steuerzeichen)" }
-        require(auftrag.isEmpty() || TEXT.matches(auftrag)) {
-            "Ungültiger Auftrag (höchstens 500 Zeichen, keine Steuerzeichen)"
-        }
+        requireValidAuftrag(auftrag)
         require(pr == null || PR_URL.matches(pr)) { "Ungültige PR-URL (erwartet: https://github.com/<owner>/<repo>/pull/<nr>)" }
         val file = root.resolve("runs/$runId/state.json")
         val old = if (file.exists()) reading(file) { json.readValue<RunState>(file.toFile()) } else RunState.new(runId, auftrag, clock())
@@ -158,10 +156,16 @@ class RunStateStore(
         }
     }
 
-    private companion object {
-        val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
-        val RESERVED = setOf("latest", "latest.json")
-        val TEXT = Regex("[^\\p{Cntrl}]{0,500}")
-        val PR_URL = Regex("https://github\\.com/[\\w.-]+/[\\w.-]+/pull/\\d+")
+    companion object {
+        /** Auch vor dem Anlegen eines Worktrees (`prepare`). */
+        fun requireValidAuftrag(auftrag: String) =
+            require(auftrag.isEmpty() || TEXT.matches(auftrag)) {
+                "Ungültiger Auftrag (höchstens 500 Zeichen, keine Steuerzeichen)"
+            }
+
+        private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
+        private val RESERVED = setOf("latest", "latest.json")
+        private val TEXT = Regex("[^\\p{Cntrl}]{0,500}")
+        private val PR_URL = Regex("https://github\\.com/[\\w.-]+/[\\w.-]+/pull/\\d+")
     }
 }

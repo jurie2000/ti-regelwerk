@@ -77,15 +77,18 @@ class SyncPlaybookTest {
     }
 
     @Test
-    fun `das Playbook ruft run-state, preflight, agent-input und check im Worktree auf`() {
-        listOf("run-state", "preflight", "agent-input", "check").forEach { assertTrue(it in COMMANDS, "$it ist kein Werkzeug") }
-        listOf("run-state --run", "preflight --root", "agent-input --run", "check --run").forEach {
+    fun `das Playbook ruft prepare im Haupt-Checkout, alle weiteren Werkzeuge im Worktree auf`() {
+        listOf("prepare", "run-state", "preflight", "agent-input", "check").forEach { assertTrue(it in COMMANDS, "$it ist kein Werkzeug") }
+        listOf("prepare --auftrag", "run-state --run", "preflight --root", "agent-input --run", "check --run").forEach {
             assertTrue(it in playbookText, "$it fehlt")
         }
         CheckStep.entries.forEach { assertTrue("check --step ${it.id}" in playbookText, "${it.id} fehlt") }
         val calls = Regex("""\./gradlew[^`\n]*:tooling:sync:run[^`\n]*""").findAll(playbookText).map { it.value }.toList()
         assertTrue(calls.isNotEmpty(), "kein Aufruf gefunden")
-        calls.forEach { assertTrue("-p <Worktree>" in it && "--root <Worktree>" in it, "nicht im Worktree: $it") }
+        val (prepare, rest) = calls.partition { "prepare " in it }
+        assertTrue("<Worktree>" !in prepare.single(), "prepare nicht im Haupt-Checkout: $prepare")
+        assertTrue(rest.isNotEmpty(), "kein Aufruf im Worktree gefunden")
+        rest.forEach { assertTrue("-p <Worktree>" in it && "--root <Worktree>" in it, "nicht im Worktree: $it") }
     }
 
     @Test

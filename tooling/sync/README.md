@@ -96,7 +96,7 @@ flowchart TD
     St -- ja --> Stop(["Anhalten, Zwischenstand zeigen"])
 ```
 
-`--stop-after <schritt>` kann nach jedem Schritt anhalten, die restlichen Schritte stehen dann auf `skipped`. Das Werkzeug für die Startprüfung heißt `preflight`.
+`--stop-after <schritt>` kann nach jedem Schritt anhalten, die restlichen Schritte stehen dann auf `skipped`. Den Lauf beginnt `prepare`, die Startprüfung darin heißt `preflight`.
 
 ## Schritte
 
@@ -181,6 +181,7 @@ Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt
 
 | Befehl | Zweck |
 |---|---|
+| `prepare` | Lauf-ID, Worktree, Startprüfung, Laufstatus (im Haupt-Checkout, ohne `--run`) |
 | `preflight` | Vorbedingungen prüfen (ohne `--run`) |
 | `run-state` | Status eines Schritts festhalten |
 | `discover`, `scope`, `sources-check`, `sections` | Schritte 2 bis 5 |

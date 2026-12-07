@@ -150,9 +150,11 @@ eines offenen Befunds, die es in `data/facts/` nicht gibt.
 
 ## Pflege-Lauf: Werkzeuge vor den Agents
 
-Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree. Zwei
-Werkzeuge prüfen den Lauf und bauen die Eingaben der Agents. `/spec-sync` ruft
-sie selbst auf, dazu `check` (siehe „Pflege-Werkzeuge“). Von Hand, mit dem
+Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree, den
+`prepare` anlegt (siehe
+[Vorbereitung](tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md)).
+Zwei Werkzeuge prüfen den Lauf und bauen die Eingaben der Agents. `/spec-sync`
+ruft sie selbst auf, dazu `check` (siehe „Pflege-Werkzeuge“). Von Hand, mit dem
 absoluten Worktree-Pfad `<wt>`:
 
 ```
@@ -160,7 +162,7 @@ absoluten Worktree-Pfad `<wt>`:
 ./gradlew -p <wt> -q :tooling:sync:run --args="agent-input --run <id> --agent <name> --root <wt>"
 ```
 
-**`preflight`** gehört vor den ersten Agenten und noch einmal vor `propose`. Es
+**`preflight`** läuft in `prepare` und noch einmal vor `propose`. Es
 prüft: `<wt>` ist die Wurzel eines Worktrees (nicht der Haupt-Checkout), steht
 nach `git fetch` auf `origin/main`, hat keine Änderungen und alle Ordner,
 `runs/`, `review/` und `.herdr/` sind ignoriert, die Sitzung läuft im
