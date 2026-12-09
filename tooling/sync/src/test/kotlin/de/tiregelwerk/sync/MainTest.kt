@@ -142,6 +142,50 @@ class MainTest {
     }
 
     @Test
+    fun `fetch ohne betroffene Quelle ruft nichts ab und schreibt kein sources yaml`() {
+        copyFixtureData(root)
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText(
+            "mode: spec\narea: x\nkeywords: [zzz1, zzz2, zzz3]\nsourceHints: [gemSpec_Gibtsnicht]\n",
+        )
+
+        val (code, out, _) = cli("fetch", "--root", "$root", "--run", "r1")
+
+        assertEquals(0, code)
+        assertEquals("0 Quellen (0 neu), 0 Einträge", out.lines().first())
+        assertTrue(root.resolve("runs/r1/scope.yaml").exists())
+        assertFalse(root.resolve("runs/r1/sources.yaml").exists())
+    }
+
+    @Test
+    fun `fetch mit betroffener Quelle nennt Kopfzeile und je Quelle den Status`() {
+        copyFixtureData(root)
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText(
+            "mode: spec\narea: x\nkeywords: [gemSpec_Beispiel]\nsourceHints: [gemSpec_Beispiel]\n",
+        )
+        val fixtures = root.resolve("fixtures").also { it.createDirectories() }
+
+        val (code, out, _) = cli("fetch", "--root", "$root", "--run", "r1", "--fixtures", "$fixtures")
+
+        assertEquals(0, code)
+        assertContains(out, "1 Quellen (0 neu)")
+        assertContains(out, "gemSpec_Beispiel: unklar")
+        assertTrue(root.resolve("runs/r1/sources.yaml").exists())
+    }
+
+    @Test
+    fun `der Einzelbefehl sources-check ist entfallen, scope bleibt`() {
+        assertEquals(2, cli("sources-check", "--root", "$root", "--run", "r1").first)
+        copyFixtureData(root)
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText(
+            "mode: spec\narea: x\nkeywords: [zzz1, zzz2, zzz3]\nsourceHints: [gemSpec_Gibtsnicht]\n",
+        )
+        assertEquals(0, cli("scope", "--root", "$root", "--run", "r1").first)
+    }
+
+    @Test
     fun `defekte state json endet mit 3`() {
         root.resolve("runs/r1").createDirectories()
         root.resolve("runs/r1/state.json").writeText("{\"runId\":")

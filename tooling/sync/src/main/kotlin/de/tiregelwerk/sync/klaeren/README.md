@@ -90,7 +90,7 @@ Der Aufruf lautet `find --text '<Satz>'` im Haupt-Checkout. Er liest nur, schrei
 Es gibt kein Script, das das Gespräch prüft. Abgesichert ist es durch die Bestätigung des Nutzers und durch die Prüfungen
 danach. `prepare` prüft die Datei gegen `data/` (Kennungen, Quellen, Anzahl der Stichworte, Dokumentnamen) und lehnt sie mit allen Meldungen ab.
 Bei `neu` für eine Quelle, die es in `data/` schon gibt, meldet die Prüfung, dass `spec` gemeint sein könnte. Ein `spec` ohne betroffene Quelle
-hält später bei `scope` an und fragt, ob `neu` gemeint ist.
+hält später bei `fetch` an und fragt, ob `neu` gemeint ist.
 
 ## Wer liest das Ergebnis
 

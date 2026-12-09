@@ -164,7 +164,7 @@ class PipelineTest {
         val state = pipeline().run(stopAfter = "verify")
         assertEquals("done", state.status)
         assertEquals(
-            RunState.STEPS.take(6).map { "done" } + RunState.STEPS.drop(6).map { "skipped" },
+            RunState.STEPS.take(5).map { "done" } + RunState.STEPS.drop(5).map { "skipped" },
             state.steps.map { it.status },
         )
         assertTrue(repo.resolve("runs/r1/verified.yaml").exists())
@@ -220,7 +220,7 @@ class PipelineTest {
                 .note!!
                 .contains("Lücke 1: steht weder unter selected noch unter excluded"),
         )
-        assertEquals("pending", status(state, "scope"))
+        assertEquals("pending", status(state, "fetch"))
     }
 
     @Test
@@ -278,10 +278,10 @@ class PipelineTest {
         assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
     }
 
-    /** Legt `gemSpec_Demo` mit dem aktuellen Hash in `data/` ab, sodass `sources-check` `unverändert` meldet. */
+    /** Legt `gemSpec_Demo` mit dem aktuellen Hash in `data/` ab, sodass `fetch` `unverändert` meldet. */
     private fun unchangedSource() {
-        val first = pipeline("r0").run(stopAfter = "sources-check")
-        assertEquals("done", status(first, "sources-check"))
+        val first = pipeline("r0").run(stopAfter = "fetch")
+        assertEquals("done", status(first, "fetch"))
         val sha = Regex("sha256: (\\w+)").find(repo.resolve("runs/r0/sources.yaml").readText())!!.groupValues[1]
         val source = fx.resolve("llm/data/sources/gemSpec_Demo.yaml")
         repo
@@ -305,11 +305,37 @@ class PipelineTest {
     }
 
     @Test
+    fun `Modus spec ohne Quelle in data hält bei fetch an und fragt, ob neu gemeint ist`() {
+        repo.resolve("data/sources").toFile().deleteRecursively()
+        auftragFixture("spec", keywords = "[]")
+        val state = pipeline("r1").run()
+        assertEquals("waiting_for_human", status(state, "fetch"))
+        assertTrue("oder meinst du neu?" in note(state, "fetch"), note(state, "fetch"))
+        assertEquals("pending", status(state, "sections"))
+        assertFalse(repo.resolve("runs/r1/sources.yaml").exists())
+    }
+
+    /** `auftrag()` fängt korrektur und neu ohne Treffer schon in `discover` ab; darum wird die Entscheidung direkt geprüft. */
+    @Test
+    fun `ohne betroffene Quelle halten korrektur und spec an, neu endet ohne Ergebnis`() {
+        val p = pipeline("r1")
+        assertEquals(
+            Pipeline.Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen"),
+            p.noSourceOutcome("korrektur"),
+        )
+        assertEquals(
+            Pipeline.Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?"),
+            p.noSourceOutcome("spec"),
+        )
+        assertEquals(Pipeline.Outcome.SkipRest("Keine betroffenen Quellen"), p.noSourceOutcome("neu"))
+    }
+
+    @Test
     fun `Modus korrektur zerlegt auch unveränderte Quellen`() {
         unchangedSource()
         auftragFixture("korrektur", ids = "[gemSpec_Demo]", hints = "[gemSpec_Demo]")
         val state = pipeline("r1").run(stopAfter = "sections")
-        assertEquals("done", status(state, "sources-check"))
+        assertEquals("done", status(state, "fetch"))
         assertEquals("done", status(state, "sections"))
         assertTrue(repo.resolve("runs/r1/text/gemSpec_Demo/toc.yaml").exists())
     }
@@ -324,7 +350,7 @@ class PipelineTest {
         .resolve("llm/auftrag.yaml")
         .writeText("mode: $mode\narea: Demo\nkeywords: $keywords\nsourceHints: $hints\nids: $ids\n")
 
-    /** Quelle, deren Seite in den Fixtures fehlt: `sources-check` meldet `unklar`. */
+    /** Quelle, deren Seite in den Fixtures fehlt: `fetch` meldet `unklar`. */
     private fun unreadableSource() {
         val source = fx.resolve("llm/data/sources/gemSpec_Demo.yaml").readText()
         repo
@@ -357,8 +383,8 @@ class PipelineTest {
         unreadableSource()
         auftragFixture("korrektur", ids = "[gemSpec_Fehlt]", hints = "[gemSpec_Fehlt]")
         val state = pipeline().run()
-        assertEquals("waiting_for_human", status(state, "sources-check"))
-        assertTrue(note(state, "sources-check").startsWith("Keine Quelle lesbar"), note(state, "sources-check"))
+        assertEquals("waiting_for_human", status(state, "fetch"))
+        assertTrue(note(state, "fetch").startsWith("Keine Quelle lesbar"), note(state, "fetch"))
         assertEquals("pending", status(state, "sections"))
     }
 
@@ -379,7 +405,7 @@ class PipelineTest {
         val unknownId = pipeline("r1").run()
         assertEquals("failed", status(unknownId, "discover"))
         assertTrue("F-GIBTSNICHT-001 gibt es in data/ nicht" in note(unknownId, "discover"), note(unknownId, "discover"))
-        assertEquals("pending", status(unknownId, "scope"))
+        assertEquals("pending", status(unknownId, "fetch"))
 
         auftragFixture("spec", hints = "[gemSpec_Gibtsnicht]")
         val unknownSource = pipeline("r2").run()
@@ -393,11 +419,11 @@ class PipelineTest {
         auftragFixture("spec", hints = "[gemSpec_Demo]", keywords = "[gemSpec_Demo, DEMO, Demo-Kartenterminal]")
         val state = pipeline("r1").run()
         assertEquals("done", state.status)
-        assertEquals("done", status(state, "sources-check"))
+        assertEquals("done", status(state, "fetch"))
         assertTrue(state.steps.last().status == "skipped" && status(state, "extract") == "skipped")
         assertTrue(
             state.steps
-                .first { it.id == "sources-check" }
+                .first { it.id == "fetch" }
                 .note!!
                 .contains("unverändert"),
         )
@@ -558,14 +584,14 @@ class PipelineTest {
         val out = ByteArrayOutputStream()
         val code =
             run(
-                listOf("dry-run", "--run", "r1", "--fixtures", fx.toString(), "--root", repo.toString(), "--stop-after", "scope"),
+                listOf("dry-run", "--run", "r1", "--fixtures", fx.toString(), "--root", repo.toString(), "--stop-after", "fetch"),
                 PrintStream(out),
                 PrintStream(ByteArrayOutputStream()),
             )
         assertEquals(0, code)
         assertTrue(
             out.toString().contains("discover: done") &&
-                out.toString().contains("scope: done") &&
+                out.toString().contains("fetch: done") &&
                 out.toString().contains("Gesamtstatus: done"),
         )
     }

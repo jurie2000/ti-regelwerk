@@ -253,7 +253,7 @@ def check_gradle_strict(project, command):
 
 
 def check_gradle_bearbeiter(project, command):
-    """Nur check und Validator, offline: kein :tooling:sync:run (pr, sources-check), keine Init-Skripte, fremden Projekte."""
+    """Nur check und Validator, offline: kein :tooling:sync:run (pr, fetch), keine Init-Skripte, fremden Projekte."""
     tokens = split_or_deny(command)
     if "--offline" not in tokens:
         deny("bearbeiter: gradlew nur mit --offline, z. B. './gradlew check --offline'.")

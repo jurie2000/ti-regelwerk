@@ -10,6 +10,7 @@ import de.tiregelwerk.sync.ablauf.umsetzung.Split
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
+import de.tiregelwerk.sync.fetch.umsetzung.Fetch
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
@@ -17,8 +18,8 @@ import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.scope.umsetzung.Scope
+import de.tiregelwerk.sync.scope.umsetzung.summary
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
-import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
@@ -33,8 +34,8 @@ import kotlin.system.exitProcess
 private const val USAGE =
     """Aufruf:
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--rest skipped] [--root <pfad>]
-  sources-check --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
+  fetch --run <id> [--root <pfad>]
   scope --run <id> [--root <pfad>]
   pr --run <id> [--root <pfad>]
   dry-run --run <id> --fixtures <verzeichnis> --root <repo> [--stop-after <schritt>] [--auftrag <text>]
@@ -73,14 +74,11 @@ internal val COMMANDS =
                     )
                 out.println("${state.runId}: ${state.status}")
             },
-        "sources-check" to
+        "fetch" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
-                SourcesCheck
-                    .run(
-                        root(o),
-                        o.getValue("run"),
-                        SourcesChecker(fixtures = fixtures(o)),
-                    ).forEach { out.println("${it.id}: ${it.status}") }
+                val r = Fetch.run(root(o), o.getValue("run"), SourcesChecker(fixtures = fixtures(o)))
+                out.println(r.scope.summary())
+                r.sources?.forEach { out.println("${it.id}: ${it.status}") }
             },
         "discover" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
@@ -94,7 +92,7 @@ internal val COMMANDS =
         "scope" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 val r = Scope.run(root(o), o.getValue("run"))
-                out.println("${r.sources.size} Quellen (${r.newSources.size} neu), ${r.entries.size} Einträge")
+                out.println(r.summary())
             },
         "pr" to
             Command(listOf("run"), listOf("root")) { o, out ->

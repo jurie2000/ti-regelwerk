@@ -1,4 +1,4 @@
-# 7 propose
+# 6 propose
 
 Arbeitet die belegten Aussagen als Entwurf in `data/` ein.
 
