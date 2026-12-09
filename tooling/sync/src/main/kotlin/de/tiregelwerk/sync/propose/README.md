@@ -1,8 +1,8 @@
-# 8 propose
+# 7 propose
 
 Arbeitet die belegten Aussagen als Entwurf in `data/` ein.
 
-**Eingabe:** `candidates.yaml`, `verified.yaml`, `located.yaml`, `text/`, `triage.yaml`, `sources.yaml`, `scope.yaml`, `data/`
+**Eingabe:** `candidates.yaml`, `verified.yaml`, `located.yaml`, `text/`, `auftrag.yaml`, `sources.yaml`, `scope.yaml`, `data/`
 **Ausgabe:** `fact-ids.yaml`, `data/`, `proposal.md`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
@@ -17,7 +17,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 Bei `korrektur` gibt es zwei Fälle. Beim Berichtigen ändert der Agent Fakten, denen die Quelle widerspricht, und die ID bleibt. Beim Füllen
 einer Lücke übernimmt er einen belegten Kandidaten, der noch nicht in `data/` steht, als neuen Fakt mit der ID aus `fact-ids.yaml`. Das gilt nur für
 Quellen, die `sources.yaml` als unverändert führt, denn eine neue Fassung ist ein `spec`-Lauf. Außerdem muss der Inhalt zu `area` und
-`keywords` aus `triage.yaml` passen. Die Einträge aus dem Auftrag, in deren Bereich der Fakt fällt, nehmen die neue ID in `basedOn` auf. Ihre Gültigkeit,
+`keywords` aus `auftrag.yaml` passen. Die Einträge aus dem Auftrag, in deren Bereich der Fakt fällt, nehmen die neue ID in `basedOn` auf. Ihre Gültigkeit,
 `summary` und `status` bleiben. Neue Einträge und neue Quellen entstehen dabei nie. Fehlt eine Verbindung oder ein Ablauf als Eintrag, nennt der Agent das
 im PR-Text unter „Folgelauf“. Beides trägt `lastChange.type: korrektur`, bei der Lücke steht „Lücke“ in der `note`. Der Validator im PR-Modus prüft,
 dass ein neuer Fakt denselben Typ trägt wie die geänderten Einträge des PR.

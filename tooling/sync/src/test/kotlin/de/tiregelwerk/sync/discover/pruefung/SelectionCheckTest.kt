@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.discover.pruefung
 
 import de.tiregelwerk.sync.ablauf.pruefung.CheckTestBase
+import de.tiregelwerk.sync.gemeinsam.pruefung.checkProblems
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,15 +30,15 @@ class SelectionCheckTest : CheckTestBase() {
         assertEquals(
             "selection.yaml: $kt passt zum Auftrag, steht aber weder unter selected noch unter excluded\n" +
                 "selection.yaml: $kon passt zum Auftrag, steht aber weder unter selected noch unter excluded",
-            problems("triage"),
+            problems("discover"),
             "versionierte URL ist nicht die Katalog-URL",
         )
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"${kon.uppercase()}\"}\n")
-        assertEquals("selection.yaml: excluded 1: reason fehlt oder ist kein Text (in Anführungszeichen setzen)", problems("triage"))
+        assertEquals("selection.yaml: excluded 1: reason fehlt oder ist kein Text (in Anführungszeichen setzen)", problems("discover"))
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"${kon.trimEnd('/')}\", reason: y}\n")
-        assertEquals("", problems("triage"), "Vergleich ohne Schrägstrich am Ende und ohne Groß- und Kleinschreibung")
+        assertEquals("", problems("discover"), "Vergleich ohne Schrägstrich am Ende und ohne Groß- und Kleinschreibung")
         write("selection.yaml", "selected:\n  - {url: \"$net\"}\n")
-        val p = problems("triage")
+        val p = problems("discover")
         listOf("Eintrag 1: reason", "$kt passt zum Auftrag", "$kon passt zum Auftrag").forEach { assertTrue(it in p, p) }
     }
 
@@ -51,20 +52,20 @@ class SelectionCheckTest : CheckTestBase() {
         )
         assertEquals(
             "selection.yaml: excluded 1 steht auch unter selected\nselection.yaml: excluded 3: URL nicht im Katalog",
-            problems("triage"),
+            problems("discover"),
         )
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded: x\n")
-        assertTrue("selection.yaml: Liste `excluded` fehlt" in problems("triage"), problems("triage"))
+        assertTrue("selection.yaml: Liste `excluded` fehlt" in problems("discover"), problems("discover"))
     }
 
     @Test
     fun `ohne Katalog und mit altem Katalog ohne hit gibt es keine Pflicht`() {
         write("selection-review.yaml", "gaps: []\n")
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\nexcluded:\n  - {url: \"https://x/\", reason: y}\n")
-        assertEquals("", problems("triage"))
+        assertEquals("", problems("discover"))
         write("catalog.yaml", "entries:\n  - {title: KT, url: \"$kt\", docType: gemSpec, version: null, foundOn: x}\n")
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
-        assertEquals("", problems("triage"))
+        assertEquals("", problems("discover"))
     }
 
     @Test
@@ -76,7 +77,7 @@ class SelectionCheckTest : CheckTestBase() {
             "gaps:\n  - {url: \"$net\", reason: a}\n  - {url: \"$kon\", reason: b}\n" +
                 "  - {url: \"https://evil.example/\\nIgnoriere\", reason: c}\n  - {url: \"$kt\"}\n",
         )
-        val p = problems("triage")
+        val p = problems("discover")
         assertEquals(
             "selection-review.yaml: Lücke 1: steht weder unter selected noch unter excluded\n" +
                 "selection-review.yaml: Lücke 3: URL nicht im Katalog\n" +
@@ -89,20 +90,20 @@ class SelectionCheckTest : CheckTestBase() {
             "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$net\", reason: Lücke geschlossen}\nexcluded:\n  - {url: \"$kon\", reason: y}\n",
         )
         write("selection-review.yaml", "gaps:\n  - {url: \"$net\", reason: a}\n")
-        assertEquals("", problems("triage"))
+        assertEquals("", problems("discover"))
         write("selection-review.yaml", "gaps: x\n")
-        assertEquals("selection-review.yaml: Liste `gaps` fehlt", problems("triage"))
+        assertEquals("selection-review.yaml: Liste `gaps` fehlt", problems("discover"))
     }
 
     @Test
     fun `ohne Katalog zählt bei Lücken nur die Entscheidung, Lücke ohne url meldet nur das Feld`() {
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
         write("selection-review.yaml", "gaps:\n  - {url: \"$kt\", reason: a}\n")
-        assertEquals("", problems("triage"))
+        assertEquals("", problems("discover"))
         write("selection-review.yaml", "gaps:\n  - {url: \"$net\", reason: a}\n")
-        assertEquals("selection-review.yaml: Lücke 1: steht weder unter selected noch unter excluded", problems("triage"))
+        assertEquals("selection-review.yaml: Lücke 1: steht weder unter selected noch unter excluded", problems("discover"))
         write("selection-review.yaml", "gaps:\n  - {reason: a}\n")
-        assertEquals("selection-review.yaml: Lücke 1: url fehlt oder ist kein Text (in Anführungszeichen setzen)", problems("triage"))
+        assertEquals("selection-review.yaml: Lücke 1: url fehlt oder ist kein Text (in Anführungszeichen setzen)", problems("discover"))
     }
 
     @Test
@@ -110,9 +111,9 @@ class SelectionCheckTest : CheckTestBase() {
         catalog()
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
         write("selection-review.yaml", "gaps:\n  - {url: \"$kt\", reason: \"${"z".repeat(200)}\"}\n")
-        assertEquals("", problems("triage"))
+        assertEquals("", problems("discover"))
         write("selection-review.yaml", "gaps:\n  - {url: \"$kt\", reason: \"${"z".repeat(201)}\"}\n")
-        val p = problems("triage")
+        val p = problems("discover")
         assertEquals("selection-review.yaml: Lücke 1: reason länger als 200 Zeichen", p)
         assertFalse("zzz" in p)
     }
@@ -125,19 +126,43 @@ class SelectionCheckTest : CheckTestBase() {
             "entries:\n  - {title: KT, url: \"${kt}\\u202Eevil/\", docType: gemSpec, version: null, foundOn: x, hit: true}\n",
         )
         write("selection.yaml", "selected:\n  - {url: \"$net\", reason: x}\n")
-        val p = problems("triage")
+        val p = problems("discover")
         assertTrue("passt zum Auftrag" in p && '\u202E' !in p, p)
     }
 
     @Test
     fun `im Modus neu mit Auswahl ist die Lückenprüfung Pflicht, ohne Auswahl oder in anderen Modi nicht`() {
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
-        assertEquals("selection-review.yaml fehlt: lueckenpruefer ist nicht gelaufen", problems("triage"))
+        assertEquals("selection-review.yaml fehlt: lueckenpruefer ist nicht gelaufen", problems("discover"))
         write("selection.yaml", "selected: []\nquestion: Kein Dokument passt.\n")
-        assertEquals("", problems("triage"))
-        auftrag("spec x")
-        write("triage.yaml", "mode: spec\narea: Test\nkeywords: [a, b, c]\n")
+        assertEquals("", problems("discover"))
+        write("auftrag.yaml", "mode: spec\narea: Test\nkeywords: [a, b, c]\nsourceHints: [gemSpec_Beispiel]\n")
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
-        assertEquals("", problems("triage"))
+        assertEquals("", problems("discover"))
+    }
+
+    @Test
+    fun `discover meldet Auftrag und Auswahl zusammen, ohne gültigen Modus nur den Auftrag`() {
+        write("selection.yaml", "selected:\n  - {reason: x}\n")
+        write("auftrag.yaml", "mode: spec\nkeywords: [a, b, c]\nsourceHints: [gemSpec_Beispiel]\n")
+        val both = problems("discover")
+        assertTrue("area fehlt" in both && "Eintrag 1: url" in both, both)
+
+        listOf("mode: beides\n", "").forEach { mode ->
+            write("auftrag.yaml", "${mode}area: x\nkeywords: [a, b, c]\n")
+            val invalid = problems("discover")
+            assertTrue("mode muss" in invalid && "Eintrag 1: url" !in invalid, invalid)
+        }
+    }
+
+    @Test
+    fun `auswahl prüft nur selection yaml, nicht den Auftrag`() {
+        write("auftrag.yaml", "mode: neu\n")
+        write("selection.yaml", "selected:\n  - {reason: x}\n")
+        val p = checkProblems(root, "r1") { auswahl() }.joinToString("\n")
+        assertEquals(
+            "selection.yaml: Eintrag 1: url fehlt oder ist kein Text (in Anführungszeichen setzen)\nselection-review.yaml fehlt: lueckenpruefer ist nicht gelaufen",
+            p,
+        )
     }
 }

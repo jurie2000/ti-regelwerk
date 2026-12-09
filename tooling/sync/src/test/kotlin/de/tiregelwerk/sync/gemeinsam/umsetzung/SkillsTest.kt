@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class SkillsTest {
     private val skills = Path.of("../../.claude/skills")
     private val names =
-        listOf("spec-sync-klaeren", "spec-sync-triage", "spec-sync-luecken", "spec-sync-extract", "spec-sync-verify", "spec-sync-propose")
+        listOf("spec-sync-klaeren", "spec-sync-discover", "spec-sync-luecken", "spec-sync-extract", "spec-sync-verify", "spec-sync-propose")
 
     @Test
     fun `genau die sechs Skills liegen vor, die Gerüste sind gelöscht`() {

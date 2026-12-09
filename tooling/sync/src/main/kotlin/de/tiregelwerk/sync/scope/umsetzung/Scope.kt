@@ -3,6 +3,7 @@ package de.tiregelwerk.sync.scope.umsetzung
 import com.fasterxml.jackson.module.kotlin.convertValue
 import de.tiregelwerk.model.CatalogLoader
 import de.tiregelwerk.model.Flow
+import de.tiregelwerk.sync.discover.pruefung.auswahl
 import de.tiregelwerk.sync.discover.umsetzung.Catalog
 import de.tiregelwerk.sync.discover.umsetzung.CatalogEntry
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
@@ -10,7 +11,6 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 import de.tiregelwerk.sync.sourcescheck.umsetzung.ScopeSource
-import de.tiregelwerk.sync.triage.pruefung.triage
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.Path
@@ -30,7 +30,7 @@ data class Selected(
 )
 
 /**
- * `scope`: bestimmt aus `triage.yaml` die betroffenen Quellen in `data/` (id, Titel oder
+ * `scope`: bestimmt aus `auftrag.yaml` die betroffenen Quellen in `data/` (id, Titel oder
  * Fakten treffen ein Stichwort, `sourceHints` oder `ids`), alle Modell-Einträge, die über `basedOn` an deren Fakten hängen,
  * und bei Modus `neu` die neuen Quellen aus `selection.yaml`. Neue URLs müssen im Katalog stehen (oder wörtlich im Auftrag)
  * und auf einem erlaubten Host liegen.
@@ -44,12 +44,12 @@ object Scope {
         fetcher: Fetcher = Fetcher(),
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
-        requireCheck(root, runId) { triage() }
-        val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
-        val mode = RunFiles.mode(triage)
+        requireCheck(root, runId) { auswahl() }
+        val auftrag = RunFiles.yaml.readTree(dir.resolve(RunFiles.AUFTRAG).toFile())
+        val mode = RunFiles.mode(auftrag)
 
-        val terms = (triage.texts("keywords") + triage.texts("sourceHints")).map { it.lowercase() }
-        val ids = triage.texts("ids")
+        val terms = (auftrag.texts("keywords") + auftrag.texts("sourceHints")).map { it.lowercase() }
+        val ids = auftrag.texts("ids")
 
         val data = CatalogLoader.loadTree(root.resolve("data"))
         val factsBySource = data.facts.groupBy { it.source }

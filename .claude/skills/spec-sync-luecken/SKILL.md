@@ -14,7 +14,7 @@ Prüft die Quellenauswahl im Modus `neu`. Der Agent `lueckenpruefer` sucht, was 
 
 ## Eingabe
 
-- `runs/<id>/triage.yaml`: `area`, `keywords`, `sourceHints`.
+- `runs/<id>/auftrag.yaml`: `area`, `keywords`, `sourceHints`.
 - `runs/<id>/catalog.yaml`: alle Dokumente mit `title`, `url`, `docType`. `hit: true` heißt, Titel oder URL enthält
   ein Stichwort.
 - `runs/<id>/selection.yaml`: `selected` und `excluded`, je mit `url` und `reason`.

@@ -20,7 +20,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
   vorgeschlagenen. Fehlt die Datei: melden, keine IDs raten.
 - `runs/<id>/candidates.yaml`: dort steht die Aussage (`statement`) der Kandidaten; sie wird wortgleich zum `statement` des Fakts.
 - `runs/<id>/text/<quelle>/meta.yaml`: `title` und `releaseDate` (Freigabe der Version) der Quelle.
-- `runs/<id>/triage.yaml` (Modus), `sources.yaml` (Version, Hash, Abrufdatum), `scope.yaml` (betroffene Einträge).
+- `runs/<id>/auftrag.yaml` (Modus), `sources.yaml` (Version, Hash, Abrufdatum), `scope.yaml` (betroffene Einträge).
 - Betroffene Dateien in `data/` gezielt lesen (`grep -rn "<ID>" data/facts`), nie ganze Verzeichnisse. `archive/` nicht lesen.
 - Exakte Formen: `schema/*.json` und die Beispiele unter `tooling/model/src/test/resources/fixtures/data/`.
 
@@ -36,7 +36,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
      `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`: alter Fakt `id` auf
      `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
    - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und unveränderter Gültigkeit (`validFrom`, `validUntil`).
-     *Berichtigen*: nur Fakten ändern, die der Auftrag meint (`ids` in `triage.yaml`, sonst der Bereich) und denen die Quelle
+     *Berichtigen*: nur Fakten ändern, die der Auftrag meint (`ids` in `auftrag.yaml`, sonst der Bereich) und denen die Quelle
      widerspricht. Die `id` bleibt (die neue ID aus `fact-ids.yaml` bleibt ungenutzt). Umformulierungen: „Geprüft, unverändert“.
      *Lücke füllen*: Ein Kandidat mit `change: neu` wird ein neuer Fakt, wenn seine Quelle laut `sources.yaml` `unverändert` ist,
      in `scope.yaml` steht und sein Inhalt zu `area` und `keywords` passt. Er bekommt die ID aus `fact-ids.yaml`, `revision: 1`

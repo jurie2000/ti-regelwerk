@@ -22,9 +22,9 @@ class RunStateTest {
 
     @Test
     fun `erster Aufruf legt Lauf mit allen Schritten pending an und setzt den Schritt`() {
-        val s = store.update("r1", "triage", "running", auftrag = "KT aufnehmen")
+        val s = store.update("r1", "discover", "running", auftrag = "KT aufnehmen")
         assertEquals(RunState.STEPS, s.steps.map { it.id })
-        assertEquals("running", s.steps.first { it.id == "triage" }.status)
+        assertEquals("running", s.steps.first { it.id == "discover" }.status)
         assertEquals(RunState.STEPS.size - 1, s.steps.count { it.status == "pending" })
         assertEquals("KT aufnehmen", s.auftrag)
         assertEquals("2026-12-07T05:00:00Z", s.startedAt)
@@ -32,13 +32,13 @@ class RunStateTest {
 
     @Test
     fun `Statuswechsel bleibt erhalten, Notiz und PR bleiben bei Folgeaufrufen`() {
-        store.update("r1", "triage", "running")
-        store.update("r1", "triage", "done", note = "Modus neu")
+        store.update("r1", "discover", "running")
+        store.update("r1", "discover", "done", note = "Modus neu")
         val s = store.update("r1", "pr", "waiting_for_human", pr = "https://github.com/x/y/pull/1")
-        assertEquals("done", s.steps.first { it.id == "triage" }.status)
-        assertEquals("Modus neu", s.steps.first { it.id == "triage" }.note)
+        assertEquals("done", s.steps.first { it.id == "discover" }.status)
+        assertEquals("Modus neu", s.steps.first { it.id == "discover" }.note)
         assertEquals("https://github.com/x/y/pull/1", s.pr)
-        assertEquals(s, store.update("r1", "triage", "done"))
+        assertEquals(s, store.update("r1", "discover", "done"))
     }
 
     @Test
@@ -50,7 +50,7 @@ class RunStateTest {
         assertEquals(0, run(args + listOf("--rest", "skipped"), sink, sink))
         val s = jacksonObjectMapper().readValue<RunState>(root.resolve("runs/r1/state.json").toFile())
         val status = s.steps.associate { it.id to it.status }
-        assertEquals("pending", status["triage"])
+        assertEquals("pending", status["discover"])
         assertEquals("done", status["scope"])
         assertEquals("done", status["verify"])
         assertEquals(RunState.STEPS.drop(7).map { "skipped" }, s.steps.drop(7).map { it.status })
@@ -96,7 +96,7 @@ class RunStateTest {
 
     @Test
     fun `latest json liegt im Playbook-Format und gleicht state json`() {
-        store.update("r1", "triage", "done", note = "ok")
+        store.update("r1", "discover", "done", note = "ok")
         val latest = jacksonObjectMapper().readTree(root.resolve("runs/latest.json").toFile())
         assertEquals(setOf("runId", "startedAt", "auftrag", "steps", "status"), latest.fieldNames().asSequence().toSet())
         assertEquals(setOf("id", "status", "note"), latest["steps"][0].fieldNames().asSequence().toSet())
@@ -108,21 +108,21 @@ class RunStateTest {
     @Test
     fun `unbekannter Schritt oder Status wird abgelehnt und schreibt nichts`() {
         assertThrows<IllegalArgumentException> { store.update("r1", "gibt-es-nicht", "done") }
-        assertThrows<IllegalArgumentException> { store.update("r1", "triage", "fertig") }
+        assertThrows<IllegalArgumentException> { store.update("r1", "discover", "fertig") }
         assertFalse(root.resolve("runs").exists())
     }
 
     @Test
     fun `Lauf-ID mit Pfadanteilen wird abgelehnt`() {
-        assertThrows<IllegalArgumentException> { store.update("../x", "triage", "done") }
-        assertThrows<IllegalArgumentException> { store.update("", "triage", "done") }
+        assertThrows<IllegalArgumentException> { store.update("../x", "discover", "done") }
+        assertThrows<IllegalArgumentException> { store.update("", "discover", "done") }
     }
 
     @Test
     fun `Notiz und PR lassen sich überschreiben, Auftrag und Start bleiben`() {
-        store.update("r1", "triage", "done", note = "alt", pr = "https://github.com/x/y/pull/1", auftrag = "A")
-        val s = store.update("r1", "triage", "done", note = "neu", pr = "https://github.com/x/y/pull/2")
-        assertEquals("neu", s.steps.first { it.id == "triage" }.note)
+        store.update("r1", "discover", "done", note = "alt", pr = "https://github.com/x/y/pull/1", auftrag = "A")
+        val s = store.update("r1", "discover", "done", note = "neu", pr = "https://github.com/x/y/pull/2")
+        assertEquals("neu", s.steps.first { it.id == "discover" }.note)
         assertEquals("https://github.com/x/y/pull/2", s.pr)
         assertEquals("A", s.auftrag)
         assertEquals("2026-12-07T05:00:00Z", s.startedAt)
@@ -130,20 +130,20 @@ class RunStateTest {
 
     @Test
     fun `abweichender Auftrag bei bestehendem Lauf wird abgelehnt`() {
-        store.update("r1", "triage", "done", auftrag = "A")
+        store.update("r1", "discover", "done", auftrag = "A")
         assertThrows<IllegalArgumentException> { store.update("r1", "scope", "done", auftrag = "B") }
     }
 
     @Test
     fun `latest json zeigt den zuletzt gemeldeten Lauf`() {
-        store.update("r1", "triage", "done")
-        store.update("r2", "triage", "failed")
+        store.update("r1", "discover", "done")
+        store.update("r2", "discover", "failed")
         assertEquals("r2", jacksonObjectMapper().readTree(root.resolve("runs/latest.json").toFile())["runId"].asText())
     }
 
     @Test
     fun `abgelehnter Aufruf lässt bestehende Dateien unverändert`() {
-        store.update("r1", "triage", "done")
+        store.update("r1", "discover", "done")
         val before = root.resolve("runs/r1/state.json").readText() to root.resolve("runs/latest.json").readText()
         assertThrows<IllegalArgumentException> { store.update("r1", "scope", "fertig") }
         assertEquals(before, root.resolve("runs/r1/state.json").readText() to root.resolve("runs/latest.json").readText())
@@ -151,7 +151,7 @@ class RunStateTest {
 
     @Test
     fun `fehlender Schritt im Bestand wird abgelehnt`() {
-        store.update("r1", "triage", "done")
+        store.update("r1", "discover", "done")
         val f = root.resolve("runs/r1/state.json")
         f.writeText(f.readText().replace("\"scope\"", "\"anders\""))
         assertThrows<IllegalArgumentException> { store.update("r1", "scope", "done") }
@@ -168,10 +168,10 @@ class RunStateTest {
 
     @Test
     fun `Lauf-ID Grenzen`() {
-        store.update("a".repeat(64), "triage", "done")
-        assertThrows<IllegalArgumentException> { store.update("a".repeat(65), "triage", "done") }
-        assertThrows<IllegalArgumentException> { store.update(".x", "triage", "done") }
-        assertThrows<IllegalArgumentException> { store.update("a b", "triage", "done") }
-        assertThrows<IllegalArgumentException> { store.update("latest.json", "triage", "done") }
+        store.update("a".repeat(64), "discover", "done")
+        assertThrows<IllegalArgumentException> { store.update("a".repeat(65), "discover", "done") }
+        assertThrows<IllegalArgumentException> { store.update(".x", "discover", "done") }
+        assertThrows<IllegalArgumentException> { store.update("a b", "discover", "done") }
+        assertThrows<IllegalArgumentException> { store.update("latest.json", "discover", "done") }
     }
 }

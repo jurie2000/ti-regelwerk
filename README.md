@@ -115,14 +115,14 @@ Aufruf: `./gradlew -q :tooling:sync:run --args="<befehl> --run <id>"`, im Pflege
 
 ### Ausgaben der Agent-Schritte prüfen
 
-`check --run <id> --step <triage|extract|verify>` liest die Dateien des
+`check --run <id> --step <discover|extract|verify>` liest die Dateien des
 Schritts und endet mit Exit 1 und einer Meldung je Zeile. Fehlt eine
 Eingabedatei (auch `coverage.yaml`, ebenso beim Befehl `coverage`), meldet er
 `Datei fehlt: <datei>` mit Exit 3.
 
 | Schritt | Dateien | Prüfung |
 |---|---|---|
-| `triage` | `triage.yaml`, `selection.yaml` (falls vorhanden) | `mode` oder `question`, Listenfelder, `url` je Auswahl |
+| `discover` | `auftrag.yaml`, `selection.yaml` (falls vorhanden) | `mode`, Listenfelder, Kennungen, Stichworte und Dokumentnamen gegen `data/`, `url` je Auswahl |
 | `extract` | `candidates.yaml`, `coverage.yaml` | Pflichtfelder als Text, eindeutige IDs, Datenlint auf `statement` |
 | `verify` | `verified.yaml` | ein Urteil je Kandidat, `verdict`, `reason`, `suggestedStatement`, `questions.class`, Datenlint auf der übernommenen Aussage |
 
@@ -184,14 +184,14 @@ Worktree-Pfad) und schreibt die Eingabedatei:
 
 | Agent | Voraussetzung | Eingabedatei unter `runs/<id>/` | Zusätzlich im Auftrag |
 |---|---|---|---|
-| `extractor` | `triage.yaml`, `sections` | `extract-input.yaml`: Abschnitte, deren Titel oder Anforderungstitel ein Stichwort enthält | Pfade der Quellen und Abschnitte (Vorauswahl) |
+| `extractor` | `auftrag.yaml`, `sections` | `extract-input.yaml`: Abschnitte, deren Titel oder Anforderungstitel ein Stichwort enthält | Pfade der Quellen und Abschnitte (Vorauswahl) |
 | `gegenpruefer` | `locate` | `verify-input.yaml`: Kandidaten mit Fundstelle, ohne `note` und `confidence` | Pfad der Datei |
-| `bearbeiter` | `triage.yaml` | keine | Modus |
+| `bearbeiter` | `auftrag.yaml` | keine | Modus |
 | übrige | Lauf vorhanden | keine | nichts weiter |
 
 ## Quellen auf Änderungen prüfen
 
-`check-updates` vergleicht ohne KI und ohne `triage.yaml` die Quellen aus
+`check-updates` vergleicht ohne KI und ohne `auftrag.yaml` die Quellen aus
 `data/sources/` und die Einstiegsseiten aus `rules/discover.yaml` mit dem
 zuletzt gesehenen Katalog:
 

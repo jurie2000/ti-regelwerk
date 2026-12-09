@@ -61,7 +61,7 @@ internal object ReportInput {
     class Inputs(
         val runId: String,
         val dir: Path,
-        val triage: JsonNode,
+        val auftrag: JsonNode,
         val sources: List<JsonNode>,
         val candidates: List<JsonNode>,
         val located: Map<String?, JsonNode>,
@@ -121,7 +121,7 @@ internal object ReportInput {
         return Inputs(
             runId = runId,
             dir = dir,
-            triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile()),
+            auftrag = RunFiles.yaml.readTree(dir.resolve(RunFiles.AUFTRAG).toFile()),
             sources = listFile(dir.resolve("sources.yaml"), "sources"),
             candidates = listFile(dir.resolve("candidates.yaml"), "candidates").sortedWith(CANDIDATE_ORDER),
             located = listFile(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") },

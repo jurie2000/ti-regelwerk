@@ -4,14 +4,20 @@ name: spec-sync
 version: 1
 
 eingabe:
-  auftrag:
+  satz:
     typ: string
     beschreibung: >-
-      Erstes Wort ist der Modus (siehe `modi`), danach Freitext.
+      Satz des Nutzers, Eingabe von `klaeren`. Das erste Wort darf der Modus sein (siehe `modi`).
       neu: "neu Kartenterminal und Konnektor".
       spec: "spec gemSpec_KT".
       korrektur: "korrektur F-KT-003 stimmt nicht".
       Leer = Modus spec über alle Quellen.
+  auftrag:
+    typ: datei
+    beschreibung: >-
+      Ergebnis von `klaeren`, Eingabe von `prepare`: `mode`, `ids` (nur korrektur), `area` (ein Satz),
+      `keywords` (3 bis 10 mit Kürzel und Langform, leer bei spec ohne Quelle) und `sourceHints` (Quellen-IDs oder Dokumentnamen).
+      Liegt im Lauf als `runs/<Lauf-ID>/auftrag.yaml`. `prepare` prüft sie gegen `data/`.
 
 status:
   # schritt setzt die Hauptsitzung per run-state. gesamt wird daraus berechnet (RunState.overall).
@@ -29,17 +35,19 @@ aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <La
 
 # Vor der Vorbereitung, noch kein Lauf. Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md
 klaeren:
-  - "Leerer Auftrag: `find` überspringen, `spec` über alle Quellen geht unverändert an die Vorbereitung."
+  - "Leerer Satz: `find` und Skill überspringen, `prepare` ohne Auftragsdatei prüft alle Quellen (`spec`)."
   - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"find --text '<Satz>'\"`. Der Satz hat keine Optionen und nur Buchstaben, Ziffern, Leerzeichen und `. , : - _`."
   - "Exit ungleich 0: Meldung nennen und anhalten, etwa wenn `data/` von `origin/main` abweicht."
-  - "`onlyIds: true` -> Schnellpfad: keine Klärung, der Auftrag geht unverändert an die Vorbereitung."
-  - "Sonst Skill `spec-sync-klaeren`: Absicht deuten, Belege mit der Option vergleichen, eine Bestätigung einholen, höchstens zwei Fragerunden."
-  - "Ergebnis ist eine Auskunft (Ende ohne Lauf) oder der bestätigte konkrete Auftrag für `prepare`."
-  - "Mit `--stop-after klaeren`: den bestätigten Auftrag zeigen und anhalten, ohne `prepare`."
+  - "Skill `spec-sync-klaeren`: Absicht deuten, Belege mit der Option vergleichen, Bereich, Stichworte und Dokumentnamen formulieren."
+  - "`onlyIds: true` -> Schnellpfad: keine Rückfrage, der Skill füllt Bereich und Stichworte aus dem Fakt oder Eintrag."
+  - "Sonst eine Bestätigung einholen (Auftrag mit Bereich und Stichworten), höchstens zwei Fragerunden."
+  - "Ergebnis ist eine Auskunft (Ende ohne Lauf) oder die Datei `runs/auftrag-entwurf.yaml` im Haupt-Checkout. Eine vorhandene Datei wird überschrieben, bei einer Auskunft nennt der Skill eine ältere."
+  - "Mit `--stop-after klaeren`: die Datei zeigen und anhalten, ohne `prepare`. Bei leerem Satz gibt es keine Datei: nur sagen, dass `prepare` ohne Auftragsdatei `spec` über alle Quellen prüft."
 
 # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
-  - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"prepare --auftrag '<Auftrag>'\"` (leerer Auftrag: ohne `--auftrag`)."
+  - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"prepare --auftrag-datei runs/auftrag-entwurf.yaml\"` (leerer Satz: ohne `--auftrag-datei`)."
+  - "`prepare` prüft den Auftrag gegen `data/` im Worktree. Meldungen: Auftrag in `klaeren` korrigieren, nicht in der Datei im Lauf."
   - "Exit ungleich 0: keinen Agent starten, Meldungen nennen (auch einen Worktree ohne Laufstatus), anhalten."
   - "`Lauf-ID` und `Worktree` aus der Ausgabe übernehmen. Alle weiteren Befehle arbeiten in `<Worktree>`."
   - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
@@ -60,14 +68,14 @@ regeln:
     ausgabe: "Unverändert in den Prompt geben. Eingabedateien und Abschnittslisten nie von Hand bauen."
     fehler: "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
   check:
-    befehl: "check --run <Lauf-ID> --step <triage|extract|verify>"
+    befehl: "check --run <Lauf-ID> --step <discover|extract|verify>"
     exit:
       0: "weiter"
       1: "Meldungen einmal an den Verfasser, erneut prüfen, danach `failed`"
       2: "Aufruf nach der Vorlage korrigieren"
       3: "wie 1"
     verfasser:
-      triage: "Hauptsitzung"
+      discover: "Hauptsitzung"
       extract: "`extractor` (per `SendMessage`)"
       verify: "`gegenpruefer` (per `SendMessage`)"
 
@@ -75,32 +83,19 @@ regeln:
 # art: Hauptträger des Schritts: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). befehl, skill und agent nennen, was beteiligt ist; die Reihenfolge steht in ablauf.
 # ablauf: was die Hauptsitzung tut. haltepunkt: wann der Lauf anhält oder abbricht.
 schritte:
-  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/triage/README.md
-  - id: triage
-    art: tool
-    befehl: triage
-    skill: spec-sync-triage
-    ablauf:
-      - "Tool `triage`: Modus, Kennungen und im Auftrag genannte Quellen ableiten (`runs/<Lauf-ID>/triage.yaml`)."
-      - "Nur ohne `question`: Skill Teil 1 ergänzt Bereich, Stichworte und weitere Dokumentnamen."
-      - "`check --step triage`."
-    haltepunkt:
-      - "`triage` Exit ungleich 0 -> failed (liegt `triage.yaml` schon vor, mit `prepare` einen neuen Lauf starten)"
-      - "`question` gesetzt (vom Tool oder vom Skill) -> waiting_for_human"
-
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/discover/README.md
   - id: discover
     art: tool
     befehl: discover
-    skill: spec-sync-triage
+    skill: spec-sync-discover
     agent: lueckenpruefer
     ablauf:
       - "Tool `discover`: Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen."
       - "Nur im Modus `neu` folgen die nächsten Punkte."
-      - "Skill Teil 2: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
+      - "Skill `spec-sync-discover`: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
       - "Subagent `lueckenpruefer`: schreibt `selection-review.yaml`."
-      - "Skill Teil 2 Schritt 6: jede Lücke entscheiden."
-      - "Erneut `check --step triage`."
+      - "Skill `spec-sync-discover` Schritt 6: jede Lücke entscheiden."
+      - "`check --step discover`."
     haltepunkt:
       - "Modus neu ohne passendes Dokument im Katalog -> waiting_for_human"
       - "`check` meldet eine Lücke außerhalb des Katalogs -> `lueckenpruefer` einmal neu starten, sonst waiting_for_human"
@@ -277,7 +272,7 @@ laufstatus:
   felder:
     runId: Lauf-ID als string (lokal Zeitstempel, im Workflow GitHub-Run-ID)
     startedAt: Zeitpunkt, ISO 8601 UTC
-    auftrag: Wie eingabe.auftrag (leer = spec über alle Quellen), im Wochenlauf des Workflows ein freier Vermerk
+    auftrag: Kurzform aus `prepare` (`<Modus> <Kennungen oder Bereich>`), im Wochenlauf des Workflows ein freier Vermerk
     steps: Liste aus {id, status, note?}, id aus schritte, status aus status.schritt
     status: Gesamtstatus, aus status.gesamt
     pr: Verweis auf den PR (URL), nur wenn vorhanden
@@ -286,6 +281,5 @@ laufstatus:
     startedAt: "2026-12-07T05:00:00Z"
     auftrag: ""
     steps:
-      - {id: triage, status: skipped}
       - {id: sources-check, status: done, note: "Validator ok"}
     status: done

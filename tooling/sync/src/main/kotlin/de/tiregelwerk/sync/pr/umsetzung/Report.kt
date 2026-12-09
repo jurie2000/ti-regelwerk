@@ -48,7 +48,7 @@ object Report {
         val verdicts = d.links.groupingBy { it.verdict }.eachCount()
         val answeredCount = d.questions.count { isAnswered(it.second) }
         return "## Prüfbericht\n\n" +
-            "- **Modus:** ${d.triage.str("mode")} · **Bereich:** ${d.triage.str("area").orEmpty()} · **Lauf:** ${d.runId}\n" +
+            "- **Modus:** ${d.auftrag.str("mode")} · **Bereich:** ${d.auftrag.str("area").orEmpty()} · **Lauf:** ${d.runId}\n" +
             "- **Quellen:** $quellen\n" +
             "- **Zahlen:** Kandidaten ${d.candidates.size} · belegt ${verdicts["belegt"] ?: 0} · " +
             "teilweise ${verdicts["teilweise"] ?: 0} · " +

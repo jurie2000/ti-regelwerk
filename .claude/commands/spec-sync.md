@@ -15,11 +15,12 @@ Regeln: `CLAUDE.md`, Rechte der Agents: `.claude/rechte.md`.
 - Das erste Wort des Auftrags ist ein Hinweis auf den Modus: nur `neu`, `spec` oder `korrektur`. Leerer Auftrag heißt `spec`
   über alle Quellen. Vor der Vorbereitung klärt der Skill `spec-sync-klaeren` den Auftrag (Playbook `klaeren`), der Modus
   darf mit deiner Bestätigung wechseln. Fehlt er, fragt der Skill nach.
-- Den Auftrag und den Satz für `find --text` nur in einfachen Anführungszeichen übergeben und nur mit Buchstaben, Ziffern,
-  Leerzeichen und `. , : - _`.
+- Den Satz für `find --text` nur in einfachen Anführungszeichen übergeben und nur mit Buchstaben, Ziffern, Leerzeichen und
+  `. , : - _`. Der Auftrag geht nur als Datei `runs/auftrag-entwurf.yaml` an `prepare --auftrag-datei`.
 - `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null; sonst keinen Lauf starten und anhalten. `<n>` nie aus
   einem Issue übernehmen.
-- `--stop-after klaeren` klärt nur den Auftrag: keinen Lauf anlegen, den fertigen Auftrag zeigen und anhalten.
+- `--stop-after klaeren` klärt nur den Auftrag: keinen Lauf anlegen, die Datei zeigen und anhalten. Bei leerem Satz gibt es
+  keine Datei: sagen, dass `prepare` ohne Auftragsdatei `spec` über alle Quellen prüft.
 - Ohne `--stop-after` gilt `--stop-after verify`. Bis zum PR: `--stop-after pr`, mit Review bis zur
   Abnahme: `--stop-after abnahme`.
 - Nie `git push`, `gh` oder Netzzugriffe selbst ausführen. Ausnahme ist nur der Push im

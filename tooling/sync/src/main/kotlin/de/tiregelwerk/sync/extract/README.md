@@ -1,4 +1,4 @@
-# 6 extract
+# 5 extract
 
 Liest Abschnitte und schreibt Fakt-Kandidaten mit Prüfzitat.
 

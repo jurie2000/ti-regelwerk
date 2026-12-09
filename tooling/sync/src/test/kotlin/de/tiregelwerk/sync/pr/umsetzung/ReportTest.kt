@@ -66,7 +66,7 @@ class ReportTest {
         old.writeText(old.readText().replace("revision: 2", "revision: 3") + "\n")
 
         val run = repo.resolve("runs/r1").also { it.createDirectories() }
-        run.resolve("triage.yaml").writeText("mode: neu\narea: Demo-Kartenterminal\nkeywords: []\n")
+        run.resolve("auftrag.yaml").writeText("mode: neu\narea: Demo-Kartenterminal\nkeywords: []\n")
         run.resolve("sources.yaml").writeText(
             "sources:\n" +
                 "  - {id: gemSpec_Demo, url: \"$link\", resolvedUrl: \"$link\", newVersion: \"1.0.0\", " +

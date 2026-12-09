@@ -66,7 +66,7 @@ object AgentInput {
             when (agent) {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
-                Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.triage(required(dir, "triage.yaml")))}")
+                Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
                 Agent.PRUEFER, Agent.ABNAHME -> emptyList()
             }
         return (head + agentLines).joinToString("\n")
@@ -102,7 +102,7 @@ object AgentInput {
         dir: Path,
         paket: Int,
     ): List<String> {
-        val keywords = keywords(required(dir, "triage.yaml"))
+        val keywords = keywords(required(dir, RunFiles.AUFTRAG))
         val text = dir.resolve("text")
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
@@ -114,7 +114,7 @@ object AgentInput {
         RunFiles.writeYaml(dir.resolve(Packages.FILE), Packages.plan(packages, keywords))
         val file = dir.resolve(Packages.INPUT)
         RunFiles.writeYaml(file, mapOf(Packages.KEY_PACKAGE to paket, Packages.KEY_PACKAGES to packages.size, "sections" to sections))
-        val hint = if (keywords.isEmpty()) listOf("Keine Stichworte in triage.yaml, daher keine Vorauswahl.") else emptyList()
+        val hint = if (keywords.isEmpty()) listOf("Keine Stichworte in auftrag.yaml, daher keine Vorauswahl.") else emptyList()
         return listOf("Quellen: ${sources.joinToString()}", "Paket: $paket von ${packages.size}", "Eingabe: $file") + hint +
             joinLocations(text, sections)
     }
@@ -125,9 +125,9 @@ object AgentInput {
     ) = listOf("Abschnitte nach Stichworten:") +
         sections.map { "- ${text.resolve(it.source).resolve(it.file)}" }.ifEmpty { listOf("- keine (aus toc.yaml wählen)") }
 
-    private fun keywords(triage: Path): List<String> {
-        val keywords = RunFiles.triage(triage)["keywords"]
-        require(keywords != null && keywords.isArray) { "triage.yaml: keywords fehlt oder ist keine Liste" }
+    private fun keywords(auftrag: Path): List<String> {
+        val keywords = RunFiles.auftrag(auftrag)["keywords"]
+        require(keywords != null && keywords.isArray) { "auftrag.yaml: keywords fehlt oder ist keine Liste" }
         return keywords.map { it.asText().lowercase() }.filter { it.isNotBlank() }
     }
 

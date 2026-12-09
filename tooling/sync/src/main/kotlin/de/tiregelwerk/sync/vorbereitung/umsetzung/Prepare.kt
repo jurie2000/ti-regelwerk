@@ -1,10 +1,18 @@
 package de.tiregelwerk.sync.vorbereitung.umsetzung
 
+import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
+import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
+import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
+import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import java.time.ZoneOffset
@@ -12,8 +20,9 @@ import java.time.format.DateTimeFormatter
 
 /**
  * `prepare`: Beginn eines Pflege-Laufs. Erzeugt die Lauf-ID, legt den Worktree von `origin/main` neben dem
- * Haupt-Checkout an, ruft [Preflight] auf und legt danach den Laufstatus an. Läuft mit dem Code des Haupt-Checkouts,
- * deshalb muss dessen Werkzeug-Code `origin/main` entsprechen.
+ * Haupt-Checkout an, ruft [Preflight] auf, übernimmt den Auftrag aus `klaeren` nach `runs/<id>/auftrag.yaml`, prüft ihn
+ * gegen `data/` und legt danach den Laufstatus an. Läuft mit dem Code des Haupt-Checkouts, deshalb muss dessen
+ * Werkzeug-Code `origin/main` entsprechen.
  */
 class Prepare(
     runner: Runner = SystemRunner,
@@ -30,28 +39,43 @@ class Prepare(
         fun lines() = "Lauf-ID: $runId\nWorktree: $worktree"
     }
 
-    /** Wirft `IllegalArgumentException`; entsteht schon ein Worktree, nennt die Meldung ihn. */
+    /**
+     * [auftragDatei] ist der fertige Auftrag aus `klaeren`; ohne sie gilt `spec` über alle Quellen. Wirft
+     * `IllegalArgumentException` oder `IOException`; entsteht schon ein Worktree, nennt die Meldung ihn.
+     */
     fun run(
         root: Path,
-        auftrag: String = "",
+        auftragDatei: Path? = null,
         session: Path? = null,
     ): Result {
         val main = git.requireMainCheckout(root)
-        RunStateStore.requireValidAuftrag(auftrag)
+        require(auftragDatei == null || Files.isRegularFile(auftragDatei)) { "prepare: Auftragsdatei $auftragDatei gibt es nicht" }
         fetch(main)
         requireCurrentTooling(main)
         val runId = runId()
         val worktree = createWorktree(main, runId)
-        try {
+        withCleanupHint(main, worktree) {
             preflight.run(worktree, session)
-            createState(worktree, runId, auftrag)
-        } catch (e: IllegalArgumentException) {
-            throw IllegalArgumentException(
-                "${e.message}\nWorktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove $worktree",
-                e,
-            )
+            val auftrag = takeOver(worktree, runId, auftragDatei)
+            RunStateStore(worktree, clock).update(runId, "discover", "running", auftrag = auftrag)
         }
         return Result(runId, worktree)
+    }
+
+    /** Jeder Fehler nach dem Anlegen des Worktrees nennt ihn samt Befehl zum Entfernen. */
+    private fun withCleanupHint(
+        main: Path,
+        worktree: Path,
+        block: () -> Unit,
+    ) {
+        val hint = "Worktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove $worktree"
+        try {
+            block()
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("${e.message}\n$hint", e)
+        } catch (e: IOException) {
+            throw IOException("${e.message}\n$hint", e)
+        }
     }
 
     private fun fetch(main: Path) {
@@ -85,15 +109,36 @@ class Prepare(
         return worktree
     }
 
-    private fun createState(
+    /** Legt `runs/<id>/auftrag.yaml` an, prüft sie gegen `data/` im Worktree und liefert die Kurzform für `state.json`. */
+    private fun takeOver(
         worktree: Path,
         runId: String,
-        auftrag: String,
-    ) {
-        RunStateStore(worktree, clock).update(runId, "triage", "running", auftrag = auftrag)
+        auftragDatei: Path?,
+    ): String {
+        val dir = RunFiles.runDir(worktree, runId)
+        Files.createDirectories(dir)
+        val file = dir.resolve(RunFiles.AUFTRAG)
+        if (auftragDatei == null) Files.writeString(file, ALLE_QUELLEN) else Files.copy(auftragDatei, file)
+        try {
+            requireCheck(worktree, runId) { auftrag() }
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("prepare: ${RunFiles.AUFTRAG} ungültig\n${e.message}", e)
+        }
+        return summary(RunFiles.yaml.readTree(file.toFile()))
+    }
+
+    /** `<Modus> <Kennungen>` oder `<Modus> <Bereich>`, höchstens 500 Zeichen, für `state.json` und die Anzeige. */
+    private fun summary(auftrag: JsonNode): String {
+        val rest = auftrag.texts("ids").ifEmpty { listOf(auftrag["area"].asText()) }
+        return "${auftrag["mode"].asText()} ${rest.joinToString(" ")}".replace(UNPRINTABLE, " ").trim().take(MAX_AUFTRAG)
     }
 
     private companion object {
+        const val MAX_AUFTRAG = 500
+
+        /** Ohne Auftragsdatei: alle Quellen auf neue Versionen prüfen. */
+        const val ALLE_QUELLEN = "mode: spec\narea: Alle Quellen auf neue Versionen prüfen\nkeywords: []\nsourceHints: []\nids: []\n"
+
         val RUN_ID: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC)
 
         /** Alles, was den Build von `prepare` bestimmt. */

@@ -1,15 +1,15 @@
 package de.tiregelwerk.sync.ablauf.pruefung
 
+import de.tiregelwerk.sync.discover.pruefung.discover
 import de.tiregelwerk.sync.extract.pruefung.extract
 import de.tiregelwerk.sync.gemeinsam.pruefung.checkProblems
-import de.tiregelwerk.sync.triage.pruefung.triage
 import de.tiregelwerk.sync.verify.pruefung.verify
 import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
 /** Agent-Schritte, deren Ausgabe `check` prüft. */
 enum class CheckStep {
-    TRIAGE,
+    DISCOVER,
     EXTRACT,
     VERIFY,
     ;
@@ -33,17 +33,15 @@ enum class CheckStep {
 object RunCheck {
     /**
      * Wirft [IllegalArgumentException] mit allen Meldungen, eine je Zeile. Ohne [complete] darf in `verify` ein Urteil
-     * fehlen (`assign-ids` vergibt dann keine ID). Ohne [gegenAuftrag] prüft `triage` nur den Aufbau, nicht den Inhalt gegen
-     * den Auftrag (der Trockenlauf hat feste Fixtures).
+     * fehlen (`assign-ids` vergibt dann keine ID).
      */
     fun requireValid(
         root: Path,
         runId: String,
         step: CheckStep,
         complete: Boolean = true,
-        gegenAuftrag: Boolean = true,
     ) {
-        val problems = problems(root, runId, step, complete, gegenAuftrag)
+        val problems = problems(root, runId, step, complete)
         require(problems.isEmpty()) { problems.joinToString("\n") }
     }
 
@@ -52,11 +50,10 @@ object RunCheck {
         runId: String,
         step: CheckStep,
         complete: Boolean = true,
-        gegenAuftrag: Boolean = true,
     ): List<String> =
         checkProblems(root, runId) {
             when (step) {
-                CheckStep.TRIAGE -> triage(gegenAuftrag)
+                CheckStep.DISCOVER -> discover()
                 CheckStep.EXTRACT -> extract()
                 CheckStep.VERIFY -> verify(complete)
             }

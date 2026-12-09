@@ -25,7 +25,7 @@ class MainTest {
     }
 
     private fun base(vararg more: String) =
-        arrayOf("run-state", "--root", root.toString(), "--run", "r1", "--step", "triage", "--status", "done", *more)
+        arrayOf("run-state", "--root", root.toString(), "--run", "r1", "--step", "discover", "--status", "done", *more)
 
     @Test
     fun `gültiger Aufruf endet mit 0 und schreibt latest json`() {
@@ -35,55 +35,30 @@ class MainTest {
         assertTrue(root.resolve("runs/latest.json").exists())
     }
 
-    private fun prepareRun(auftrag: String) {
-        copyFixtureData(root)
-        cli(*base("--auftrag", auftrag))
-    }
-
     @Test
-    fun `triage legt triage yaml an und nennt eine Frage`() {
-        prepareRun("Kartenterminal aufnehmen")
-
-        val (code, out, _) = cli("triage", "--root", root.toString(), "--run", "r1")
-
-        assertEquals(0, code)
-        assertContains(out, "mode: -, ids: 0, sourceHints: 0")
-        assertContains(out, "Frage: Modus fehlt")
-        assertTrue(root.resolve("runs/r1/triage.yaml").exists())
-        assertEquals(1, cli("triage", "--root", root.toString(), "--run", "r1").first)
-    }
-
-    @Test
-    fun `triage nennt Zahlen ohne Frage`() {
-        prepareRun("korrektur F-BSP-001 stimmt nicht")
-
-        val (code, out, _) = cli("triage", "--root", root.toString(), "--run", "r1")
-
-        assertEquals(0, code)
-        assertContains(out, "mode: korrektur, ids: 1, sourceHints: 1")
-        assertFalse("Frage:" in out)
-    }
-
-    @Test
-    fun `triage ohne run ist ein falscher Aufruf`() {
-        assertEquals(2, cli("triage", "--root", root.toString()).first)
-    }
-
-    @Test
-    fun `check step triage meldet eine unpassende Datei mit Exit 1`() {
-        prepareRun("korrektur F-BSP-001 stimmt nicht")
-        root.resolve("runs/r1/triage.yaml").writeText("mode: spec\narea: x\nkeywords: [a, b, c]\n")
-
+    fun `der Befehl triage und der Prüfschritt triage sind entfallen`() {
+        assertEquals(2, cli("triage", "--root", root.toString(), "--run", "r1").first)
         val (code, _, err) = cli("check", "--root", root.toString(), "--run", "r1", "--step", "triage")
+        assertEquals(1, code)
+        assertContains(err, "erlaubt: discover, extract, verify")
+    }
+
+    @Test
+    fun `check step discover meldet eine unpassende Datei mit Exit 1`() {
+        copyFixtureData(root)
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText("mode: korrektur\narea: x\nkeywords: [a, b, c]\nids: [F-BSP-999]\n")
+
+        val (code, _, err) = cli("check", "--root", root.toString(), "--run", "r1", "--step", "discover")
 
         assertEquals(1, code)
-        assertContains(err, "mode ist spec, das erste Wort des Auftrags ist korrektur")
+        assertContains(err, "Kennung F-BSP-999 gibt es in data/ nicht")
     }
 
     @Test
     fun `falscher Aufruf endet mit 2`() {
         assertEquals(2, cli("nix").first)
-        assertEquals(2, cli("run-state", "--run", "r1", "--step", "triage").first)
+        assertEquals(2, cli("run-state", "--run", "r1", "--step", "discover").first)
         assertEquals(2, cli(*base("--stepp", "x")).first)
         assertEquals(2, cli(*base("--note", "a", "--note", "b")).first)
         assertEquals(2, cli(*base("--note")).first)
@@ -96,7 +71,7 @@ class MainTest {
         assertEquals(1, cli(*base("--pr", "javascript:alert(1)")).first)
         assertEquals(1, cli(*base("--note", "a\u0000b")).first)
         assertEquals(1, cli(*base("--note", "x".repeat(501))).first)
-        assertEquals(1, cli("run-state", "--root", root.toString(), "--run", "latest", "--step", "triage", "--status", "done").first)
+        assertEquals(1, cli("run-state", "--root", root.toString(), "--run", "latest", "--step", "discover", "--status", "done").first)
         assertFalse(root.resolve("runs").exists())
     }
 
@@ -114,7 +89,7 @@ class MainTest {
         assertEquals(1, notNumber)
         assertContains(numberErr, "--paket muss eine Zahl sein")
         val text = root.resolve("runs/r1/text/s").also { it.createDirectories() }
-        root.resolve("runs/r1/triage.yaml").writeText("{mode: neu, keywords: [Pairing]}")
+        root.resolve("runs/r1/auftrag.yaml").writeText("{mode: neu, keywords: [Pairing]}")
         text.resolve("toc.yaml").writeText(
             "sections:\n" + (1..17).joinToString("\n") { "  - {number: \"$it\", title: Pairing, chars: 1, file: $it.txt}" },
         )
@@ -138,7 +113,7 @@ class MainTest {
     @Test
     fun `discover warnt bei nicht aufgelöster Version und endet mit 0`() {
         root.resolve("runs/r1").createDirectories()
-        root.resolve("runs/r1/triage.yaml").writeText("sourceHints: [gemSpec_KT]\n")
+        root.resolve("runs/r1/auftrag.yaml").writeText("sourceHints: [gemSpec_KT]\n")
         root.resolve("rules").createDirectories()
         root.resolve("rules/discover.yaml").writeText(
             "entryPages:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/\", art: spezifikation}\n",

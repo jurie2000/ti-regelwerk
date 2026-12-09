@@ -379,12 +379,12 @@ class AgentsTest {
 
     @Test
     fun `lueckenpruefer liest nur Auftrag, Katalog und Auswahl und schreibt nur selection-review yaml`() {
-        listOf("triage", "catalog", "selection").forEach { allowed("lueckenpruefer", "Read", file("runs/r1/$it.yaml")) }
+        listOf("auftrag", "catalog", "selection").forEach { allowed("lueckenpruefer", "Read", file("runs/r1/$it.yaml")) }
         allowed("lueckenpruefer", "Grep", mapOf("path" to "runs/r1/catalog.yaml", "pattern" to "Konnektor"))
         allowed("lueckenpruefer", "Write", file("runs/r1/selection-review.yaml"))
         allowed("lueckenpruefer", "Edit", file("runs/r1/selection-review.yaml"))
         allowed("lueckenpruefer", "Read", file("runs/r1/selection-review.yaml"))
-        listOf("runs/r1/selection.yaml", "runs/r1/triage.yaml", "runs/r1/candidates.yaml", "data/x.yaml", "CLAUDE.md").forEach {
+        listOf("runs/r1/selection.yaml", "runs/r1/auftrag.yaml", "runs/r1/candidates.yaml", "data/x.yaml", "CLAUDE.md").forEach {
             blocked("lueckenpruefer", "Write", file(it))
         }
         listOf(
