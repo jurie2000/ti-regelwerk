@@ -23,6 +23,9 @@ data class ScopeResult(
     val newSources: List<String>,
 )
 
+/** Eine Zeile für die Befehle `scope` und `fetch`. */
+fun ScopeResult.summary() = "${sources.size} Quellen (${newSources.size} neu), ${entries.size} Einträge"
+
 /** Auswahl des LLM aus dem Katalog (`selection.yaml`, Schritt `discover`). */
 data class Selected(
     val url: String,

@@ -18,6 +18,7 @@ import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.scope.umsetzung.Scope
+import de.tiregelwerk.sync.scope.umsetzung.summary
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
@@ -76,7 +77,7 @@ internal val COMMANDS =
         "fetch" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
                 val r = Fetch.run(root(o), o.getValue("run"), SourcesChecker(fixtures = fixtures(o)))
-                out.println("${r.scope.sources.size} Quellen (${r.scope.newSources.size} neu), ${r.scope.entries.size} Einträge")
+                out.println(r.scope.summary())
                 r.sources?.forEach { out.println("${it.id}: ${it.status}") }
             },
         "discover" to
@@ -91,7 +92,7 @@ internal val COMMANDS =
         "scope" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 val r = Scope.run(root(o), o.getValue("run"))
-                out.println("${r.sources.size} Quellen (${r.newSources.size} neu), ${r.entries.size} Einträge")
+                out.println(r.summary())
             },
         "pr" to
             Command(listOf("run"), listOf("root")) { o, out ->

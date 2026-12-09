@@ -105,8 +105,8 @@ schritte:
     art: tool
     befehl: fetch
     ablauf:
-      - "Tool `fetch`: betroffene Quellen und Einträge über basedOn finden (`scope`); neue Quellen nur aus dem Katalog."
-      - "Danach, wenn es betroffene Quellen gibt: Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen (`sources-check`)."
+      - "Tool `fetch`: betroffene Quellen und Einträge über basedOn finden (Baustein `scope`); neue Quellen nur aus dem Katalog."
+      - "Danach, wenn es betroffene Quellen gibt: Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen (Baustein `sources-check`, kein eigener Befehl)."
     haltepunkt:
       - "Modus korrektur oder spec und keine betroffene Quelle -> waiting_for_human (bei spec die Frage, ob neu gemeint ist)"
       - "Sonst keine betroffene Quelle -> done, kein PR"

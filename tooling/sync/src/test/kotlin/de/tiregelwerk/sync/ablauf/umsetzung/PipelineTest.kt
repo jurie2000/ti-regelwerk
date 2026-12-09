@@ -305,6 +305,17 @@ class PipelineTest {
     }
 
     @Test
+    fun `Modus spec ohne Quelle in data hält bei fetch an und fragt, ob neu gemeint ist`() {
+        repo.resolve("data/sources").toFile().deleteRecursively()
+        auftragFixture("spec", keywords = "[]")
+        val state = pipeline("r1").run()
+        assertEquals("waiting_for_human", status(state, "fetch"))
+        assertTrue("oder meinst du neu?" in note(state, "fetch"), note(state, "fetch"))
+        assertEquals("pending", status(state, "sections"))
+        assertFalse(repo.resolve("runs/r1/sources.yaml").exists())
+    }
+
+    @Test
     fun `Modus korrektur zerlegt auch unveränderte Quellen`() {
         unchangedSource()
         auftragFixture("korrektur", ids = "[gemSpec_Demo]", hints = "[gemSpec_Demo]")

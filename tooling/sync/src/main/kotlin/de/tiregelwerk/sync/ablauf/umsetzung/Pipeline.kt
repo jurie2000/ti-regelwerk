@@ -149,13 +149,11 @@ class Pipeline(
 
     private fun fetch(): Outcome {
         val r = Fetch.run(root, runId, SourcesChecker(fixtures = site))
-        val results = r.sources
         return when {
-            results == null && r.scope.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
-            results == null && r.scope.mode == "spec" ->
-                Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?")
-            results == null -> Outcome.SkipRest("Keine betroffenen Quellen")
-            else -> fetched(results)
+            !r.nothingAffected -> fetched(requireNotNull(r.sources))
+            r.scope.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
+            r.scope.mode == "spec" -> Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?")
+            else -> Outcome.SkipRest("Keine betroffenen Quellen")
         }
     }
 
