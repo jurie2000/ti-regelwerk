@@ -99,6 +99,30 @@ class PrModeTest {
     }
 
     @Test
+    fun `a gap fill is a valid korrektur pr, new fact plus entry with an added basedOn`() {
+        val dir = repo()
+        val file = dir.resolve(facts)
+        file.writeText(
+            file.readText() +
+                "- id: F-BSP-004\n  source: gemSpec_Beispiel\n  section: \"4.4\"\n" +
+                "  statement: Das Terminal meldet seinen Status an den Zugang.\n  revision: 1\n" +
+                "  lastChange: { type: korrektur, date: 2026-12-02, note: \"Lücke: Statusmeldung fehlte.\" }\n",
+        )
+        edit(
+            dir,
+            zugang,
+            "basedOn: [F-BSP-002]\nstatus: bestätigt\nvalidFrom: 2020-01-01\nrevision: 1\nlastChange: { type: neu, date: 2026-11-28 }",
+            "basedOn: [F-BSP-002, F-BSP-004]\nstatus: bestätigt\nvalidFrom: 2020-01-01\nrevision: 2\nlastChange: { type: korrektur, date: 2026-12-02, note: \"Lücke: Statusmeldung ergänzt.\" }",
+        )
+
+        assertEquals(emptyList(), PrMode.check(dir, "main"))
+        assertEquals(
+            emptyList(),
+            Validator.validate(dir, Path.of("../../schema").toAbsolutePath().normalize(), java.time.LocalDate.parse("2026-12-01")),
+        )
+    }
+
+    @Test
     fun `fact korrektur hints at entries based on it until they are bumped`() {
         val dir = repo()
         edit(

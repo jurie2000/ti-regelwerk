@@ -46,12 +46,25 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 | nichts gefunden | korrektur | „Nicht in data/. Meinst du neu?“ |
 | Eintrag gefunden | neu | „Schon aufgenommen als … (Status). Nur Auskunft, spec oder korrektur?“ |
 | Eintrag gefunden | prüfen | Auskunft, Ende |
-| Eintrag gefunden, Verbindung, Fakten oder Ablauf fehlen | ergänzen | Lücke als Auskunft nennen, keinen Lauf starten (Lücken füllen kann der Lauf noch nicht) |
+| Eintrag gefunden, Verbindung, Fakten oder Ablauf fehlen | ergänzen | `korrektur` mit der Kennung des Eintrags, der Lauf füllt die Lücke aus der bekannten Quelle |
 | Eintrag gefunden | korrektur | `korrektur` mit den Kennungen |
 | Quelle gefunden | neue Version | `spec` mit der Quellen-ID |
 | mehrere oder unsichere Treffer | beliebig | Auswahl aus den Treffern |
 
 Zwei Komponenten ohne Verbindung (`unlinkedPairs`) heißt nur: In `data/` steht keine. Ob es eine gibt, sagt erst die Quelle.
+
+## Auskunft
+
+Eine Auskunft ohne Lauf hat immer diese vier Teile in dieser Reihenfolge:
+
+1. **Antwort:** ein Satz mit `ja` (Eintrag und Beziehung stehen in `data/`), `teilweise` (Eintrag da, Beziehung oder Fakten fehlen),
+   `nein` (nichts gefunden) oder `unklar` (mehrere oder unsichere Treffer) und der Begründung.
+2. **Fundstellen:** Tabelle mit Eintrag, Art, Status, Quellen und Anzahl der Fakten, aus `hits`, `links`, `flows`, `rules`, `facts`.
+3. **Lücken:** was in `data/` fehlt, etwa Komponenten ohne Verbindung (`unlinkedPairs`) oder Wörter ohne Eintrag (`unrecognized`). Ob es das in
+   der TI gibt, sagt erst die Quelle.
+4. **Unsicher:** Treffer mit `similar` oder `synonym` und alles aus Modellwissen, als Vermutung gekennzeichnet. Gibt es nichts, schreibe „keine“.
+
+Bei `teilweise` und `nein` das Angebot, daraus einen Auftrag zu machen (`korrektur` zum Ergänzen, `neu` für ein neues Thema).
 
 ## Fragen mit Modellwissen
 

@@ -20,7 +20,7 @@ Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf g
 |---|---|---|
 | `neu` | `/spec-sync neu Kartenterminal und Konnektor` | neue Quellen und Einträge |
 | `spec` | `/spec-sync spec gemSpec_KT` | die TI hat sich geändert |
-| `korrektur` | `/spec-sync korrektur F-KT-003 stimmt nicht` | wir hatten es falsch |
+| `korrektur` | `/spec-sync korrektur F-KT-003 stimmt nicht` | wir hatten es falsch oder unvollständig |
 
 ## Diagramm
 

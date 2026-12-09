@@ -75,6 +75,22 @@ class SkillsTest {
         assertEquals(names.toSet() + "review-ablauf", referenced.toSet() + viaAgents + viaKlaeren)
     }
 
+    @Test
+    fun `die Auskunft des Klärens hat vier feste Teile in fester Reihenfolge`() {
+        val text = skill("spec-sync-klaeren")
+        val marks = listOf("**Antwort:**", "**Fundstellen:**", "**Lücken:**", "**Unsicher:**")
+        assertEquals(marks.map { text.indexOf(it) }.sorted(), marks.map { text.indexOf(it) }, "Reihenfolge")
+        marks.forEach { assertTrue(it in text, "$it fehlt") }
+        listOf("`ja`", "`teilweise`", "`nein`", "`unklar`").forEach { assertTrue(it in text, "Antwort $it fehlt") }
+    }
+
+    @Test
+    fun `propose kennt beide Fälle von korrektur und klaeren leitet Lücken dorthin`() {
+        val propose = skill("spec-sync-propose")
+        listOf("*Berichtigen*", "*Lücke füllen*", "`unverändert`").forEach { assertTrue(it in propose, "propose: $it fehlt") }
+        assertTrue("füllt die Lücke" in skill("spec-sync-klaeren"), "klaeren verweist nicht auf das Lückenfüllen")
+    }
+
     private fun skill(name: String) = Files.readString(skills.resolve("$name/SKILL.md"))
 
     private companion object {

@@ -35,12 +35,16 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    - `spec`: neue Fakten mit neuen IDs, alte `entfallen`. Betroffene Modell-Einträge: alten Stand nach
      `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`: alter Fakt `id` auf
      `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
-   - `korrektur`: nur die Fakten ändern, die der Auftrag meint (`ids` in `triage.yaml`, sonst der Bereich) und denen die
-     Quelle widerspricht. Die vorhandene `id` bleibt, auch wenn `fact-ids.yaml` `neu` oder `abweichend` meldet (die neue
-     ID bleibt ungenutzt). Bloße Umformulierungen unter „Geprüft, unverändert“, weitere `neu`-Kandidaten unter
-     „Folgelauf“. Weder Beleg noch Widerspruch zum gemeinten Fakt: unter „Entscheidung“ nennen. Ist die Quelle laut
-     `sources.yaml` `geändert`, nichts einarbeiten, was erst die neue Fassung sagt, sondern unter „Entscheidung“
-     nennen (eigener `spec`-Lauf). Gültigkeit nicht anfassen, `lastChange.type: korrektur`.
+   - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und ohne Änderung der Gültigkeit.
+     *Berichtigen*: nur die Fakten ändern, die der Auftrag meint (`ids` in `triage.yaml`, sonst der Bereich) und denen die
+     Quelle widerspricht. Die vorhandene `id` bleibt (die neue ID aus `fact-ids.yaml` bleibt ungenutzt). Bloße
+     Umformulierungen unter „Geprüft, unverändert“.
+     *Lücke füllen*: Ein Kandidat mit `change: neu`, der zum Auftrag gehört und aus einer Quelle stammt, die `sources.yaml`
+     als `unverändert` führt, wird ein neuer Fakt mit der ID aus `fact-ids.yaml`, `revision: 1` und einer `note`, die „Lücke“
+     nennt. Die Einträge aus `ids`, die ihn betreffen, nehmen die ID in `basedOn` auf (`revision` +1, `note`). Keine neuen
+     Einträge, keine neuen Quellen. Alle anderen `neu`-Kandidaten unter „Folgelauf“.
+     Weder Beleg noch Widerspruch zum gemeinten Fakt: unter „Entscheidung“ nennen. Ist die Quelle `geändert`, nichts
+     einarbeiten, was erst die neue Fassung sagt, sondern unter „Entscheidung“ nennen (eigener `spec`-Lauf).
 3. Aus `meta.yaml`: `title` der Quelle ist `title`. `validFrom` der Modell-Einträge ist das späteste `releaseDate` der Quellen ihrer
    Fakten **und mindestens das `validFrom` der referenzierten Komponenten** (Verbindung `a`/`b`, Regel `subjects`, Ablauf
    `steps[].from/to/via`). Fehlt `releaseDate`, Abrufdatum nehmen und als Offenen Punkt nennen. Ist ein `statement` länger als 300 Zeichen, nicht
@@ -111,5 +115,6 @@ Schlecht: Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.
 ## Abbruchregeln
 
 - Mehr als 40 geänderte Dateien: nur die ersten sinnvollen Einheiten vorschlagen, den Rest unter Offene Punkte.
-- Kein Kandidat weicht vom Bestand ab: nichts ändern, Lauf `done` ohne PR. Bei `korrektur`: `waiting_for_human`.
+- Kein Kandidat weicht vom Bestand ab: nichts ändern, Lauf `done` ohne PR. Bei `korrektur`: `waiting_for_human`. Ein Kandidat, der
+  eine Lücke füllt, weicht ab.
 - Nichts löschen (Altes nur per `archive`-Befehl), kein `git push`, kein `gh`, keine Netzzugriffe.
