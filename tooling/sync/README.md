@@ -68,8 +68,8 @@ zeigt, was ein Schritt aus den Ergebnissen davor liest. Befehle über mehrere Sc
 
 | # | Schritt | Wer | Aufgabe | Eingabe | Ergebnis |
 |---|---|---|---|---|---|
-| – | [`klaeren`](src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md) | Skill `spec-sync-klaeren`, Werkzeug `find` | vagen Satz mit den Belegen aus `data/` vergleichen und zu einem Auftrag oder einer Auskunft machen (nur bei vagem Satz) | Satz des Nutzers, `data/` | bestätigter Auftrag oder Auskunft ohne Lauf |
-| – | [`prepare`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md), `preflight` | Werkzeug | Lauf-ID, Arbeitsordner und Startprüfung | Auftrag | Lauf-ID, Worktree, `state.json` |
+| – | [`klaeren`](src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md) | Skill `spec-sync-klaeren`, Werkzeug `find` | macht aus einem vagen oder falschen Satz einen bestätigten Auftrag für `triage`: vergleicht ihn mit `data/` und fragt gezielt nach, oder gibt nur eine Auskunft; entfällt bei eindeutigem Auftrag | Satz des Nutzers, `data/` | bestätigter Auftrag oder Auskunft ohne Lauf |
+| – | [`prepare`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md), `preflight` | Werkzeug | bereiten die Arbeitsumgebung für alle Schritte vor: Lauf-ID und eigener Worktree; prüfen, dass Pipeline und Daten dem Stand von `origin/main` entsprechen und die Hook-Sperren der Agents wirken | Auftrag | Lauf-ID, Worktree, `state.json` |
 | 1 | [`triage`](src/main/kotlin/de/tiregelwerk/sync/triage/README.md) | Werkzeug, Hauptsitzung | Modus und Kennungen ableiten, Bereich und Stichworte ergänzen | `auftrag` aus `state.json` | `triage.yaml` |
 | 2 | [`discover`](src/main/kotlin/de/tiregelwerk/sync/discover/README.md) | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `triage.yaml`, `rules/discover.yaml` | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 3 | [`scope`](src/main/kotlin/de/tiregelwerk/sync/scope/README.md) | Werkzeug | betroffene Quellen und Einträge bestimmen | `triage.yaml`, `selection.yaml`, `data/` | `scope.yaml` |
