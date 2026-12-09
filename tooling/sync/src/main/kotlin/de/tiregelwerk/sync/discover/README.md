@@ -11,7 +11,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 ## Was der Schritt macht
 
 `discover` entscheidet, welche Dokumente es gibt. Ihren Inhalt wertet der Schritt nicht aus: Erst `extract` liest, was
-darin steht, nach der Kette `scope` → `sources-check` → `sections` → `extract`.
+darin steht, nach der Kette `fetch` → `sections` → `extract`.
 
 Zuerst baut ein Kotlin-Tool den Katalog, ganz ohne LLM. Es ruft die drei festen Übersichtsseiten aus
 `rules/discover.yaml` ab (Spezifikationsübersicht, Produkttypsteckbriefe, Release-Pakete) und nimmt nur die Links auf
@@ -48,6 +48,6 @@ begründet, ausgeschlossene und als Lücke genannte URLs stehen im Katalog, im M
 
 ## Wer liest das Ergebnis
 
-`scope` übernimmt die gewählten Dokumente als neue Quellen.
+`fetch` übernimmt die gewählten Dokumente als neue Quellen (über `scope`).
 
 Wann der Lauf anhält: `haltepunkt` im [Playbook](../../../../../../../../../playbooks/spec-sync.yaml).

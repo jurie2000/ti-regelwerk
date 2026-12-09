@@ -135,8 +135,7 @@ jobs:
             '{runId: $runId, startedAt: $startedAt, auftrag: $auftrag,
               steps: [
                 {id: "discover", status: $check},
-                {id: "scope", status: "skipped"},
-                {id: "sources-check", status: $check, note: $checkNote},
+                {id: "fetch", status: $check, note: $checkNote},
                 {id: "sections", status: "skipped"},
                 {id: "extract", status: "skipped"},
                 {id: "verify", status: "skipped"},

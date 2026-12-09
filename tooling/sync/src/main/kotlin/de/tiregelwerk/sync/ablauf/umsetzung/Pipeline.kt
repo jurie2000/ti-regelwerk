@@ -8,6 +8,7 @@ import de.tiregelwerk.sync.discover.pruefung.auswahl
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
+import de.tiregelwerk.sync.fetch.umsetzung.Fetch
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
 import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
@@ -21,9 +22,8 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
-import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
-import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
+import de.tiregelwerk.sync.sourcescheck.umsetzung.SourceResult
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.validate.Review
@@ -117,8 +117,7 @@ class Pipeline(
     private fun exec(step: String): Outcome =
         when (step) {
             "discover" -> discover()
-            "scope" -> scope()
-            "sources-check" -> sourcesCheck()
+            "fetch" -> fetch()
             "sections" ->
                 Outcome.Done(
                     SectionsRunner.run(root, runId, Fetcher(fixtures = site)).entries.joinToString { "${it.key}: ${it.value}" },
@@ -148,21 +147,21 @@ class Pipeline(
         return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt, $gaps Lücken")
     }
 
-    private fun scope(): Outcome {
-        val r = Scope.run(root, runId)
+    private fun fetch(): Outcome {
+        val r = Fetch.run(root, runId, SourcesChecker(fixtures = site))
+        val results = r.sources
         return when {
-            r.sources.isNotEmpty() -> Outcome.Done("${r.sources.size} Quellen, ${r.entries.size} Einträge")
-            r.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
-            r.mode == "spec" -> Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?")
-            else -> Outcome.SkipRest("Keine betroffenen Quellen")
+            results == null && r.scope.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
+            results == null && r.scope.mode == "spec" ->
+                Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?")
+            results == null -> Outcome.SkipRest("Keine betroffenen Quellen")
+            else -> fetched(results)
         }
     }
 
-    private fun sourcesCheck(): Outcome {
-        val results = SourcesCheck.run(root, runId, SourcesChecker(fixtures = site))
+    private fun fetched(results: List<SourceResult>): Outcome {
         val unchanged = results.count { it.status == "unverändert" }
-        val processed = SectionsRunner.processed(mode())
-        val usable = results.count { it.status in processed }
+        val usable = results.count { it.status in SectionsRunner.processed(mode()) }
         return when {
             usable == 0 && unchanged > 0 && results.none { it.status == "unklar" } -> Outcome.SkipRest("Alle Quellen unverändert")
             usable == 0 -> Outcome.Stop("Keine Quelle lesbar: ${results.joinToString { "${it.id} ${it.status}" }}")

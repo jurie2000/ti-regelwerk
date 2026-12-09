@@ -43,7 +43,7 @@ class RunStateTest {
 
     @Test
     fun `rest skipped beendet den Lauf und lässt frühere Schritte stehen`() {
-        store.update("r1", "scope", "done")
+        store.update("r1", "fetch", "done")
         val args = listOf("run-state", "--run", "r1", "--step", "verify", "--status", "done", "--root", root.toString())
         val sink = java.io.PrintStream(java.io.ByteArrayOutputStream())
         assertEquals(1, run(args + listOf("--rest", "done"), sink, sink))
@@ -51,9 +51,9 @@ class RunStateTest {
         val s = jacksonObjectMapper().readValue<RunState>(root.resolve("runs/r1/state.json").toFile())
         val status = s.steps.associate { it.id to it.status }
         assertEquals("pending", status["discover"])
-        assertEquals("done", status["scope"])
+        assertEquals("done", status["fetch"])
         assertEquals("done", status["verify"])
-        assertEquals(RunState.STEPS.drop(7).map { "skipped" }, s.steps.drop(7).map { it.status })
+        assertEquals(RunState.STEPS.drop(6).map { "skipped" }, s.steps.drop(6).map { it.status })
         RunState.STEPS.take(6).forEach { store.update("r1", it, "done") }
         assertEquals("done", store.update("r1", "verify", "done", skipRest = true).status)
     }
@@ -131,7 +131,7 @@ class RunStateTest {
     @Test
     fun `abweichender Auftrag bei bestehendem Lauf wird abgelehnt`() {
         store.update("r1", "discover", "done", auftrag = "A")
-        assertThrows<IllegalArgumentException> { store.update("r1", "scope", "done", auftrag = "B") }
+        assertThrows<IllegalArgumentException> { store.update("r1", "fetch", "done", auftrag = "B") }
     }
 
     @Test
@@ -145,7 +145,7 @@ class RunStateTest {
     fun `abgelehnter Aufruf lässt bestehende Dateien unverändert`() {
         store.update("r1", "discover", "done")
         val before = root.resolve("runs/r1/state.json").readText() to root.resolve("runs/latest.json").readText()
-        assertThrows<IllegalArgumentException> { store.update("r1", "scope", "fertig") }
+        assertThrows<IllegalArgumentException> { store.update("r1", "fetch", "fertig") }
         assertEquals(before, root.resolve("runs/r1/state.json").readText() to root.resolve("runs/latest.json").readText())
     }
 
@@ -153,8 +153,8 @@ class RunStateTest {
     fun `fehlender Schritt im Bestand wird abgelehnt`() {
         store.update("r1", "discover", "done")
         val f = root.resolve("runs/r1/state.json")
-        f.writeText(f.readText().replace("\"scope\"", "\"anders\""))
-        assertThrows<IllegalArgumentException> { store.update("r1", "scope", "done") }
+        f.writeText(f.readText().replace("\"fetch\"", "\"anders\""))
+        assertThrows<IllegalArgumentException> { store.update("r1", "fetch", "done") }
     }
 
     @Test

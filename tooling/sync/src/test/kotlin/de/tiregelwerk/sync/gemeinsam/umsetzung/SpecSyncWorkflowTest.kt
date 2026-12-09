@@ -70,25 +70,25 @@ class SpecSyncWorkflowTest {
         latest().let { (status, steps) ->
             assertEquals(RunState.STEPS, steps.keys.toList())
             assertEquals("done", status)
-            assertEquals("done: check-updates: 0 Funde", steps["sources-check"])
+            assertEquals("done: check-updates: 0 Funde", steps["fetch"])
             assertEquals("done", steps["discover"])
         }
         latest(known = "skipped", check = "skipped", schedule = "0 6 1 * *").let { (status, steps) ->
             assertEquals("done", status)
-            assertEquals("skipped: Monatslauf ohne Quellenprüfung", steps["sources-check"])
+            assertEquals("skipped: Monatslauf ohne Quellenprüfung", steps["fetch"])
         }
         latest(validator = "skipped", known = "skipped", check = "skipped", schedule = "").let { (status, steps) ->
             assertEquals("failed", status)
-            assertEquals("failed: Setup fehlgeschlagen", steps["sources-check"])
+            assertEquals("failed: Setup fehlgeschlagen", steps["fetch"])
             assertEquals("failed: Setup fehlgeschlagen", steps["validate"])
         }
         latest(report = "failure").let { (status, steps) ->
             assertEquals("failed", status)
-            assertContains(steps.getValue("sources-check"), "Meldung als Issue fehlgeschlagen")
+            assertContains(steps.getValue("fetch"), "Meldung als Issue fehlgeschlagen")
         }
         latest(check = "failure").let { (status, steps) ->
             assertEquals("failed", status)
-            assertContains(steps.getValue("sources-check"), "keine Aussage")
+            assertContains(steps.getValue("fetch"), "keine Aussage")
         }
         latest(validator = "failure").let { (status, steps) ->
             assertEquals("failed", status)

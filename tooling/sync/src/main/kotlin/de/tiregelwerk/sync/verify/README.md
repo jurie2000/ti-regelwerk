@@ -1,4 +1,4 @@
-# 6 verify
+# 5 verify
 
 Prüft jede Aussage unabhängig gegen die Fundstelle.
 

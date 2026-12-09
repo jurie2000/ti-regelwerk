@@ -100,24 +100,16 @@ schritte:
       - "Modus neu ohne passendes Dokument im Katalog -> waiting_for_human"
       - "`check` meldet eine Lücke außerhalb des Katalogs -> `lueckenpruefer` einmal neu starten, sonst waiting_for_human"
 
-  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/scope/README.md
-  - id: scope
+  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/fetch/README.md
+  - id: fetch
     art: tool
-    befehl: scope
+    befehl: fetch
     ablauf:
-      - "Tool `scope`: betroffene Quellen und Einträge über basedOn finden."
-      - "Neue Quellen nur aus dem Katalog."
+      - "Tool `fetch`: betroffene Quellen und Einträge über basedOn finden (`scope`); neue Quellen nur aus dem Katalog."
+      - "Danach, wenn es betroffene Quellen gibt: Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen (`sources-check`)."
     haltepunkt:
       - "Modus korrektur oder spec und keine betroffene Quelle -> waiting_for_human (bei spec die Frage, ob neu gemeint ist)"
       - "Sonst keine betroffene Quelle -> done, kein PR"
-
-  # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/sourcescheck/README.md
-  - id: sources-check
-    art: tool
-    befehl: sources-check
-    ablauf:
-      - "Tool `sources-check`: Quellen abrufen (nur gematik-Domains), Version auflösen, Hash vergleichen."
-    haltepunkt:
       - "Einzelne Quelle unklar, andere zu zerlegen -> überspringen, als offenen Punkt nennen"
       - "Keine Quelle zu zerlegen und mindestens eine unklar -> waiting_for_human"
       - "Alle Quellen unverändert (nicht bei korrektur) -> done, kein PR"
@@ -170,7 +162,7 @@ schritte:
     befehl: assign-ids
     ablauf:
       - 'Erneut `preflight`: `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`.'
-      - "Ist die einzige Meldung, dass der Stand nicht `origin/main` ist: den darin genannten `git -C <Worktree> checkout --detach origin/main` ausführen, `scope` erneut ausführen, `preflight` wiederholen."
+      - "Ist die einzige Meldung, dass der Stand nicht `origin/main` ist: den darin genannten `git -C <Worktree> checkout --detach origin/main` ausführen, Befehl `scope` (nur die Bestimmung, ohne Abruf) erneut ausführen, `preflight` wiederholen."
       - "Tool `assign-ids`: vergibt Fakt-IDs und `factPrefix` (`fact-ids.yaml`)."
       - "`agent-input`."
       - "Subagent `bearbeiter`: belegte Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten, IDs unverändert übernehmen."
@@ -281,5 +273,5 @@ laufstatus:
     startedAt: "2026-12-07T05:00:00Z"
     auftrag: ""
     steps:
-      - {id: sources-check, status: done, note: "Validator ok"}
+      - {id: fetch, status: done, note: "Validator ok"}
     status: done

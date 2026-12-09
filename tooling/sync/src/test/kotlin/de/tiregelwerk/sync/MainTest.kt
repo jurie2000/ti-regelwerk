@@ -142,6 +142,22 @@ class MainTest {
     }
 
     @Test
+    fun `fetch ohne betroffene Quelle ruft nichts ab und schreibt kein sources yaml`() {
+        copyFixtureData(root)
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText(
+            "mode: spec\narea: x\nkeywords: [zzz1, zzz2, zzz3]\nsourceHints: [gemSpec_Gibtsnicht]\n",
+        )
+
+        val (code, out, _) = cli("fetch", "--root", "$root", "--run", "r1")
+
+        assertEquals(0, code)
+        assertContains(out, "0 Quellen")
+        assertTrue(root.resolve("runs/r1/scope.yaml").exists())
+        assertFalse(root.resolve("runs/r1/sources.yaml").exists())
+    }
+
+    @Test
     fun `defekte state json endet mit 3`() {
         root.resolve("runs/r1").createDirectories()
         root.resolve("runs/r1/state.json").writeText("{\"runId\":")

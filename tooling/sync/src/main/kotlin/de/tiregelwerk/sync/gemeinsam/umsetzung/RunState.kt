@@ -37,8 +37,7 @@ data class RunState(
         val STEPS =
             listOf(
                 "discover",
-                "scope",
-                "sources-check",
+                "fetch",
                 "sections",
                 "extract",
                 "verify",
