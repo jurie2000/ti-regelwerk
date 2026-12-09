@@ -383,14 +383,15 @@ class PipelineTest {
     }
 
     @Test
-    fun `Modus spec ohne betroffene Quelle endet ohne PR`() {
+    fun `Modus spec ohne betroffene Quelle fragt, ob neu gemeint ist`() {
         fx
             .resolve("llm/triage.yaml")
             .writeText("mode: spec\narea: Unbekannt\nkeywords: [gibt-es-nicht]\nquestion: null\n")
         val state = pipeline().run()
-        assertEquals("done", state.status)
-        assertEquals("done", status(state, "scope"))
-        assertEquals("skipped", status(state, "sources-check"))
+        assertEquals("waiting_for_human", state.status)
+        assertEquals("waiting_for_human", status(state, "scope"))
+        assertEquals("Keine betroffene Quelle: Meinst du neu?", state.steps.first { it.id == "scope" }.note)
+        assertEquals("pending", status(state, "sources-check"))
     }
 
     @Test

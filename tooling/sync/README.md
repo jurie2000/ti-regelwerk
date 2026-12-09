@@ -102,7 +102,8 @@ flowchart TD
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`. Der Link am Schritt führt zu seiner Erklärung. Hat der Schritt eigenen
 Code, liegt er dort unter `umsetzung/` (macht den Schritt) bzw. `pruefung/` (prüft das Ergebnis). Vor Schritt 1 läuft die
-[`vorbereitung`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md). Befehle über mehrere Schritte liegen in
+[`vorbereitung`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md), davor klärt
+[`klaeren`](src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md) einen vagen Satz. Befehle über mehrere Schritte liegen in
 [`ablauf/`](src/main/kotlin/de/tiregelwerk/sync/ablauf/README.md), der gemeinsame Unterbau in [`gemeinsam/`](src/main/kotlin/de/tiregelwerk/sync/gemeinsam/README.md).
 
 | # | Schritt | Wer | Aufgabe | Ergebnis |
@@ -181,6 +182,7 @@ Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt
 
 | Befehl | Zweck |
 |---|---|
+| `find` | Belege zu einem vagen Satz in `data/` (vor dem Lauf, ohne `--run`) |
 | `prepare` | Lauf-ID, Worktree, Startprüfung, Laufstatus (im Haupt-Checkout, ohne `--run`) |
 | `preflight` | Vorbedingungen prüfen (ohne `--run`) |
 | `triage` | Modus, Kennungen und Quellen aus dem Auftrag ableiten (Schritt 1) |

@@ -11,7 +11,9 @@ import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
+import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.scope.umsetzung.Scope
@@ -44,6 +46,7 @@ private const val USAGE =
   assign-ids --run <id> [--root <pfad>]
   check --run <id> --step <triage|extract|verify> [--root <pfad>]
   split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
+  find --text <satz> [--root <haupt-checkout>]
   prepare [--auftrag <text>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
@@ -148,6 +151,10 @@ internal val COMMANDS =
                 val sources = o.getValue("sources").split(',').toSet()
                 val n = Split.run(root(o), o.getValue("run"), o.getValue("to"), sources)
                 out.println("${o.getValue("to")}: $n Kandidaten aus ${sources.joinToString()}")
+            },
+        "find" to
+            Command(listOf("text"), listOf("root")) { o, out ->
+                out.print(RunFiles.yaml.writeValueAsString(Find().run(root(o), o.getValue("text"))))
             },
         "prepare" to
             Command(emptyList(), listOf("auftrag", "root", "session")) { o, out ->

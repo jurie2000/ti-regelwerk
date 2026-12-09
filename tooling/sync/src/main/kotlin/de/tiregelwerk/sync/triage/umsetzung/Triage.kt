@@ -88,12 +88,13 @@ object Triage {
         val found =
             if (mode == "korrektur") (factLike.filter { it in facts } + rest.filter { it in entries } + named).distinct() else emptyList()
         val hints = (named + found.mapNotNull { facts[it] }).distinct()
-        val question = question(mode, factLike, factLike.filter { it !in facts }, found)
+        val versions = data.sources.associate { it.id to it.version }
+        val question = question(mode, factLike, factLike.filter { it !in facts }, found, named.associateWith { versions.getValue(it) })
         return TriageDerivation(mode, found, hints, question, hasText = rest.isNotEmpty())
     }
 
     /** Wörter des Auftrags: Buchstaben, Ziffern, `_`, `.` und `-`, alles andere trennt. Punkte und Striche am Rand entfallen. */
-    private fun words(auftrag: String) =
+    internal fun words(auftrag: String) =
         WORD
             .findAll(auftrag)
             .map { it.value.trim('.', '-') }
@@ -105,7 +106,10 @@ object Triage {
         factLike: List<String>,
         unknown: List<String>,
         found: List<String>,
+        known: Map<String, String>,
     ) = when {
+        mode == "neu" && known.isNotEmpty() ->
+            "Die Quelle ${known.keys.first()} ist schon in data/ (Version ${known.values.first()}). neu gilt für Quellen, die es noch nicht gibt. Meinst du spec?"
         unknown.isNotEmpty() -> "Kennung ${shown(unknown.first())} gibt es in data/facts nicht (Schreibweise prüfen)"
         mode != "korrektur" && factLike.isNotEmpty() ->
             "Der Auftrag nennt Fakt-Kennungen, aber der Modus ist $mode. Sie gelten nur bei korrektur, und ein Lauf hat einen Modus"

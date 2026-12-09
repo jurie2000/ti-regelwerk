@@ -65,7 +65,7 @@ class SyncPlaybookTest {
 
     @Test
     fun `das Playbook beschreibt den ganzen Lauf`() {
-        listOf("aufruf", "vorbereitung", "klaerungsrunde", "worktree_entfernen", "bericht").forEach {
+        listOf("aufruf", "klaeren", "vorbereitung", "klaerungsrunde", "worktree_entfernen", "bericht").forEach {
             assertTrue(filled(playbook[it]), "Block $it fehlt")
         }
         mapOf(
@@ -77,16 +77,24 @@ class SyncPlaybookTest {
     }
 
     @Test
-    fun `das Playbook ruft prepare im Haupt-Checkout, alle weiteren Werkzeuge im Worktree auf`() {
-        listOf("prepare", "run-state", "preflight", "agent-input", "check").forEach { assertTrue(it in COMMANDS, "$it ist kein Werkzeug") }
-        listOf("prepare --auftrag", "run-state --run", "preflight --root", "agent-input --run", "check --run").forEach {
+    fun `das Playbook ruft find und prepare im Haupt-Checkout, alle weiteren Werkzeuge im Worktree auf`() {
+        listOf(
+            "prepare",
+            "find",
+            "run-state",
+            "preflight",
+            "agent-input",
+            "check",
+        ).forEach { assertTrue(it in COMMANDS, "$it ist kein Werkzeug") }
+        listOf("find --text", "prepare --auftrag", "run-state --run", "preflight --root", "agent-input --run", "check --run").forEach {
             assertTrue(it in playbookText, "$it fehlt")
         }
         CheckStep.entries.forEach { assertTrue("check --step ${it.id}" in playbookText, "${it.id} fehlt") }
         val calls = Regex("""\./gradlew[^`\n]*:tooling:sync:run[^`\n]*""").findAll(playbookText).map { it.value }.toList()
         assertTrue(calls.isNotEmpty(), "kein Aufruf gefunden")
-        val (prepare, rest) = calls.partition { "prepare " in it }
-        assertTrue("<Worktree>" !in prepare.single(), "prepare nicht im Haupt-Checkout: $prepare")
+        val (main, rest) = calls.partition { "prepare " in it || "find " in it }
+        assertEquals(2, main.size, "erwartet je einen Aufruf von find und prepare: $main")
+        main.forEach { assertTrue("<Worktree>" !in it, "nicht im Haupt-Checkout: $it") }
         assertTrue(rest.isNotEmpty(), "kein Aufruf im Worktree gefunden")
         rest.forEach { assertTrue("-p <Worktree>" in it && "--root <Worktree>" in it, "nicht im Worktree: $it") }
     }
@@ -137,7 +145,7 @@ class SyncPlaybookTest {
     fun `alle Ablauflisten enthalten nur Text`() {
         fun textList(n: JsonNode?) = n != null && n.isArray && !n.isEmpty && n.all { it.isTextual && it.asText().isNotBlank() }
         val steps = playbook["schritte"].flatMap { listOf(it["ablauf"], it["haltepunkt"]) }
-        val blocks = listOf("vorbereitung", "klaerungsrunde", "worktree_entfernen", "bericht").map { playbook[it] }
+        val blocks = listOf("klaeren", "vorbereitung", "klaerungsrunde", "worktree_entfernen", "bericht").map { playbook[it] }
         (steps + blocks + playbook["abbruch"].toList()).forEach { assertTrue(textList(it), "keine Textliste: $it") }
     }
 

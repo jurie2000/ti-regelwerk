@@ -154,6 +154,7 @@ class Pipeline(
         return when {
             r.sources.isNotEmpty() -> Outcome.Done("${r.sources.size} Quellen, ${r.entries.size} Einträge")
             r.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
+            r.mode == "spec" -> Outcome.Stop("Keine betroffene Quelle: Meinst du neu?")
             else -> Outcome.SkipRest("Keine betroffenen Quellen")
         }
     }

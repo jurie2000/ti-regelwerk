@@ -20,10 +20,11 @@ import kotlin.test.assertTrue
  */
 class SkillsTest {
     private val skills = Path.of("../../.claude/skills")
-    private val names = listOf("spec-sync-triage", "spec-sync-luecken", "spec-sync-extract", "spec-sync-verify", "spec-sync-propose")
+    private val names =
+        listOf("spec-sync-klaeren", "spec-sync-triage", "spec-sync-luecken", "spec-sync-extract", "spec-sync-verify", "spec-sync-propose")
 
     @Test
-    fun `genau die fünf Skills liegen vor, die Gerüste sind gelöscht`() {
+    fun `genau die sechs Skills liegen vor, die Gerüste sind gelöscht`() {
         val present =
             skills
                 .listDirectoryEntries("spec-sync-*")
@@ -63,8 +64,15 @@ class SkillsTest {
             val text = Files.readString(Path.of("../../.claude/agents/$agent.md"))
             assertTrue(AGENT_SKILL.containsMatchIn(text), "$agent: Skill nicht in der Form `  - spec-sync-…` im Frontmatter")
         }
+        // Der Block klaeren läuft vor dem Lauf und nennt seinen Skill im Text.
+        val viaKlaeren =
+            Regex("""Skill `(spec-sync-[a-z-]+)`""")
+                .findAll(playbook["klaeren"].joinToString("\n") { it.asText() })
+                .map { it.groupValues[1] }
+                .toList()
+        assertEquals(listOf("spec-sync-klaeren"), viaKlaeren)
         // Seit R-006 folgt auf pr der Review-Ablauf (Skill review-ablauf).
-        assertEquals(names.toSet() + "review-ablauf", referenced.toSet() + viaAgents)
+        assertEquals(names.toSet() + "review-ablauf", referenced.toSet() + viaAgents + viaKlaeren)
     }
 
     private fun skill(name: String) = Files.readString(skills.resolve("$name/SKILL.md"))
