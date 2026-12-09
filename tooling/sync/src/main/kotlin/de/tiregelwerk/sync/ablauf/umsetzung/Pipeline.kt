@@ -9,6 +9,7 @@ import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
+import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
@@ -134,7 +135,8 @@ class Pipeline(
         }
 
     private fun discover(): Outcome {
-        copy("auftrag.yaml")
+        copy(RunFiles.AUFTRAG)
+        requireCheck(root, runId) { auftrag() }
         val rules = fixtures.resolve("rules/discover.yaml").takeIf { Files.exists(it) } ?: root.resolve("rules/discover.yaml")
         val catalog = Discover.run(root, runId, Discoverer(Fetcher(fixtures = site)), rules)
         if (mode() != "neu") return Outcome.Done("${catalog.size} Dokumente im Katalog")
@@ -288,7 +290,7 @@ class Pipeline(
         return RunFiles.yaml.readTree(dir.resolve(name).toFile())
     }
 
-    private fun mode() = RunFiles.yaml.readTree(dir.resolve("auftrag.yaml").toFile())["mode"].asText()
+    private fun mode() = RunFiles.yaml.readTree(dir.resolve(RunFiles.AUFTRAG).toFile())["mode"].asText()
 
     private fun copy(name: String) {
         val from = llm.resolve(name)

@@ -4,9 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.discover.umsetzung.Catalog
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
+import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
-import de.tiregelwerk.sync.vorbereitung.pruefung.AUFTRAG
-import de.tiregelwerk.sync.vorbereitung.pruefung.auftrag
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import java.nio.file.Files
 
 /** Ergebnis des `lueckenpruefer` (Schritt `discover`). */
@@ -23,7 +23,7 @@ internal fun CheckContext.discover() {
 
 /** Prüft `selection.yaml`, falls vorhanden. Den Auftrag hat `prepare` schon geprüft, er ändert sich im Lauf nicht mehr. */
 internal fun CheckContext.auswahl() {
-    val mode = read(AUFTRAG)?.textAt("mode") ?: return
+    val mode = read(RunFiles.AUFTRAG)?.textAt("mode") ?: return
     if (Files.exists(dir.resolve("selection.yaml"))) selection(mode)
 }
 

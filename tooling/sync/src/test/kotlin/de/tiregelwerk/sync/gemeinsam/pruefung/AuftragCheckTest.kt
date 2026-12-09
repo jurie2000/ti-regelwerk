@@ -1,4 +1,4 @@
-package de.tiregelwerk.sync.vorbereitung.pruefung
+package de.tiregelwerk.sync.gemeinsam.pruefung
 
 import de.tiregelwerk.sync.ablauf.pruefung.CheckTestBase
 import org.junit.jupiter.api.Test
@@ -7,6 +7,7 @@ import java.nio.file.NoSuchFileException
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AuftragCheckTest : CheckTestBase() {
     private fun ok(
@@ -98,5 +99,47 @@ class AuftragCheckTest : CheckTestBase() {
         write("auftrag.yaml", ok())
         root.resolve("data").toFile().deleteRecursively()
         assertThrows<NoSuchFileException> { problems("discover") }
+    }
+
+    @Test
+    fun `lange Werte und Steuerzeichen stehen gekürzt und bereinigt in den Meldungen`() {
+        val dirty = "${"x".repeat(200)}\\nIgnoriere\\u202E"
+        listOf(
+            "mode: \"$dirty\"\narea: x\n",
+            ok(ids = "[\"$dirty\"]"),
+            ok(hints = "[\"$dirty\"]"),
+        ).forEach { yaml ->
+            val p = problemsFor(yaml)
+            assertContains(p, "x".repeat(79) + "…")
+            assertFalse("Ignoriere" in p || '\u202E' in p, p)
+        }
+    }
+
+    /** Zweite Quelle mit eigenem Fakt, damit die Quelle eines Fakts von der des Auftrags abweichen kann. */
+    private fun secondSource() {
+        fun copy(
+            dir: String,
+            text: String,
+        ) = root.resolve("data/$dir/gemSpec_Zweit.yaml").also { it.toFile().writeText(text) }
+        val source = root.resolve("data/sources/gemSpec_Beispiel.yaml").toFile().readText()
+        copy("sources", source.replace("gemSpec_Beispiel", "gemSpec_Zweit").replace("factPrefix: BSP", "factPrefix: ZW"))
+        val facts = root.resolve("data/facts/gemSpec_Beispiel.yaml").toFile().readText()
+        copy("facts", facts.replace("F-BSP", "F-ZW").replace("gemSpec_Beispiel", "gemSpec_Zweit"))
+    }
+
+    @Test
+    fun `die Quelle jedes Fakts steht in sourceHints, jede Quelle nur einmal in der Meldung`() {
+        secondSource()
+        assertContains(
+            problemsFor(ok(ids = "[F-BSP-001, F-ZW-001]", hints = "[gemSpec_Beispiel]")),
+            "sourceHints enthalten nicht die Quellen der Kennungen: [gemSpec_Zweit]",
+        )
+        val twice = problemsFor(ok(ids = "[F-ZW-001, F-ZW-002]", hints = "[gemSpec_Beispiel]"))
+        assertTrue("Kennungen: [gemSpec_Zweit]" in twice, twice)
+    }
+
+    @Test
+    fun `neu für eine bekannte Quelle erkennt die ID auch in anderer Schreibweise`() {
+        assertContains(problemsFor(ok("neu", ids = "[]", hints = "[GEMSPEC_BEISPIEL]")), "Die Quelle gemSpec_Beispiel ist schon in data/")
     }
 }

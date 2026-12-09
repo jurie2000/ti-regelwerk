@@ -36,8 +36,11 @@ class MainTest {
     }
 
     @Test
-    fun `der Befehl triage ist entfallen`() {
+    fun `der Befehl triage und der Prüfschritt triage sind entfallen`() {
         assertEquals(2, cli("triage", "--root", root.toString(), "--run", "r1").first)
+        val (code, _, err) = cli("check", "--root", root.toString(), "--run", "r1", "--step", "triage")
+        assertEquals(1, code)
+        assertContains(err, "erlaubt: discover, extract, verify")
     }
 
     @Test

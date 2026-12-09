@@ -121,7 +121,7 @@ internal object ReportInput {
         return Inputs(
             runId = runId,
             dir = dir,
-            auftrag = RunFiles.yaml.readTree(dir.resolve("auftrag.yaml").toFile()),
+            auftrag = RunFiles.yaml.readTree(dir.resolve(RunFiles.AUFTRAG).toFile()),
             sources = listFile(dir.resolve("sources.yaml"), "sources"),
             candidates = listFile(dir.resolve("candidates.yaml"), "candidates").sortedWith(CANDIDATE_ORDER),
             located = listFile(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") },

@@ -1,15 +1,11 @@
-package de.tiregelwerk.sync.vorbereitung.pruefung
+package de.tiregelwerk.sync.gemeinsam.pruefung
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.model.Catalog
-import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
-import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Catalogs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
-
-/** Name des Auftrags im Lauf (`runs/<id>/auftrag.yaml`). */
-internal const val AUFTRAG = "auftrag.yaml"
 
 private val KEYWORDS = 3..10
 
@@ -17,9 +13,9 @@ private val KEYWORDS = 3..10
  * Prüft den fertigen Auftrag aus `klaeren` gegen `data/`: Modus, Listenfelder, Kennungen, Bereich, Stichworte und
  * Dokumentnamen. Alle Meldungen werden gesammelt. Fehlt die Datei, ist das ein Dateifehler.
  */
-internal fun CheckContext.auftrag(name: String = AUFTRAG) {
-    val auftrag = read(name) ?: return
-    val at = name
+internal fun CheckContext.auftrag() {
+    val auftrag = read(RunFiles.AUFTRAG) ?: return
+    val at = RunFiles.AUFTRAG
     val mode = auftrag.textAt("mode")
     if (mode !in MODES) out += "$at: mode muss neu, spec oder korrektur sein (ist: ${show(mode)})"
     val lists = listOf("keywords", "sourceHints", "ids").filter { auftrag.hasNonNull(it) && !auftrag[it].isArray }
@@ -82,8 +78,8 @@ private fun CheckContext.hints(
 ) {
     val hints = auftrag.texts("sourceHints")
     if (mode == "neu") {
-        val sources = data.sources.associateBy { it.id }
-        hints.mapNotNull { sources[it] }.forEach {
+        val sources = data.sources.associateBy { it.id.lowercase() }
+        hints.mapNotNull { sources[it.lowercase()] }.forEach {
             out +=
                 "$at: Die Quelle ${it.id} ist schon in data/ (Version ${it.version}). neu gilt für Quellen, die es noch nicht gibt. Meinst du spec?"
         }

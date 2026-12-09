@@ -1,6 +1,8 @@
 package de.tiregelwerk.sync.vorbereitung.umsetzung
 
+import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
+import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
@@ -8,12 +10,10 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
-import de.tiregelwerk.sync.vorbereitung.pruefung.AUFTRAG
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
-import de.tiregelwerk.sync.vorbereitung.pruefung.auftrag
+import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -41,7 +41,7 @@ class Prepare(
 
     /**
      * [auftragDatei] ist der fertige Auftrag aus `klaeren`; ohne sie gilt `spec` über alle Quellen. Wirft
-     * `IllegalArgumentException`; entsteht schon ein Worktree, nennt die Meldung ihn.
+     * `IllegalArgumentException` oder `IOException`; entsteht schon ein Worktree, nennt die Meldung ihn.
      */
     fun run(
         root: Path,
@@ -54,17 +54,28 @@ class Prepare(
         requireCurrentTooling(main)
         val runId = runId()
         val worktree = createWorktree(main, runId)
-        try {
+        withCleanupHint(main, worktree) {
             preflight.run(worktree, session)
             val auftrag = takeOver(worktree, runId, auftragDatei)
-            createState(worktree, runId, auftrag)
-        } catch (e: IllegalArgumentException) {
-            throw IllegalArgumentException(
-                "${e.message}\nWorktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove $worktree",
-                e,
-            )
+            RunStateStore(worktree, clock).update(runId, "discover", "running", auftrag = auftrag)
         }
         return Result(runId, worktree)
+    }
+
+    /** Jeder Fehler nach dem Anlegen des Worktrees nennt ihn samt Befehl zum Entfernen. */
+    private fun withCleanupHint(
+        main: Path,
+        worktree: Path,
+        block: () -> Unit,
+    ) {
+        val hint = "Worktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove $worktree"
+        try {
+            block()
+        } catch (e: IllegalArgumentException) {
+            throw IllegalArgumentException("${e.message}\n$hint", e)
+        } catch (e: IOException) {
+            throw IOException("${e.message}\n$hint", e)
+        }
     }
 
     private fun fetch(main: Path) {
@@ -106,34 +117,20 @@ class Prepare(
     ): String {
         val dir = RunFiles.runDir(worktree, runId)
         Files.createDirectories(dir)
-        val file = dir.resolve(AUFTRAG)
-        if (auftragDatei ==
-            null
-        ) {
-            Files.writeString(file, ALLE_QUELLEN)
-        } else {
-            Files.copy(auftragDatei, file, StandardCopyOption.REPLACE_EXISTING)
-        }
+        val file = dir.resolve(RunFiles.AUFTRAG)
+        if (auftragDatei == null) Files.writeString(file, ALLE_QUELLEN) else Files.copy(auftragDatei, file)
         try {
             requireCheck(worktree, runId) { auftrag() }
         } catch (e: IllegalArgumentException) {
-            throw IllegalArgumentException("prepare: $AUFTRAG ungültig\n${e.message}", e)
+            throw IllegalArgumentException("prepare: ${RunFiles.AUFTRAG} ungültig\n${e.message}", e)
         }
         return summary(RunFiles.yaml.readTree(file.toFile()))
     }
 
     /** `<Modus> <Kennungen>` oder `<Modus> <Bereich>`, höchstens 500 Zeichen, für `state.json` und die Anzeige. */
-    private fun summary(auftrag: com.fasterxml.jackson.databind.JsonNode): String {
+    private fun summary(auftrag: JsonNode): String {
         val rest = auftrag.texts("ids").ifEmpty { listOf(auftrag["area"].asText()) }
         return "${auftrag["mode"].asText()} ${rest.joinToString(" ")}".replace(UNPRINTABLE, " ").trim().take(MAX_AUFTRAG)
-    }
-
-    private fun createState(
-        worktree: Path,
-        runId: String,
-        auftrag: String,
-    ) {
-        RunStateStore(worktree, clock).update(runId, "discover", "running", auftrag = auftrag)
     }
 
     private companion object {

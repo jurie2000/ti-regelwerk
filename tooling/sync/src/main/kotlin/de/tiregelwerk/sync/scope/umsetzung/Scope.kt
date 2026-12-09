@@ -45,7 +45,7 @@ object Scope {
     ): ScopeResult {
         val dir = RunFiles.runDir(root, runId)
         requireCheck(root, runId) { auswahl() }
-        val auftrag = RunFiles.yaml.readTree(dir.resolve("auftrag.yaml").toFile())
+        val auftrag = RunFiles.yaml.readTree(dir.resolve(RunFiles.AUFTRAG).toFile())
         val mode = RunFiles.mode(auftrag)
 
         val terms = (auftrag.texts("keywords") + auftrag.texts("sourceHints")).map { it.lowercase() }

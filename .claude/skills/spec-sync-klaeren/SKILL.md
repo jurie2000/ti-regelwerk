@@ -39,7 +39,7 @@ Dokumentnamen legst du deshalb hier fest und lässt sie mit bestätigen.
 6. Eine Bestätigung einholen (`AskUserQuestion`): „Verstanden: … Auftrag: `<Modus> <Kennungen>`, Bereich: …, Stichworte: …, Dokumente: …. Stimmt das?“ mit den Antworten
    „Ja, starten“, „Nein, anders“ und einer Auskunft-Antwort, wenn sie passt. Weitere Fragen nur bei mehreren Treffern, bei
    unsicheren Treffern oder ohne Treffer. Höchstens zwei Fragerunden, danach anhalten und den Stand nennen.
-7. Ende A: Auskunft im Aufbau von „Auskunft“ (vier Teile), kein Lauf. Ende B: den bestätigten Auftrag nach `runs/auftrag-entwurf.yaml` im Haupt-Checkout schreiben (`runs/` ist ignoriert). `prepare --auftrag-datei runs/auftrag-entwurf.yaml` startet dann den Lauf.
+7. Ende A: Auskunft im Aufbau von „Auskunft“ (vier Teile), kein Lauf. Ende B: den bestätigten Auftrag nach `runs/auftrag-entwurf.yaml` im Haupt-Checkout schreiben (überschreibt eine ältere, `runs/` ist ignoriert), danach startet `prepare --auftrag-datei runs/auftrag-entwurf.yaml` den Lauf. Bei Ende A eine ältere Datei nennen.
 
 ## Zuordnung
 
@@ -52,7 +52,7 @@ Dokumentnamen legst du deshalb hier fest und lässt sie mit bestätigen.
 | Eintrag gefunden, Fakten zu ihm fehlen | ergänzen | `korrektur` mit der Kennung des Eintrags, der Lauf füllt nur fehlende Fakten aus der bekannten Quelle |
 | Verbindung, Ablauf oder Regel fehlt als Eintrag | ergänzen | Auskunft mit der Lücke, kein Lauf (neue Einträge aus bekannter Quelle gibt es noch nicht) |
 | Eintrag gefunden | korrektur | `korrektur` mit den Kennungen |
-| Quelle gefunden | neue Version | `spec` mit der Quellen-ID |
+| Quelle gefunden | neue Version | `spec` mit der Quelle in `sourceHints`, `ids` leer |
 | mehrere oder unsichere Treffer | beliebig | Auswahl aus den Treffern |
 
 Zwei Komponenten ohne Verbindung (`unlinkedPairs`) heißt nur: In `data/` steht keine. Ob es eine gibt, sagt erst die Quelle.
@@ -94,7 +94,7 @@ sourceHints: [gemSpec_Kon, gemSpec_KT]
 - `ids`: nur bei `korrektur`, mindestens eine, jede aus `data/` (Fakt-ID `F-KT-001`, Eintrags-ID, Quellen-ID `gemSpec_KT`). Sonst leer.
 - `area`: der Bereich in einem Satz, bei `korrektur` die strittige Aussage des Fakts.
 - `keywords`: 3 bis 10, auch Kürzel und Langform, denn `discover` und `scope` suchen per Teilstring. Bei `spec` ohne Quelle leer: alle Quellen.
-- `sourceHints`: Dokumentnamen, nicht nur Fachwörter. Die Quelle jedes genannten Fakts oder Eintrags gehört dazu.
+- `sourceHints`: Dokumentnamen, nicht nur Fachwörter. Die Quelle jedes genannten Fakts und jede Quellen-Kennung gehört dazu (bei Einträgen suchst du sie selbst).
   Bei `spec` und `korrektur` muss jeder Name eine Quelle in `data/` treffen. Bei `neu` darf keine schon in `data/` stehen,
   das wäre `spec`. Namen neuer Quellen stammen aus Modellwissen, `discover` und der `lueckenpruefer` fangen falsche ab.
 

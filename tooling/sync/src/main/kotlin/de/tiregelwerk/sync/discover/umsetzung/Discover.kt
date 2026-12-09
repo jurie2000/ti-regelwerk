@@ -206,7 +206,7 @@ object Discover {
         rulesFile: Path = root.resolve(DISCOVER_RULES),
     ): List<CatalogEntry> {
         val dir = RunFiles.runDir(root, runId)
-        val auftrag = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve("auftrag.yaml").toFile())
+        val auftrag = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve(RunFiles.AUFTRAG).toFile())
         val hints = listOf("sourceHints", "keywords").flatMap { key -> (auftrag[key] as? List<*>).orEmpty().map { it.toString() } }
         val rules = readDiscoverRules(rulesFile)
         val entries = discoverer.discover(rules.entryPages, hints)

@@ -44,7 +44,7 @@ object Pr {
         today: LocalDate = LocalDate.now(),
     ): PrResult {
         val dir = RunFiles.runDir(root, runId)
-        val auftrag = RunFiles.yaml.readTree(dir.resolve("auftrag.yaml").toFile())
+        val auftrag = RunFiles.yaml.readTree(dir.resolve(RunFiles.AUFTRAG).toFile())
         val mode = RunFiles.mode(auftrag)
         val area = auftrag["area"]?.asText().orEmpty()
         val short = slug(area).ifEmpty { slug(auftrag["keywords"]?.firstOrNull()?.asText().orEmpty()) }.ifEmpty { slug(runId) }

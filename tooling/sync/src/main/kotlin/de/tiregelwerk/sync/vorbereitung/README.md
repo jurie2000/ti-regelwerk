@@ -38,8 +38,9 @@ einem Fehler nichts. Schlägt 5, 6 oder 7 fehl, bleibt der Worktree ohne Laufsta
 | Werkzeug-Code gegen `origin/main` vergleichen | Kein veralteter oder geänderter Code prüft den Lauf | `requireCurrentTooling` |
 | Lauf-ID erzeugen | Jeder Lauf hat eigene Ordner und Dateien | `runId` |
 | Worktree anlegen | Der Lauf ändert deine Dateien nicht | `createWorktree` |
+| Jeder Fehler nach dem Anlegen nennt den Worktree | Der Worktree bleibt ohne Laufstatus stehen und soll nicht übersehen werden | `withCleanupHint` |
 | Auftrag übernehmen, prüfen, Kurzform bilden | Der Auftrag aus `klaeren` ist die einzige Deutung, danach deutet niemand mehr | `takeOver`, `summary` |
-| `state.json` anlegen | Status je Schritt wird nachvollziehbar | `createState` |
+| `state.json` anlegen | Status je Schritt wird nachvollziehbar | `run` |
 
 ## Prüfung: `pruefung/`
 
@@ -75,7 +76,7 @@ einem Fehler nichts. Schlägt 5, 6 oder 7 fehl, bleibt der Worktree ohne Laufsta
 |---|---|---|
 | `extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `abnahme` rufen den Hook auf, Testaufrufe erlauben und sperren richtig | Die Sperre fehlt oder sperrt falsch | `problems`, `probeProblem` |
 
-### `AuftragCheck.kt`: Passt der Auftrag zu `data/`?
+### `gemeinsam/pruefung/AuftragCheck.kt`: Passt der Auftrag zu `data/`?
 
 Der Auftrag aus `klaeren` wird hier nur geprüft, nicht neu gedeutet. Alle Meldungen kommen gesammelt. `check --step discover`
 ruft dieselbe Prüfung auf. Eine Rückfrage gibt es hier nicht mehr: Was unklar war, hat `klaeren` mit dir geklärt.
@@ -84,7 +85,7 @@ ruft dieselbe Prüfung auf. Eine Rückfrage gibt es hier nicht mehr: Was unklar 
 |---|---|---|
 | `mode` ist `neu`, `spec` oder `korrektur`, die Listenfelder sind Listen, `area` ist gesetzt | Kaputte oder unvollständige Datei | `auftrag` |
 | `ids` gibt es nur bei `korrektur`, mindestens eine, jede in `data/` | Tippfehler oder eine Kennung, die es nicht gibt | `ids` |
-| Die Quelle jeder Kennung steht in `sourceHints` | Der Lauf sucht an der falschen Stelle | `ids` |
+| Die Quelle jedes Fakts und jede Quellen-Kennung steht in `sourceHints` | Der Lauf sucht an der falschen Stelle | `ids` |
 | Drei bis zehn `keywords`, bei `spec` ohne Quelle keine | Zu enge oder zu breite Suche | `keywords` |
 | Bei `spec` und `korrektur` trifft jeder Dokumentname eine Quelle in `data/` | Ein erfundener Name lässt den Lauf still leer laufen | `hints` |
 | Bei `neu` steht keine genannte Quelle schon in `data/` | `neu` für etwas, das schon da ist, meint `spec` | `hints` |

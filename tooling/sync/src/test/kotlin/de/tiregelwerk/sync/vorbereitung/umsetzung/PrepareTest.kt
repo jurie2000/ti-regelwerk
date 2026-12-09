@@ -7,10 +7,13 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunState
 import de.tiregelwerk.sync.run
 import de.tiregelwerk.sync.vorbereitung.VorbereitungTestBase
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
+import org.junit.jupiter.api.Assumptions.assumeFalse
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import kotlin.io.path.createDirectories
@@ -94,6 +97,27 @@ class PrepareTest : VorbereitungTestBase() {
     }
 
     @Test
+    fun `Steuer- und Formatzeichen im Bereich werden in state json zu Leerzeichen`() {
+        val file = auftragDatei("mode: neu\narea: \"a\\nb\\u202Ec\"\nkeywords: [a, b, c]\nsourceHints: []\nids: []\n")
+
+        prepare(auftrag = file)
+
+        assertEquals("neu a b c", state().auftrag)
+    }
+
+    @Test
+    fun `ein Lesefehler nach dem Anlegen nennt den Worktree und bleibt ein IOException`() {
+        val file = auftragDatei("mode: spec\narea: x\nkeywords: []\nsourceHints: []\nids: []\n")
+        file.toFile().setReadable(false)
+        assumeFalse(Files.isReadable(file), "läuft als root, die Datei bleibt lesbar")
+
+        val e = assertThrows<IOException> { prepare(auftrag = file) }
+
+        assertContains(e.message!!, "Worktree ohne Laufstatus: $prepared")
+        assertFalse(prepared.resolve("runs/20261207-050000/state.json").exists())
+    }
+
+    @Test
     fun `der Auftrag in state json hat höchstens 500 Zeichen ohne Steuerzeichen`() {
         val file = auftragDatei("mode: neu\narea: \"${"x".repeat(600)}\"\nkeywords: [a, b, c]\nsourceHints: []\nids: []\n")
 
@@ -157,6 +181,25 @@ class PrepareTest : VorbereitungTestBase() {
 
         git(main, "remote", "set-url", "origin", "${tmp.resolve("weg")}")
         assertContains(failure(), "Abhilfe: Netz, Remote origin")
+    }
+
+    @Test
+    fun `der Befehl prepare liest --auftrag-datei, das alte --auftrag ist ein falscher Aufruf`() {
+        val err = ByteArrayOutputStream()
+        val missing = tmp.resolve("fehlt.yaml")
+
+        val exit =
+            run(listOf("prepare", "--root", "$main", "--auftrag-datei", "$missing"), PrintStream(ByteArrayOutputStream()), PrintStream(err))
+
+        assertEquals(1, exit)
+        assertContains(err.toString(), "Auftragsdatei")
+        val old =
+            run(
+                listOf("prepare", "--root", "$main", "--auftrag", "spec"),
+                PrintStream(ByteArrayOutputStream()),
+                PrintStream(ByteArrayOutputStream()),
+            )
+        assertEquals(2, old)
     }
 
     @Test

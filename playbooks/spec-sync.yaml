@@ -41,8 +41,8 @@ klaeren:
   - "Skill `spec-sync-klaeren`: Absicht deuten, Belege mit der Option vergleichen, Bereich, Stichworte und Dokumentnamen formulieren."
   - "`onlyIds: true` -> Schnellpfad: keine Rückfrage, der Skill füllt Bereich und Stichworte aus dem Fakt oder Eintrag."
   - "Sonst eine Bestätigung einholen (Auftrag mit Bereich und Stichworten), höchstens zwei Fragerunden."
-  - "Ergebnis ist eine Auskunft (Ende ohne Lauf) oder die Datei `runs/auftrag-entwurf.yaml` im Haupt-Checkout."
-  - "Mit `--stop-after klaeren`: die Datei zeigen und anhalten, ohne `prepare`."
+  - "Ergebnis ist eine Auskunft (Ende ohne Lauf) oder die Datei `runs/auftrag-entwurf.yaml` im Haupt-Checkout. Eine vorhandene Datei wird überschrieben, bei einer Auskunft nennt der Skill eine ältere."
+  - "Mit `--stop-after klaeren`: die Datei zeigen und anhalten, ohne `prepare`. Bei leerem Satz gibt es keine Datei: nur sagen, dass `prepare` ohne Auftragsdatei `spec` über alle Quellen prüft."
 
 # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
@@ -92,9 +92,9 @@ schritte:
     ablauf:
       - "Tool `discover`: Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen."
       - "Nur im Modus `neu` folgen die nächsten Punkte."
-      - "Skill Teil 2: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
+      - "Skill `spec-sync-discover`: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
       - "Subagent `lueckenpruefer`: schreibt `selection-review.yaml`."
-      - "Skill Teil 2 Schritt 6: jede Lücke entscheiden."
+      - "Skill `spec-sync-discover` Schritt 6: jede Lücke entscheiden."
       - "`check --step discover`."
     haltepunkt:
       - "Modus neu ohne passendes Dokument im Katalog -> waiting_for_human"

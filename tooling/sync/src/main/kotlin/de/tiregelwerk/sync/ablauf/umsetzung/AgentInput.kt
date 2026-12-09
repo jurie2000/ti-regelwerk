@@ -66,7 +66,7 @@ object AgentInput {
             when (agent) {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
-                Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, "auftrag.yaml")))}")
+                Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
                 Agent.PRUEFER, Agent.ABNAHME -> emptyList()
             }
         return (head + agentLines).joinToString("\n")
@@ -102,7 +102,7 @@ object AgentInput {
         dir: Path,
         paket: Int,
     ): List<String> {
-        val keywords = keywords(required(dir, "auftrag.yaml"))
+        val keywords = keywords(required(dir, RunFiles.AUFTRAG))
         val text = dir.resolve("text")
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }

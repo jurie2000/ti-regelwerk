@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.discover.pruefung
 
 import de.tiregelwerk.sync.ablauf.pruefung.CheckTestBase
+import de.tiregelwerk.sync.gemeinsam.pruefung.checkProblems
 import org.junit.jupiter.api.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -138,5 +139,28 @@ class SelectionCheckTest : CheckTestBase() {
         write("auftrag.yaml", "mode: spec\narea: Test\nkeywords: [a, b, c]\nsourceHints: [gemSpec_Beispiel]\n")
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
         assertEquals("", problems("discover"))
+    }
+
+    @Test
+    fun `discover meldet Auftrag und Auswahl zusammen, auswahl wartet auf einen Modus`() {
+        write("auftrag.yaml", "mode: beides\narea: x\nkeywords: [a, b, c]\n")
+        write("selection.yaml", "selected:\n  - {reason: x}\n")
+        val both = problems("discover")
+        assertTrue("mode muss neu, spec oder korrektur sein" in both && "Eintrag 1: url" in both, both)
+
+        write("auftrag.yaml", "area: x\nkeywords: [a, b, c]\n")
+        val noMode = problems("discover")
+        assertTrue("mode muss" in noMode && "Eintrag 1: url" !in noMode, noMode)
+    }
+
+    @Test
+    fun `auswahl prüft nur selection yaml, nicht den Auftrag`() {
+        write("auftrag.yaml", "mode: neu\n")
+        write("selection.yaml", "selected:\n  - {reason: x}\n")
+        val p = checkProblems(root, "r1") { auswahl() }.joinToString("\n")
+        assertEquals(
+            "selection.yaml: Eintrag 1: url fehlt oder ist kein Text (in Anführungszeichen setzen)\nselection-review.yaml fehlt: lueckenpruefer ist nicht gelaufen",
+            p,
+        )
     }
 }

@@ -28,6 +28,9 @@ internal object RunFiles {
         com.fasterxml.jackson.databind
             .ObjectMapper()
 
+    /** Der fertige Auftrag aus `klaeren` im Lauf (`runs/<id>/auftrag.yaml`). */
+    const val AUFTRAG = "auftrag.yaml"
+
     val SOURCE_ID = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
 
     /** Textwert des Felds [key]; `null`, wenn es fehlt oder `null` ist. */
@@ -58,12 +61,12 @@ internal object RunFiles {
 
     private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
-    fun auftrag(file: Path): JsonNode = reading("auftrag.yaml") { yaml.readTree(file.toFile()) }
+    fun auftrag(file: Path): JsonNode = reading(AUFTRAG) { yaml.readTree(file.toFile()) }
 
-    /** `mode` aus dem Inhalt von `auftrag.yaml`. */
+    /** `mode` aus dem Inhalt des Auftrags ([AUFTRAG]). */
     fun mode(auftrag: JsonNode): String {
         val mode = auftrag["mode"]?.asText()
-        return requireNotNull(mode?.takeIf { it in MODES }) { "auftrag.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
+        return requireNotNull(mode?.takeIf { it in MODES }) { "$AUFTRAG: mode muss neu, spec oder korrektur sein (ist: $mode)" }
     }
 
     /**

@@ -111,7 +111,7 @@ object Split {
 
         private fun copyUnchanged() {
             // Die Lücken bleiben im Teil-Lauf entschieden, weil filterSelection fremde Quellen nach excluded verschiebt.
-            listOf("auftrag.yaml", "catalog.yaml", SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
+            listOf(RunFiles.AUFTRAG, "catalog.yaml", SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
             requireNoSymlink(from.resolve("text"))
             sources.forEach { copyTree("text/$it") }
         }
