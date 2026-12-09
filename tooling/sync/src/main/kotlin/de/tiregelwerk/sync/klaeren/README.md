@@ -17,6 +17,41 @@ Lauf-ID und keinen Worktree.
 4. Du bestätigst den Auftrag mit einer Frage. Weitere Fragen gibt es nur bei mehreren oder unsicheren Treffern, höchstens zwei Runden.
 5. Das Ergebnis ist entweder eine Auskunft mit Fundstellen, dann endet es ohne Lauf, oder der bestätigte Auftrag.
 
+## Allein ausprobieren
+
+Dieser Schritt lässt sich ohne die ganze Pipeline prüfen. Es gibt drei Wege, vom einfachsten bis zum gründlichsten.
+
+**1. Mit dem LLM, bis zum fertigen Auftrag.** Im Haupt-Checkout, nach `git pull`:
+
+```
+/spec-sync --stop-after klaeren korrektur Verbindung zwischen Konnektor und Kartenterminal stimmt nicht
+```
+
+Das führt `find`, die Rückfragen und die Bestätigung aus und hält dann an. Es entsteht kein Lauf, kein Worktree und kein Branch.
+Am Ende steht der Auftrag, so wie `prepare` ihn bekäme, zum Beispiel `korrektur konnektor-ehealth-kartenterminal`. Ein Satz ohne Modus,
+etwa „Ist der Kartenleser schon aufgenommen?“, endet mit einer Auskunft statt mit einem Auftrag.
+
+**2. Nur die Belege, ohne LLM.** Im Haupt-Checkout:
+
+```
+./gradlew -q :tooling:sync:run --args="find --text 'Verbindung zwischen Konnektor und Kartenterminal'"
+```
+
+Die Ausgabe ist YAML. Erwartet wird zum Beispiel `how: exact` für beide Komponenten und unter `links` die Verbindung mit `ends: both`.
+Ein Tippfehler erscheint als `how: similar`, ein Kürzel oder verbotenes Wort als `how: synonym`. Weicht `data/` von `origin/main` ab,
+bricht der Befehl mit einer Abhilfe ab. Das ist gewollt.
+
+**3. Die automatischen Tests dieses Schritts.**
+
+```
+./gradlew :tooling:sync:test --tests 'de.tiregelwerk.sync.klaeren.*'
+```
+
+`SearchTest` prüft vage Sätze gegen einen kleinen Beispielbestand, `SearchRealDataTest` gegen die echten Daten und `FindTest` den Ablauf
+mit Git, also den Stand von `data/`, den Schnellpfad und die Synonyme.
+
+Der Trockenlauf `dry-run` ruft diesen Schritt nicht auf. Er beginnt mit `triage`, denn die Klärung liefert nur den Auftrag dafür.
+
 ## Wer macht was
 
 | Aufgabe | Wer | Wie |

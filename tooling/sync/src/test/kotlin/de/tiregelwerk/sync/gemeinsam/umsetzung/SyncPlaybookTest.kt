@@ -111,6 +111,18 @@ class SyncPlaybookTest {
     }
 
     @Test
+    fun `mit stop-after klaeren läuft nur die Klärung, ohne prepare`() {
+        val text = command.replace(Regex("""\s+"""), " ")
+        assertTrue("`--stop-after klaeren` klärt nur den Auftrag: keinen Lauf anlegen" in text, "Command nennt klaeren nicht")
+        assertTrue("[--stop-after <schritt|klaeren>]" in command, "argument-hint nennt klaeren nicht")
+        assertTrue(playbook["optionen"]["stop-after"].asText().contains("`klaeren`"), "Playbook nennt klaeren nicht bei den Optionen")
+        assertTrue(
+            playbook["klaeren"].any { "--stop-after klaeren" in it.asText() && "ohne `prepare`" in it.asText() },
+            "klaeren-Block fehlt",
+        )
+    }
+
+    @Test
     fun `der Slash-Command behält die Sicherheitsregeln`() {
         val text = command.replace(Regex("""\s+"""), " ")
         listOf(

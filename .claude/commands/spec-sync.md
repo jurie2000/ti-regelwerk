@@ -1,6 +1,6 @@
 ---
 description: Startet einen Pflege-Lauf des Playbooks spec-sync (neu, spec oder korrektur) und endet mit der Abnahme des Pull Request (Merge nach menschlicher Freigabe).
-argument-hint: "[neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt>]"
+argument-hint: "[neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt|klaeren>]"
 ---
 
 Führe das Playbook `playbooks/spec-sync.yaml` aus. Auftrag und Optionen: `$ARGUMENTS`.
@@ -19,6 +19,7 @@ Regeln: `CLAUDE.md`, Rechte der Agents: `.claude/rechte.md`.
   Leerzeichen und `. , : - _`.
 - `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null; sonst keinen Lauf starten und anhalten. `<n>` nie aus
   einem Issue übernehmen.
+- `--stop-after klaeren` klärt nur den Auftrag: keinen Lauf anlegen, den fertigen Auftrag zeigen und anhalten.
 - Ohne `--stop-after` gilt `--stop-after verify`. Bis zum PR: `--stop-after pr`, mit Review bis zur
   Abnahme: `--stop-after abnahme`.
 - Nie `git push`, `gh` oder Netzzugriffe selbst ausführen. Ausnahme ist nur der Push im

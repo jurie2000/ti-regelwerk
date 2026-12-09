@@ -7,10 +7,10 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (A
 ## Start
 
 ```
-/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt>]
+/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt|klaeren>]
 ```
 
-`--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 6.
+`--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 6. `--stop-after klaeren` klärt nur den Auftrag und legt keinen Lauf an.
 
 **Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
 
@@ -173,6 +173,21 @@ Der Lauf wartet unter anderem, wenn:
 - ein Gate rot ist.
 
 Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt: `pending`, `running`, `done`, `failed`, `waiting_for_human`, `skipped`.
+
+## Einen Schritt allein prüfen
+
+Du musst nicht jedes Mal die ganze Pipeline starten. Je nachdem, was du prüfen willst, gibt es einen kürzeren Weg.
+
+| Was | Befehl | Was dabei passiert |
+|---|---|---|
+| Nur die Klärung eines vagen Satzes | `/spec-sync --stop-after klaeren <Satz>` | Kein Lauf und kein Worktree, am Ende steht der fertige Auftrag |
+| Nur die Belege zu einem Satz | `./gradlew -q :tooling:sync:run --args="find --text '<Satz>'"` | YAML aus `data/`, ohne LLM |
+| Die Pipeline bis zu einem Schritt | `/spec-sync <Auftrag> --stop-after <schritt>` | Echter Lauf, der danach anhält, `data/` bleibt unverändert |
+| Alle Schritte ohne Netz und LLM | `dry-run --run <id> --fixtures <verzeichnis> --root <repo> --stop-after <schritt>` | Feste Dateien statt LLM, siehe `src/test/resources/dryrun` |
+| Ein einzelnes Script eines Schritts | zum Beispiel `triage --run <id> --root <worktree>` und danach `check --run <id> --step triage --root <worktree>` | Nur dieses Werkzeug, die Befehle stehen unter „Werkzeuge“ |
+| Die Tests eines Schritts | `./gradlew :tooling:sync:test --tests 'de.tiregelwerk.sync.<ordner>.*'` | `<ordner>` ist der Ordner des Schritts, zum Beispiel `klaeren`, `vorbereitung` oder `triage` |
+
+Alles Genauere steht in der README des jeweiligen Schritts. Die der Klärung beschreibt unter „Allein ausprobieren“ drei Wege mit Beispielen.
 
 ## Werkzeuge
 

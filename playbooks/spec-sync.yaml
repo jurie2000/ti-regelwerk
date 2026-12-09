@@ -21,7 +21,7 @@ status:
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]
 optionen:
-  stop-after: "Nach diesem Schritt anhalten. Standard: verify."
+  stop-after: "Nach diesem Schritt anhalten. Standard: verify. `klaeren` klärt nur den Auftrag und legt keinen Lauf an."
   paket: "Arbeitspaket für extract. Standard: 1."
 
 # <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
@@ -34,6 +34,7 @@ klaeren:
   - "`onlyIds: true` -> Schnellpfad: keine Klärung, der Auftrag geht unverändert an die Vorbereitung."
   - "Sonst Skill `spec-sync-klaeren`: Absicht deuten, Belege mit der Option vergleichen, eine Bestätigung einholen, höchstens zwei Fragerunden."
   - "Ergebnis ist eine Auskunft (Ende ohne Lauf) oder der bestätigte konkrete Auftrag für `prepare`."
+  - "Mit `--stop-after klaeren`: den bestätigten Auftrag zeigen und anhalten, ohne `prepare`."
 
 # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
