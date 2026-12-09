@@ -315,6 +315,21 @@ class PipelineTest {
         assertFalse(repo.resolve("runs/r1/sources.yaml").exists())
     }
 
+    /** `auftrag()` fängt korrektur und neu ohne Treffer schon in `discover` ab; darum wird die Entscheidung direkt geprüft. */
+    @Test
+    fun `ohne betroffene Quelle halten korrektur und spec an, neu endet ohne Ergebnis`() {
+        val p = pipeline("r1")
+        assertEquals(
+            Pipeline.Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen"),
+            p.noSourceOutcome("korrektur"),
+        )
+        assertEquals(
+            Pipeline.Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?"),
+            p.noSourceOutcome("spec"),
+        )
+        assertEquals(Pipeline.Outcome.SkipRest("Keine betroffenen Quellen"), p.noSourceOutcome("neu"))
+    }
+
     @Test
     fun `Modus korrektur zerlegt auch unveränderte Quellen`() {
         unchangedSource()

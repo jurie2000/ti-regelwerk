@@ -49,7 +49,7 @@ class Pipeline(
     private val schemaDir: Path = root.resolve("schema"),
     private val today: LocalDate = LocalDate.now(),
 ) {
-    private sealed interface Outcome {
+    internal sealed interface Outcome {
         data class Done(
             val note: String? = null,
         ) : Outcome
@@ -149,13 +149,16 @@ class Pipeline(
 
     private fun fetch(): Outcome {
         val r = Fetch.run(root, runId, SourcesChecker(fixtures = site))
-        return when {
-            !r.nothingAffected -> fetched(requireNotNull(r.sources))
-            r.scope.mode == "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
-            r.scope.mode == "spec" -> Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?")
+        return if (r.nothingAffected) noSourceOutcome(r.scope.mode) else fetched(requireNotNull(r.sources))
+    }
+
+    /** Haltepunkt von `fetch`, wenn `scope` keine betroffene Quelle fand (Playbook, Schritt `fetch`). */
+    internal fun noSourceOutcome(mode: String): Outcome =
+        when (mode) {
+            "korrektur" -> Outcome.Stop("Keine betroffene Quelle: Kennungen im Auftrag prüfen")
+            "spec" -> Outcome.Stop("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?")
             else -> Outcome.SkipRest("Keine betroffenen Quellen")
         }
-    }
 
     private fun fetched(results: List<SourceResult>): Outcome {
         val unchanged = results.count { it.status == "unverändert" }
