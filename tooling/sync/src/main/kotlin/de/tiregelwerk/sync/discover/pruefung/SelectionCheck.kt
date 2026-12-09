@@ -5,6 +5,8 @@ import de.tiregelwerk.sync.discover.umsetzung.Catalog
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
+import de.tiregelwerk.sync.vorbereitung.pruefung.AUFTRAG
+import de.tiregelwerk.sync.vorbereitung.pruefung.auftrag
 import java.nio.file.Files
 
 /** Ergebnis des `lueckenpruefer` (Schritt `discover`). */
@@ -12,6 +14,18 @@ internal const val SELECTION_REVIEW = "selection-review.yaml"
 
 /** Höchstlänge eines Grunds laut Skill `spec-sync-luecken`. */
 private const val MAX_GAP_REASON = 200
+
+/** Prüft `auftrag.yaml` gegen `data/`; liegt schon eine Auswahl vor, auch diese ([auswahl]). */
+internal fun CheckContext.discover() {
+    auftrag()
+    auswahl()
+}
+
+/** Prüft `selection.yaml`, falls vorhanden. Den Auftrag hat `prepare` schon geprüft, er ändert sich im Lauf nicht mehr. */
+internal fun CheckContext.auswahl() {
+    val mode = read(AUFTRAG)?.textAt("mode") ?: return
+    if (Files.exists(dir.resolve("selection.yaml"))) selection(mode)
+}
 
 /**
  * Auswahl aus dem Katalog: jeder Treffer (`hit`) und jede Lücke des `lueckenpruefer` steht unter `selected` oder

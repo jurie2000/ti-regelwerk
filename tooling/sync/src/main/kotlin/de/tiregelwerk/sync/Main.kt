@@ -20,7 +20,6 @@ import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
-import de.tiregelwerk.sync.triage.umsetzung.Triage
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
 import de.tiregelwerk.sync.vorbereitung.umsetzung.Prepare
@@ -35,7 +34,6 @@ private const val USAGE =
     """Aufruf:
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--rest skipped] [--root <pfad>]
   sources-check --run <id> [--root <pfad>]
-  triage --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
   scope --run <id> [--root <pfad>]
   pr --run <id> [--root <pfad>]
@@ -44,10 +42,10 @@ private const val USAGE =
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
   assign-ids --run <id> [--root <pfad>]
-  check --run <id> --step <triage|extract|verify> [--root <pfad>]
+  check --run <id> --step <discover|extract|verify> [--root <pfad>]
   split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
   find --text <satz> [--root <haupt-checkout>]
-  prepare [--auftrag <text>] [--root <haupt-checkout>] [--session <pfad>]
+  prepare [--auftrag-datei <pfad>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
   check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
@@ -83,12 +81,6 @@ internal val COMMANDS =
                         o.getValue("run"),
                         SourcesChecker(fixtures = fixtures(o)),
                     ).forEach { out.println("${it.id}: ${it.status}") }
-            },
-        "triage" to
-            Command(listOf("run"), listOf("root")) { o, out ->
-                val r = Triage.run(root(o), o.getValue("run"))
-                out.println("mode: ${r.mode ?: "-"}, ids: ${r.ids.size}, sourceHints: ${r.sourceHints.size}")
-                r.question?.let { out.println("Frage: $it") }
             },
         "discover" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
@@ -157,8 +149,8 @@ internal val COMMANDS =
                 out.print(RunFiles.yaml.writeValueAsString(Find().run(root(o), o.getValue("text"))))
             },
         "prepare" to
-            Command(emptyList(), listOf("auftrag", "root", "session")) { o, out ->
-                val r = Prepare().run(root(o), o["auftrag"] ?: "", session(o))
+            Command(emptyList(), listOf("auftrag-datei", "root", "session")) { o, out ->
+                val r = Prepare().run(root(o), o["auftrag-datei"]?.let { Path.of(it) }, session(o))
                 out.println(r.lines())
             },
         "preflight" to

@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -64,7 +65,7 @@ class RunCheckTest : CheckTestBase() {
 
     @Test
     fun `leere oder nur kommentierte Datei ergibt in jedem Schritt genau eine Meldung`() {
-        val files = mapOf("triage" to "triage.yaml", "extract" to "coverage.yaml", "verify" to "verified.yaml")
+        val files = mapOf("discover" to "auftrag.yaml", "extract" to "coverage.yaml", "verify" to "verified.yaml")
         for (content in listOf("", "# nur Kommentar\n", "null\n")) {
             setup()
             files.forEach { (step, name) ->
@@ -108,8 +109,8 @@ class RunCheckTest : CheckTestBase() {
 
     @Test
     fun `scope, coverage und assign-ids prüfen vor der Verwendung`() {
-        write("triage.yaml", "mode: neu\nids: F-1\n")
-        assertEquals("triage.yaml: ids muss eine Liste sein", assertThrows<IllegalArgumentException> { Scope.run(root, "r1") }.message)
+        write("selection.yaml", "selected:\n  - {reason: x}\n")
+        assertContains(assertThrows<IllegalArgumentException> { Scope.run(root, "r1") }.message!!, "selection.yaml: Eintrag 1: url")
         write("candidates.yaml", candidate("K-1", section = "4.10"))
         assertTrue("K-1: section" in assertThrows<IllegalArgumentException> { Coverage.run(root, "r1") }.message!!)
         setup()

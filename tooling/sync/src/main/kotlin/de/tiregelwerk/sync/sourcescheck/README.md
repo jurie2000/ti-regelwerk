@@ -1,4 +1,4 @@
-# 4 sources-check
+# 3 sources-check
 
 Holt die Dokumente und stellt fest, ob sie neu oder geändert sind.
 

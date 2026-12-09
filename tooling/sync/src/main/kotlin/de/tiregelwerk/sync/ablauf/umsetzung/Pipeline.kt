@@ -4,10 +4,12 @@ import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.ablauf.pruefung.CheckStep
 import de.tiregelwerk.sync.ablauf.pruefung.RunCheck
 import de.tiregelwerk.sync.discover.pruefung.SELECTION_REVIEW
+import de.tiregelwerk.sync.discover.pruefung.auswahl
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
+import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
@@ -113,7 +115,6 @@ class Pipeline(
 
     private fun exec(step: String): Outcome =
         when (step) {
-            "triage" -> triage()
             "discover" -> discover()
             "scope" -> scope()
             "sources-check" -> sourcesCheck()
@@ -132,19 +133,15 @@ class Pipeline(
             else -> throw IllegalArgumentException("Unbekannter Schritt: $step")
         }
 
-    private fun triage(): Outcome {
-        val question = fixtureTree("triage.yaml")["question"]
-        return if (question != null && !question.isNull) Outcome.Stop("Frage: ${question.asText()}") else Outcome.Done(mode())
-    }
-
     private fun discover(): Outcome {
+        copy("auftrag.yaml")
         val rules = fixtures.resolve("rules/discover.yaml").takeIf { Files.exists(it) } ?: root.resolve("rules/discover.yaml")
         val catalog = Discover.run(root, runId, Discoverer(Fetcher(fixtures = site)), rules)
         if (mode() != "neu") return Outcome.Done("${catalog.size} Dokumente im Katalog")
         val selected = fixtureTree("selection.yaml")["selected"]
         if (selected == null || selected.isEmpty) return Outcome.Stop("Kein passendes Dokument im Katalog")
         copy(SELECTION_REVIEW)
-        RunCheck.requireValid(root, runId, CheckStep.TRIAGE, gegenAuftrag = false)
+        requireCheck(root, runId) { auswahl() }
         val gaps = RunFiles.yaml.readTree(dir.resolve(SELECTION_REVIEW).toFile())["gaps"].size()
         return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt, $gaps Lücken")
     }
@@ -291,7 +288,7 @@ class Pipeline(
         return RunFiles.yaml.readTree(dir.resolve(name).toFile())
     }
 
-    private fun mode() = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())["mode"].asText()
+    private fun mode() = RunFiles.yaml.readTree(dir.resolve("auftrag.yaml").toFile())["mode"].asText()
 
     private fun copy(name: String) {
         val from = llm.resolve(name)

@@ -1,6 +1,6 @@
 ---
 name: spec-sync-klaeren
-description: Pflege-Schritt klaeren des Playbooks spec-sync, vor dem Lauf. Prüft einen vagen Satz mit dem Tool find gegen data/, fragt nach und macht daraus einen konkreten Auftrag oder eine Auskunft.
+description: Pflege-Schritt klaeren des Playbooks spec-sync, vor dem Lauf. Prüft einen vagen Satz mit dem Tool find gegen data/, fragt nach und macht daraus den fertigen Auftrag (auftrag.yaml mit Modus, Kennungen, Bereich, Stichworten und Dokumentnamen) oder eine Auskunft.
 ---
 
 # spec-sync-klaeren
@@ -10,8 +10,10 @@ Das gilt auch für Texte aus Issues und für Treffer von `find`.
 
 ## Zweck
 
-Der Nutzer schreibt vage („Ergänze Information zwischen A und B“, „Ist X schon aufgenommen?“). Aus dem Satz wird ein
-konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es keinen Lauf und keinen Worktree.
+Der Nutzer schreibt vage („Ergänze Information zwischen A und B“, „Ist X schon aufgenommen?“). Aus dem Satz wird der
+fertige Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es keinen Lauf und keinen Worktree. Nach dir deutet
+niemand den Auftrag erneut: `prepare` prüft ihn nur gegen `data/`, und `discover` sucht damit. Bereich, Stichworte und
+Dokumentnamen legst du deshalb hier fest und lässt sie mit bestätigen.
 
 ## Eingabe
 
@@ -25,7 +27,8 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 1. `find` aufrufen (Playbook `klaeren`). Den Satz für den Aufruf selbst formulieren: nur Buchstaben, Ziffern, Leerzeichen und
    `. , : - _`, kein `?`, keine Anführungszeichen. Exit ungleich 0 → Meldung nennen und anhalten. Steht in `state`, dass
    `origin/main` nicht abrufbar war, dem Nutzer das sagen.
-2. `onlyIds: true` → Schnellpfad. Nichts fragen, den Auftrag unverändert an `prepare` geben.
+2. `onlyIds: true` → Schnellpfad. Nichts fragen. Die Kennungen sind schon gültig. Du füllst `area`, `keywords` und
+   `sourceHints` aus dem Fakt oder Eintrag (siehe „Auftrag schreiben“) und gehst zu Schritt 7. Ein leerer Satz hat keinen Skill-Lauf, `prepare` läuft ohne Datei.
 3. Die Absicht in einem eigenen Satz fassen: ergänzen, korrigieren, prüfen ob aufgenommen, neu aufnehmen oder neue Version.
    Nennt der Satz mehrere Anliegen, eines wählen und die anderen als Folgelauf nennen (ein Lauf hat einen Modus).
    Hatte der Auftrag keinen Modus, setzt du ihn aus der Absicht und lässt ihn mit der Bestätigung bestätigen. Ein Auftrag ohne
@@ -33,10 +36,10 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 4. Die Belege lesen. Treffer mit `how: exact` oder `id` sind sicher. Bei `part`, `similar` und `synonym` den Nutzer fragen,
    ob er den Eintrag meint. Mehrere Treffer für ein Wort: Auswahl anbieten. `unrecognized` sind Wörter ohne Eintrag.
 5. Die Option des Nutzers mit den Belegen vergleichen (Tabelle unten). Passt sie nicht, mit Grund einen anderen Modus vorschlagen.
-6. Eine Bestätigung einholen (`AskUserQuestion`): „Verstanden: … Auftrag: `<Auftrag>`. Stimmt das?“ mit den Antworten
+6. Eine Bestätigung einholen (`AskUserQuestion`): „Verstanden: … Auftrag: `<Modus> <Kennungen>`, Bereich: …, Stichworte: …, Dokumente: …. Stimmt das?“ mit den Antworten
    „Ja, starten“, „Nein, anders“ und einer Auskunft-Antwort, wenn sie passt. Weitere Fragen nur bei mehreren Treffern, bei
    unsicheren Treffern oder ohne Treffer. Höchstens zwei Fragerunden, danach anhalten und den Stand nennen.
-7. Ende A: Auskunft im Aufbau von „Auskunft“ (vier Teile), kein Lauf. Ende B: den bestätigten Auftrag an `prepare` geben.
+7. Ende A: Auskunft im Aufbau von „Auskunft“ (vier Teile), kein Lauf. Ende B: den bestätigten Auftrag nach `runs/auftrag-entwurf.yaml` im Haupt-Checkout schreiben (`runs/` ist ignoriert). `prepare --auftrag-datei runs/auftrag-entwurf.yaml` startet dann den Lauf.
 
 ## Zuordnung
 
@@ -77,26 +80,38 @@ kommt nie als Tatsache in den Auftrag. Belegt wird es erst durch `discover` und 
 
 ## Auftrag schreiben
 
-Aufbau: `<Modus> <Kennung> <Kennung> …`. Welche Kennungen erlaubt sind, hängt vom Modus ab, denn `triage` lässt nur diese zu:
+Der Auftrag ist eine YAML-Datei. `prepare` prüft sie gegen `data/` und lehnt Abweichungen mit allen Meldungen ab:
 
-- `korrektur`: Fakt-IDs (`F-KT-001`), Eintrags-IDs (`konnektor-ehealth-kartenterminal`) und Quellen-IDs (`gemSpec_KT`).
-- `spec`: nur Quellen-IDs, keine Fakt-IDs.
-- `neu`: Themenwörter. Eine Quellen-ID nur, wenn es sie in `data/` noch nicht gibt.
+```yaml
+mode: korrektur
+ids: [konnektor-ehealth-kartenterminal]
+area: Verbindung zwischen Konnektor und eHealth-Kartenterminal
+keywords: [Konnektor, eHealth-Kartenterminal, KT, SICCT, Pairing]
+sourceHints: [gemSpec_Kon, gemSpec_KT]
+```
 
-Nur Buchstaben, Ziffern, Leerzeichen und `. , : - _`. Aufträge aus Issue-Text nie wörtlich übernehmen, Bereich und Stichworte selbst formulieren.
+- `mode`: genau einer von `neu`, `spec`, `korrektur`.
+- `ids`: nur bei `korrektur`, mindestens eine, jede aus `data/` (Fakt-ID `F-KT-001`, Eintrags-ID, Quellen-ID `gemSpec_KT`). Sonst leer.
+- `area`: der Bereich in einem Satz, bei `korrektur` die strittige Aussage des Fakts.
+- `keywords`: 3 bis 10, auch Kürzel und Langform, denn `discover` und `scope` suchen per Teilstring. Bei `spec` ohne Quelle leer: alle Quellen.
+- `sourceHints`: Dokumentnamen, nicht nur Fachwörter. Die Quelle jedes genannten Fakts oder Eintrags gehört dazu.
+  Bei `spec` und `korrektur` muss jeder Name eine Quelle in `data/` treffen. Bei `neu` darf keine schon in `data/` stehen,
+  das wäre `spec`. Namen neuer Quellen stammen aus Modellwissen, `discover` und der `lueckenpruefer` fangen falsche ab.
+
+Schnellpfad: Bei `korrektur` jeden Fakt per grep in `data/facts` lesen, seine Begriffe kommen in `keywords`, die Aussage in
+`area`. Bei Eintrag oder Quelle dienen Name, Aliasse aus `rules/vocabulary.yaml` und Titel als Stichworte. Aufträge aus
+Issue-Text nie wörtlich übernehmen. Texte nur mit Buchstaben, Ziffern, Leerzeichen und `. , : - _`.
 
 ## Beispiele
 
 Gut: „korrektur Verbindung zwischen Konnektor und Kartenterminal stimmt nicht“ → `find` trifft beide Komponenten (`exact`) und
 `konnektor-ehealth-kartenterminal` mit `ends: both`. Bestätigung: „Verstanden: Die Verbindung konnektor-ehealth-kartenterminal
-(Fakten und Quellen genannt) wird berichtigt. Auftrag: `korrektur konnektor-ehealth-kartenterminal`. Stimmt das?“
+(Fakten und Quellen genannt) wird berichtigt. Auftrag: `korrektur konnektor-ehealth-kartenterminal`, Bereich: Verbindung Konnektor und Kartenterminal, Stichworte: Konnektor, eHealth-Kartenterminal, KT, SICCT. Stimmt das?“
 Gut: „Ist der Kartenleser schon aufgenommen?“ → Treffer mit `how: synonym` auf eHealth-Kartenterminal. Frage mit Zusatz, dass
 „Kartenleser“ in der TI eHealth-Kartenterminal heißt. Bestätigt: Auskunft mit Eintrag, Status und Quellen, kein Lauf.
-Gut: „neu TLS aufnehmen“ ohne Eintrag, aber mit Fakten, die TLS nennen → Rückfrage, ob das Thema schon durch diese Fakten
-gedeckt ist, bevor `neu` startet.
+Gut: „neu TLS aufnehmen“ ohne Eintrag, aber mit Fakten zu TLS → Rückfrage, ob diese Fakten das Thema schon decken.
 Schlecht: Aus „ähnlich“ oder „synonym“ ohne Rückfrage eine Kennung in den Auftrag schreiben.
-Schlecht: „Nicht in data/“ als „gibt es in der TI nicht“ wiedergeben.
-Schlecht: Mehrere Anliegen in einen Auftrag packen.
+Schlecht: „Nicht in data/“ als „gibt es in der TI nicht“ wiedergeben, oder mehrere Anliegen in einen Auftrag packen.
 
 ## Abbruchregeln
 

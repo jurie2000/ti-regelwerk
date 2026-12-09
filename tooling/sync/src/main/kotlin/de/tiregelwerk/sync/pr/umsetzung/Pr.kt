@@ -44,10 +44,10 @@ object Pr {
         today: LocalDate = LocalDate.now(),
     ): PrResult {
         val dir = RunFiles.runDir(root, runId)
-        val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
-        val mode = RunFiles.mode(triage)
-        val area = triage["area"]?.asText().orEmpty()
-        val short = slug(area).ifEmpty { slug(triage["keywords"]?.firstOrNull()?.asText().orEmpty()) }.ifEmpty { slug(runId) }
+        val auftrag = RunFiles.yaml.readTree(dir.resolve("auftrag.yaml").toFile())
+        val mode = RunFiles.mode(auftrag)
+        val area = auftrag["area"]?.asText().orEmpty()
+        val short = slug(area).ifEmpty { slug(auftrag["keywords"]?.firstOrNull()?.asText().orEmpty()) }.ifEmpty { slug(runId) }
         val proposalFile = dir.resolve("proposal.md")
         require(Files.exists(proposalFile)) { "proposal.md fehlt in runs/$runId" }
         val proposal = Files.readString(proposalFile).trimEnd()

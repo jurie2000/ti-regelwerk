@@ -221,9 +221,9 @@ class DiscoverTest {
     }
 
     @Test
-    fun `run liest triage und Regeln und schreibt catalog yaml`() {
+    fun `run liest den Auftrag und die Regeln und schreibt catalog yaml`() {
         val dir = root.resolve("runs/r1").also { it.createDirectories() }
-        dir.resolve("triage.yaml").writeText("mode: neu\nkeywords: [Kartenterminal]\nsourceHints: [gemSpec_KT]\nquestion: null\n")
+        dir.resolve("auftrag.yaml").writeText("mode: neu\nkeywords: [Kartenterminal]\nsourceHints: [gemSpec_KT]\nquestion: null\n")
         root.resolve("rules").createDirectories()
         root.resolve("rules/discover.yaml").writeText(
             "entryPages:\n  - {url: \"$base/docs/gemSpec/\", art: spezifikation}\n",

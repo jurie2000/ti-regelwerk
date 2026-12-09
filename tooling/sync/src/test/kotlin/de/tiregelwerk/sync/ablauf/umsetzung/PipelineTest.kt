@@ -78,7 +78,7 @@ class PipelineTest {
         assertEquals(RunState.STEPS.dropLast(1).map { "done" } + "waiting_for_human", state.steps.map { it.status })
         val run = repo.resolve("runs/r1")
         listOf(
-            "triage.yaml",
+            "auftrag.yaml",
             "catalog.yaml",
             "selection.yaml",
             "selection-review.yaml",
@@ -164,7 +164,7 @@ class PipelineTest {
         val state = pipeline().run(stopAfter = "verify")
         assertEquals("done", state.status)
         assertEquals(
-            RunState.STEPS.take(7).map { "done" } + RunState.STEPS.drop(7).map { "skipped" },
+            RunState.STEPS.take(6).map { "done" } + RunState.STEPS.drop(6).map { "skipped" },
             state.steps.map { it.status },
         )
         assertTrue(repo.resolve("runs/r1/verified.yaml").exists())
@@ -172,21 +172,6 @@ class PipelineTest {
         assertEquals("main", sh("git", "rev-parse", "--abbrev-ref", "HEAD"))
         assertEquals("main", sh("git", "branch", "--format=%(refname:short)"))
         assertFalse(repo.resolve("data/sources/gemSpec_Demo.yaml").exists())
-    }
-
-    @Test
-    fun `Frage in triage ist ein Haltepunkt`() {
-        fx.resolve("llm/triage.yaml").writeText("mode: neu\narea: x\nkeywords: []\nquestion: Welcher Bereich ist gemeint?\n")
-        val state = pipeline().run()
-        assertEquals("waiting_for_human", state.status)
-        assertEquals("waiting_for_human", status(state, "triage"))
-        assertTrue(
-            state.steps
-                .first()
-                .note!!
-                .contains("Welcher Bereich"),
-        )
-        assertTrue(state.steps.drop(1).all { it.status == "pending" })
     }
 
     @Test
@@ -310,7 +295,7 @@ class PipelineTest {
     fun `Modus korrektur zerlegt auch unveränderte Quellen`() {
         unchangedSource()
         fx
-            .resolve("llm/triage.yaml")
+            .resolve("llm/auftrag.yaml")
             .writeText("mode: korrektur\narea: Demo berichtigen\nkeywords: []\nsourceHints: [gemSpec_Demo]\nquestion: null\n")
         val state = pipeline("r1").run(stopAfter = "sections")
         assertEquals("done", status(state, "sources-check"))
@@ -318,10 +303,10 @@ class PipelineTest {
         assertTrue(repo.resolve("runs/r1/text/gemSpec_Demo/toc.yaml").exists())
     }
 
-    private fun triage(
+    private fun auftragFixture(
         mode: String,
         extra: String,
-    ) = fx.resolve("llm/triage.yaml").writeText("mode: $mode\narea: Demo\nkeywords: [Pairing]\n$extra\nquestion: null\n")
+    ) = fx.resolve("llm/auftrag.yaml").writeText("mode: $mode\narea: Demo\nkeywords: [Pairing]\n$extra\nquestion: null\n")
 
     /** Quelle, deren Seite in den Fixtures fehlt: `sources-check` meldet `unklar`. */
     private fun unreadableSource() {
@@ -344,7 +329,7 @@ class PipelineTest {
             .writeText(facts.replace("höchstens einem", "genau einem"))
         sh("git", "add", "data")
         sh("git", "commit", "-q", "-m", "bestand")
-        triage("korrektur", "ids: [F-DEMO-001]")
+        auftragFixture("korrektur", "ids: [F-DEMO-001]")
         val state = pipeline("r1").run(stopAfter = "propose")
         assertEquals("done", status(state, "propose"))
         val ids = repo.resolve("runs/r1/fact-ids.yaml").readText()
@@ -354,7 +339,7 @@ class PipelineTest {
     @Test
     fun `keine lesbare Quelle wartet auf einen Menschen`() {
         unreadableSource()
-        triage("korrektur", "sourceHints: [gemSpec_Fehlt]")
+        auftragFixture("korrektur", "sourceHints: [gemSpec_Fehlt]")
         val state = pipeline().run()
         assertEquals("waiting_for_human", status(state, "sources-check"))
         assertTrue(note(state, "sources-check").startsWith("Keine Quelle lesbar"), note(state, "sources-check"))
@@ -365,7 +350,7 @@ class PipelineTest {
     fun `Modus korrektur läuft mit der lesbaren Quelle weiter, wenn eine unklar ist`() {
         unchangedSource()
         unreadableSource()
-        triage("korrektur", "sourceHints: [gemSpec_Demo, gemSpec_Fehlt]")
+        auftragFixture("korrektur", "sourceHints: [gemSpec_Demo, gemSpec_Fehlt]")
         val state = pipeline("r1").run(stopAfter = "sections")
         assertEquals("done", status(state, "sections"))
         assertTrue(repo.resolve("runs/r1/text/gemSpec_Demo").exists())
@@ -375,7 +360,7 @@ class PipelineTest {
     @Test
     fun `Modus korrektur ohne betroffene Quelle wartet auf einen Menschen`() {
         fx
-            .resolve("llm/triage.yaml")
+            .resolve("llm/auftrag.yaml")
             .writeText("mode: korrektur\narea: Demo berichtigen\nkeywords: []\nids: [F-GIBTSNICHT-001]\nquestion: null\n")
         val state = pipeline().run()
         assertEquals("waiting_for_human", status(state, "scope"))
@@ -385,7 +370,7 @@ class PipelineTest {
     @Test
     fun `Modus spec ohne betroffene Quelle fragt, ob neu gemeint ist`() {
         fx
-            .resolve("llm/triage.yaml")
+            .resolve("llm/auftrag.yaml")
             .writeText("mode: spec\narea: Unbekannt\nkeywords: [gibt-es-nicht]\nquestion: null\n")
         val state = pipeline().run()
         assertEquals("waiting_for_human", state.status)
@@ -399,7 +384,7 @@ class PipelineTest {
         unchangedSource()
         fx
             .resolve(
-                "llm/triage.yaml",
+                "llm/auftrag.yaml",
             ).writeText("mode: spec\narea: Demo prüfen\nkeywords: []\nsourceHints: [gemSpec_Demo]\nquestion: null\n")
         val state = pipeline("r1").run()
         assertEquals("done", state.status)
@@ -574,7 +559,7 @@ class PipelineTest {
             )
         assertEquals(0, code)
         assertTrue(
-            out.toString().contains("triage: done") &&
+            out.toString().contains("discover: done") &&
                 out.toString().contains("scope: done") &&
                 out.toString().contains("Gesamtstatus: done"),
         )

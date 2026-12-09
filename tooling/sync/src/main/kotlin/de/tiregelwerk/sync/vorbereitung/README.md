@@ -3,13 +3,13 @@
 Stellt sicher, dass ein Lauf sicher starten kann, bevor ein Agent arbeitet. Hier wird nichts Fachliches gelesen oder
 geändert. Alles macht das Script, kein LLM: Es sind feste Befehle und eindeutige Vergleiche.
 
-**Eingabe:** Auftrag aus dem Command
-**Ausgabe:** Lauf-ID, eigener Arbeitsordner (Worktree), `runs/<id>/state.json`
+**Eingabe:** Auftragsdatei aus `klaeren` (ohne Datei: `spec` über alle Quellen)
+**Ausgabe:** Lauf-ID, eigener Arbeitsordner (Worktree), `runs/<id>/auftrag.yaml`, `runs/<id>/state.json`
 
 Aufruf im Haupt-Checkout:
 
 ```
-./gradlew -q :tooling:sync:run --args="prepare --auftrag '<Auftrag>'"
+./gradlew -q :tooling:sync:run --args="prepare --auftrag-datei runs/auftrag-entwurf.yaml"
 ```
 
 ## Ablauf
@@ -19,23 +19,26 @@ Aufruf im Haupt-Checkout:
 3. Lauf-ID aus der Uhrzeit (UTC) erzeugen.
 4. Worktree ohne Branch neben dem Haupt-Checkout anlegen: `<repo>-sync-<Lauf-ID>`.
 5. Startprüfung (`preflight`) im Worktree. Alle Probleme werden gesammelt gemeldet, je mit Abhilfe.
-6. Nur wenn sie besteht: Laufstatus anlegen, Schritt `triage` auf `running`.
-7. Lauf-ID und Worktree ausgeben. Die Hauptsitzung setzt beides in alle folgenden Aufrufe ein.
+6. Nur wenn sie besteht: den Auftrag nach `runs/<id>/auftrag.yaml` im Worktree kopieren und gegen `data/` prüfen. Alle Meldungen
+   kommen gesammelt.
+7. Nur wenn auch das besteht: Laufstatus anlegen, Schritt `discover` auf `running`. Die Kurzform des Auftrags (`<Modus> <Kennungen>`
+   oder `<Modus> <Bereich>`, höchstens 500 Zeichen) steht in `state.json`.
+8. Lauf-ID und Worktree ausgeben. Die Hauptsitzung setzt beides in alle folgenden Aufrufe ein.
 
-Vor Schritt 1 prüft `prepare`, dass es im Haupt-Checkout läuft und der Auftrag gültig ist (höchstens 500 Zeichen, keine
-Steuerzeichen). Bis einschließlich 4 entsteht bei einem Fehler nichts. Schlägt 5 oder 6 fehl, bleibt der Worktree ohne
-Laufstatus stehen. Die Meldung nennt ihn samt Befehl zum Entfernen, der nächste Aufruf legt einen neuen an.
+Vor Schritt 1 prüft `prepare`, dass es im Haupt-Checkout läuft und die Auftragsdatei existiert. Bis einschließlich 4 entsteht bei
+einem Fehler nichts. Schlägt 5, 6 oder 7 fehl, bleibt der Worktree ohne Laufstatus stehen. Die Meldung nennt ihn samt Befehl zum Entfernen, der nächste Aufruf legt einen neuen an.
 
 ## Umsetzung: `umsetzung/Prepare.kt`
 
 | Was passiert | Wozu | Funktion |
 |---|---|---|
-| Ablauf 1 bis 7 | Reihenfolge der Vorbereitung | `run` |
+| Ablauf 1 bis 8 | Reihenfolge der Vorbereitung | `run` |
 | Aufruf kommt aus dem Haupt-Checkout | Kein Code aus einem alten Worktree | `mainCheckout` |
 | `origin/main` holen | Vergleich gegen den aktuellen Stand | `fetch` |
 | Werkzeug-Code gegen `origin/main` vergleichen | Kein veralteter oder geänderter Code prüft den Lauf | `requireCurrentTooling` |
 | Lauf-ID erzeugen | Jeder Lauf hat eigene Ordner und Dateien | `runId` |
 | Worktree anlegen | Der Lauf ändert deine Dateien nicht | `createWorktree` |
+| Auftrag übernehmen, prüfen, Kurzform bilden | Der Auftrag aus `klaeren` ist die einzige Deutung, danach deutet niemand mehr | `takeOver`, `summary` |
 | `state.json` anlegen | Status je Schritt wird nachvollziehbar | `createState` |
 
 ## Prüfung: `pruefung/`
@@ -72,8 +75,25 @@ Laufstatus stehen. Die Meldung nennt ihn samt Befehl zum Entfernen, der nächste
 |---|---|---|
 | `extractor`, `gegenpruefer`, `bearbeiter`, `pruefer`, `abnahme` rufen den Hook auf, Testaufrufe erlauben und sperren richtig | Die Sperre fehlt oder sperrt falsch | `problems`, `probeProblem` |
 
+### `AuftragCheck.kt`: Passt der Auftrag zu `data/`?
+
+Der Auftrag aus `klaeren` wird hier nur geprüft, nicht neu gedeutet. Alle Meldungen kommen gesammelt. `check --step discover`
+ruft dieselbe Prüfung auf. Eine Rückfrage gibt es hier nicht mehr: Was unklar war, hat `klaeren` mit dir geklärt.
+
+| Was geprüft wird | Wogegen es schützt | Funktion |
+|---|---|---|
+| `mode` ist `neu`, `spec` oder `korrektur`, die Listenfelder sind Listen, `area` ist gesetzt | Kaputte oder unvollständige Datei | `auftrag` |
+| `ids` gibt es nur bei `korrektur`, mindestens eine, jede in `data/` | Tippfehler oder eine Kennung, die es nicht gibt | `ids` |
+| Die Quelle jeder Kennung steht in `sourceHints` | Der Lauf sucht an der falschen Stelle | `ids` |
+| Drei bis zehn `keywords`, bei `spec` ohne Quelle keine | Zu enge oder zu breite Suche | `keywords` |
+| Bei `spec` und `korrektur` trifft jeder Dokumentname eine Quelle in `data/` | Ein erfundener Name lässt den Lauf still leer laufen | `hints` |
+| Bei `neu` steht keine genannte Quelle schon in `data/` | `neu` für etwas, das schon da ist, meint `spec` | `hints` |
+
+Bei `neu` wird der Dokumentname sonst nicht gegen `data/` geprüft, denn die Quelle ist neu. Dort fangen der Katalog aus `discover` und
+der `lueckenpruefer` falsche Namen ab. Ob die Stichworte fachlich passen, prüft kein Script, das hat `klaeren` mit dir bestätigt.
+
 ## Wer liest das Ergebnis
 
-Alle folgenden Schritte arbeiten in diesem Worktree.
+`discover` und `scope` suchen mit `keywords` und `sourceHints` per Teilstring. Alle folgenden Schritte arbeiten in diesem Worktree.
 
 Wann der Lauf anhält: `vorbereitung` im [Playbook](../../../../../../../../../playbooks/spec-sync.yaml).

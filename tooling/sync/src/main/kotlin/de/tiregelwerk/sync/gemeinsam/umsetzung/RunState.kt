@@ -36,7 +36,6 @@ data class RunState(
          */
         val STEPS =
             listOf(
-                "triage",
                 "discover",
                 "scope",
                 "sources-check",

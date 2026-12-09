@@ -79,7 +79,7 @@ class PrTest {
         git("add", ".")
         git("commit", "-q", "-m", "start")
         val run = repo.resolve("runs/r1").also { it.createDirectories() }
-        run.resolve("triage.yaml").writeText("mode: spec\narea: Kartenterminal und Konnektor\nkeywords: [Kartenterminal]\n")
+        run.resolve("auftrag.yaml").writeText("mode: spec\narea: Kartenterminal und Konnektor\nkeywords: [Kartenterminal]\n")
         run.resolve("proposal.md").writeText("# Vorschlag\nEintrag X geändert.\n")
         repo.resolve("data/a.yaml").writeText("a: 2\n")
         repo.resolve("README.md").writeText("neu, nicht Teil des Laufs\n")
@@ -149,9 +149,9 @@ class PrTest {
 
     @Test
     fun `ungültiger Modus, zu langer Text und Lauf-ID werden abgelehnt`() {
-        repo.resolve("runs/r1/triage.yaml").writeText("mode: egal\n")
+        repo.resolve("runs/r1/auftrag.yaml").writeText("mode: egal\n")
         assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
-        repo.resolve("runs/r1/triage.yaml").writeText("mode: neu\n")
+        repo.resolve("runs/r1/auftrag.yaml").writeText("mode: neu\n")
         repo.resolve("runs/r1/proposal.md").writeText("x".repeat(70000))
         assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
         assertThrows<IllegalArgumentException> { Pr.run(repo, "../r1", Fake(), today) }
@@ -208,7 +208,7 @@ class PrTest {
 
     @Test
     fun `ohne area dient das erste Stichwort, sonst die Lauf-ID als Kurzname`() {
-        repo.resolve("runs/r1/triage.yaml").writeText("mode: korrektur\nkeywords: [SICCT-Pairing]\n")
+        repo.resolve("runs/r1/auftrag.yaml").writeText("mode: korrektur\nkeywords: [SICCT-Pairing]\n")
         assertEquals("sync/korrektur-2026-12-07-sicct-pairing", Pr.run(repo, "r1", Fake(), today).branch)
     }
 

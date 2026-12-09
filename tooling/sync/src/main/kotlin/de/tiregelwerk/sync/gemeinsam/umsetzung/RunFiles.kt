@@ -58,12 +58,12 @@ internal object RunFiles {
 
     private val RUN_ID = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
 
-    fun triage(file: Path): JsonNode = reading("triage.yaml") { yaml.readTree(file.toFile()) }
+    fun auftrag(file: Path): JsonNode = reading("auftrag.yaml") { yaml.readTree(file.toFile()) }
 
-    /** `mode` aus dem Inhalt von `triage.yaml`. */
-    fun mode(triage: JsonNode): String {
-        val mode = triage["mode"]?.asText()
-        return requireNotNull(mode?.takeIf { it in MODES }) { "triage.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
+    /** `mode` aus dem Inhalt von `auftrag.yaml`. */
+    fun mode(auftrag: JsonNode): String {
+        val mode = auftrag["mode"]?.asText()
+        return requireNotNull(mode?.takeIf { it in MODES }) { "auftrag.yaml: mode muss neu, spec oder korrektur sein (ist: $mode)" }
     }
 
     /**

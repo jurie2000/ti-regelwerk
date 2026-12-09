@@ -1,8 +1,8 @@
-# 3 scope
+# 2 scope
 
 Bestimmt, welche Quellen und Einträge betroffen sind.
 
-**Eingabe:** `triage.yaml`, `selection.yaml`, `data/`
+**Eingabe:** `auftrag.yaml`, `selection.yaml`, `data/`
 **Ausgabe:** `scope.yaml`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
@@ -13,7 +13,7 @@ Script `scope` (`umsetzung/Scope.kt`): Treffer in `data/`, alle Einträge, die �
 
 ## Prüfung
 
-Vorher läuft die Prüfung von `triage.yaml`. Neue URLs müssen im Katalog (oder wörtlich im Auftrag) stehen und auf einem erlaubten Host liegen.
+Vorher läuft die Prüfung von `selection.yaml`, falls vorhanden. Den Auftrag hat `prepare` schon geprüft. Neue URLs müssen im Katalog (oder wörtlich im Auftrag) stehen und auf einem erlaubten Host liegen.
 
 Ist keine Quelle betroffen, hält der Lauf bei `korrektur` und bei `spec` an. Bei `spec` fragt er, ob `neu` gemeint ist.
 

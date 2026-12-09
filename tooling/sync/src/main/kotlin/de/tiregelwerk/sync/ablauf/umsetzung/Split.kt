@@ -111,7 +111,7 @@ object Split {
 
         private fun copyUnchanged() {
             // Die Lücken bleiben im Teil-Lauf entschieden, weil filterSelection fremde Quellen nach excluded verschiebt.
-            listOf("triage.yaml", "catalog.yaml", SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
+            listOf("auftrag.yaml", "catalog.yaml", SELECTION_REVIEW).forEach { copyFile(from.resolve(it), to.resolve(it)) }
             requireNoSymlink(from.resolve("text"))
             sources.forEach { copyTree("text/$it") }
         }
@@ -187,7 +187,7 @@ object Split {
         }
 
         /**
-         * Gewählte Quellen anderer Teil-Läufe wandern nach `excluded`, damit `check --step triage` (über `scope`) die
+         * Gewählte Quellen anderer Teil-Läufe wandern nach `excluded`, damit `check --step discover` (über `scope`) die
          * Treffer des Katalogs weiter als entschieden sieht.
          */
         private fun filterSelection() {

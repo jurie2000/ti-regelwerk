@@ -1,6 +1,6 @@
 package de.tiregelwerk.sync.gemeinsam.umsetzung
 
-/** Modi eines Laufs (`triage.yaml`). */
+/** Modi eines Laufs (`auftrag.yaml`). */
 internal val MODES = setOf("neu", "spec", "korrektur")
 
 /** Urteile des `gegenpruefer` (`verified.yaml`). */

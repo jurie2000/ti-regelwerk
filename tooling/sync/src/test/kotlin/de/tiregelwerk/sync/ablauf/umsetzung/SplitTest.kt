@@ -42,7 +42,7 @@ class SplitTest {
             from.resolve("text/$source").createDirectories()
             write("text/$source/requirements.yaml", "requirements:\n  - {id: $req, section: \"1\", title: T}\n")
         }
-        write("triage.yaml", "mode: neu\n")
+        write("auftrag.yaml", "mode: neu\n")
         write("candidates.yaml", "- {id: K-1, source: s_KT, section: \"4.10\"}\n- {id: K-2, source: s_KON}\n")
         write("verified.yaml", "- {candidate: K-1, reason: \"a: b\"}\n- {candidate: K-2}\n")
         write("located.yaml", "results:\n  - {candidate: K-1}\n  - {candidate: K-2}\n")

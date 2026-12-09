@@ -28,7 +28,7 @@ data class DiscoverRules(
 internal fun readDiscoverRules(file: Path): DiscoverRules = reading(file) { RunFiles.yaml.readValue<DiscoverRules>(file.toFile()) }
 
 /**
- * Ein mögliches Dokument im Katalog. [hit]: Titel oder URL enthält einen Hinweis aus `triage.yaml`; solche Einträge
+ * Ein mögliches Dokument im Katalog. [hit]: Titel oder URL enthält einen Hinweis aus `auftrag.yaml`; solche Einträge
  * muss die Auswahl aufnehmen oder begründet ausschließen. `version` ist nur bei Treffern gesetzt, wenn sie aufgelöst wurde.
  */
 data class CatalogEntry(
@@ -197,7 +197,7 @@ object Catalog {
     }
 }
 
-/** Liest `runs/<id>/triage.yaml` (`keywords`, `sourceHints`) und die Regeln, schreibt `runs/<id>/catalog.yaml`. */
+/** Liest `runs/<id>/auftrag.yaml` (`keywords`, `sourceHints`) und die Regeln, schreibt `runs/<id>/catalog.yaml`. */
 object Discover {
     fun run(
         root: Path,
@@ -206,8 +206,8 @@ object Discover {
         rulesFile: Path = root.resolve(DISCOVER_RULES),
     ): List<CatalogEntry> {
         val dir = RunFiles.runDir(root, runId)
-        val triage = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve("triage.yaml").toFile())
-        val hints = listOf("sourceHints", "keywords").flatMap { key -> (triage[key] as? List<*>).orEmpty().map { it.toString() } }
+        val auftrag = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve("auftrag.yaml").toFile())
+        val hints = listOf("sourceHints", "keywords").flatMap { key -> (auftrag[key] as? List<*>).orEmpty().map { it.toString() } }
         val rules = readDiscoverRules(rulesFile)
         val entries = discoverer.discover(rules.entryPages, hints)
         RunFiles.writeYaml(dir.resolve("catalog.yaml"), mapOf("entries" to entries))

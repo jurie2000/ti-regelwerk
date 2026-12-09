@@ -134,7 +134,6 @@ jobs:
             --arg checkNote "$checkNote" \
             '{runId: $runId, startedAt: $startedAt, auftrag: $auftrag,
               steps: [
-                {id: "triage", status: "skipped"},
                 {id: "discover", status: $check},
                 {id: "scope", status: "skipped"},
                 {id: "sources-check", status: $check, note: $checkNote},

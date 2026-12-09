@@ -1,4 +1,4 @@
-# 5 sections
+# 4 sections
 
 Zerlegt die Dokumente in Abschnitte und Anforderungen.
 

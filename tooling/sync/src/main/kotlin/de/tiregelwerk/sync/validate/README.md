@@ -1,4 +1,4 @@
-# 9 validate
+# 8 validate
 
 Prüft den Entwurf technisch.
 

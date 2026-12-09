@@ -19,7 +19,7 @@ data class WorkPackage(
     val sections: List<PackageSection>,
 )
 
-/** Abschnitt in `extract-input.yaml`, dessen Titel oder Anforderungstitel ein Stichwort aus `triage.yaml` enthält. */
+/** Abschnitt in `extract-input.yaml`, dessen Titel oder Anforderungstitel ein Stichwort aus `auftrag.yaml` enthält. */
 data class SectionInput(
     val source: String,
     val section: String,

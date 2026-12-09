@@ -64,20 +64,20 @@ class ScopeTest {
         dir.createDirectories()
     }
 
-    private fun triage(yaml: String) = dir.resolve("triage.yaml").writeText(yaml)
+    private fun auftrag(yaml: String) = dir.resolve("auftrag.yaml").writeText(yaml)
 
     @Test
     fun `Stichwort trifft Quelle über id, Titel oder Fakt, abhängige Einträge über basedOn`() {
-        triage("mode: spec\nkeywords: [Beispiel-Spezifikation]\n")
+        auftrag("mode: spec\nkeywords: [Beispiel-Spezifikation]\n")
         val byTitle = Scope.run(root, "r1")
         assertEquals(listOf("gemSpec_Beispiel"), byTitle.sources.map { it.id })
         assertEquals(
             listOf("bsp-ein-zugang-je-terminal", "bsp-karte-lesen", "bsp-terminal", "bsp-terminal-zugang", "bsp-zugang"),
             byTitle.entries,
         )
-        triage("mode: spec\nsourceHints: [GEMSPEC_ZWEIT]\n")
+        auftrag("mode: spec\nsourceHints: [GEMSPEC_ZWEIT]\n")
         assertEquals(listOf("gemSpec_Zweit"), Scope.run(root, "r1").sources.map { it.id })
-        triage("mode: korrektur\nkeywords: [verschlüsselt]\n")
+        auftrag("mode: korrektur\nkeywords: [verschlüsselt]\n")
         val byFact = Scope.run(root, "r1")
         assertEquals(listOf("gemSpec_Zweit"), byFact.sources.map { it.id })
         assertEquals(listOf("zweit-dienst"), byFact.entries)
@@ -85,7 +85,7 @@ class ScopeTest {
 
     @Test
     fun `scope yaml liefert Quellen mit Altwerten für sources-check`() {
-        triage("mode: spec\nkeywords: [Zweite]\n")
+        auftrag("mode: spec\nkeywords: [Zweite]\n")
         Scope.run(root, "r1")
         val out = dir.resolve("scope.yaml").readText()
         assertTrue(out.contains("mode: spec") && out.contains("id: gemSpec_Zweit") && out.contains("version: 2.0.0"))
@@ -96,7 +96,7 @@ class ScopeTest {
 
     @Test
     fun `spec ohne Stichworte nimmt alle Quellen, korrektur ohne Treffer keine`() {
-        triage("mode: spec\nkeywords: []\n")
+        auftrag("mode: spec\nkeywords: []\n")
         assertEquals(
             setOf("gemSpec_Beispiel", "gemSpec_Zweit"),
             Scope
@@ -105,16 +105,16 @@ class ScopeTest {
                 .map { it.id }
                 .toSet(),
         )
-        triage("mode: korrektur\nkeywords: [gibtsnicht]\n")
+        auftrag("mode: korrektur\nkeywords: [gibtsnicht]\n")
         val none = Scope.run(root, "r1")
         assertTrue(none.sources.isEmpty() && none.entries.isEmpty())
     }
 
     @Test
     fun `ids nehmen Quelle, Fakt oder Eintrag samt Quelle auf`() {
-        triage("mode: korrektur\nids: [F-ZW-001]\n")
+        auftrag("mode: korrektur\nids: [F-ZW-001]\n")
         assertEquals(listOf("gemSpec_Zweit"), Scope.run(root, "r1").sources.map { it.id })
-        triage("mode: korrektur\nids: [bsp-terminal]\n")
+        auftrag("mode: korrektur\nids: [bsp-terminal]\n")
         val r = Scope.run(root, "r1")
         assertEquals(listOf("gemSpec_Beispiel"), r.sources.map { it.id })
         assertTrue("bsp-terminal" in r.entries)
@@ -122,7 +122,7 @@ class ScopeTest {
 
     @Test
     fun `ungültiger Modus und Lauf-ID werden abgelehnt`() {
-        triage("mode: egal\n")
+        auftrag("mode: egal\n")
         assertThrows<IllegalArgumentException> { Scope.run(root, "r1") }
         assertThrows<IllegalArgumentException> { Scope.run(root, "../r1") }
     }
@@ -131,7 +131,7 @@ class ScopeTest {
         selected: String,
         auftrag: String? = null,
     ) {
-        triage("mode: neu\nkeywords: [Kartenterminal]\n")
+        auftrag("mode: neu\nkeywords: [Kartenterminal]\n")
         dir.resolve("catalog.yaml").writeText(
             "entries:\n  - {title: gemSpec_KT, url: \"$base/gemSpec_KT/gemSpec_KT_V3.17.1/\", docType: gemSpec, " +
                 "version: 3.17.1, foundOn: x}\n" +
@@ -174,7 +174,7 @@ class ScopeTest {
 
     @Test
     fun `bereits bekannte Quelle wird bei neu nicht doppelt geführt, andere Modi ignorieren selection`() {
-        triage("mode: neu\nkeywords: [Zweite]\n")
+        auftrag("mode: neu\nkeywords: [Zweite]\n")
         dir
             .resolve(
                 "catalog.yaml",
@@ -185,7 +185,7 @@ class ScopeTest {
         assertEquals(listOf("gemSpec_Zweit"), r.sources.map { it.id })
         assertTrue(r.newSources.isEmpty())
         neu("  - {url: \"$base/gemSpec_Anderes/\", reason: passt}\n")
-        triage("mode: spec\nkeywords: [Zweite]\n")
+        auftrag("mode: spec\nkeywords: [Zweite]\n")
         assertTrue(Scope.run(root, "r1").newSources.isEmpty())
     }
 }
