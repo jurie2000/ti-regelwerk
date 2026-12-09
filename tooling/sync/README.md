@@ -20,7 +20,7 @@ Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf g
 |---|---|---|
 | `neu` | `/spec-sync neu Kartenterminal und Konnektor` | neue Quellen und Einträge |
 | `spec` | `/spec-sync spec gemSpec_KT` | die TI hat sich geändert |
-| `korrektur` | `/spec-sync korrektur F-KT-003 stimmt nicht` | wir hatten es falsch |
+| `korrektur` | `/spec-sync korrektur F-KT-003 stimmt nicht` | wir hatten es falsch oder unvollständig |
 
 ## Diagramm
 
@@ -174,6 +174,8 @@ Der Lauf wartet unter anderem, wenn:
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
 - ein Gate rot ist.
+
+Bei `propose` gilt: Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird.
 
 Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt: `pending`, `running`, `done`, `failed`, `waiting_for_human`, `skipped`.
 

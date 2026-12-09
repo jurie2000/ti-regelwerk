@@ -30,7 +30,7 @@ ergänzen und anhalten.
    und `scope` suchen per Teilstring in Name, Titel und Fakten, deshalb gehören Dokumentnamen hierher, nicht nur
    Fachwörter. Bei `spec` und `korrektur` muss jeder Name eine Quelle in `data/` treffen, sonst lehnt `check` ihn ab.
 4. `korrektur`: Jeden Fakt aus `ids` per grep in `data/facts` lesen. Die Begriffe seiner Aussage kommen in `keywords`, die
-   strittige Aussage in `area`.
+   strittige Aussage in `area`. Fehlt ein Fakt (Lücke), `area` und `keywords` aus dem fehlenden Thema und den Namen des Eintrags bilden.
 5. Auftrag nur mit dem Modus (auch leer): `keywords: []` lassen. Bei `spec` werden dann alle Quellen auf neue Versionen geprüft.
 6. Bereich unklar → `question` setzen, nichts raten. Modus, Kennungen und unstimmige Aufträge hat das Tool schon geprüft.
 

@@ -7,10 +7,12 @@
 - Fakten in eigenen Worten, eine Aussage je Fakt, ohne Kontext verständlich.
   Keine Spec-Texte kopieren.
 - Jede Änderung ist `spec` (TI hat sich geändert) oder `korrektur` (wir
-  hatten es falsch). Nie beides in einem PR. `revision` +1, `lastChange`
+  hatten es falsch oder unvollständig). Nie beides in einem PR. `revision` +1, `lastChange`
   mit kurzer `note`.
 - `spec`: alten Stand nach `previous:` verschieben, ID bleibt. `korrektur`:
-  direkt berichtigen, Gültigkeit nicht anfassen.
+  direkt berichtigen oder die Lücke aus einer unveränderten Quelle füllen,
+  Gültigkeit nicht anfassen. Ein neuer Fakt aus einer Lücke startet mit
+  `revision: 1`, der Eintrag erhöht seine `revision` um 1.
 - Nach einer Fakt-Korrektur alle Einträge mit diesem Fakt in `basedOn`
   prüfen und im PR nennen.
 - Nichts löschen. Altes wandert nur per `archive`-Befehl nach `archive/`.

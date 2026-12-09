@@ -23,10 +23,15 @@ object PrMode {
         val bumped = mutableSetOf<String>()
         val types = mutableMapOf<String, String>()
         val correctedFacts = mutableListOf<Pair<String, String>>()
+        val newFacts = mutableListOf<Triple<String, String, String>>()
         for (file in changed) {
             val old = runCatching { entries(git(root, "show", "$mergeBase:$file")) }.getOrDefault(emptyMap())
             for ((id, node) in entries(Files.readString(root.resolve(file)))) {
-                val before = old[id] ?: continue
+                val before = old[id]
+                if (before == null) {
+                    if (id.startsWith("F-")) newFacts += Triple(id, file, node.path("lastChange").path("type").asText())
+                    continue
+                }
                 if (before == node) continue
                 if (node.path("revision").asInt(0) <= before.path("revision").asInt(0)) {
                     out += Finding(file, "revision", "Eintrag $id geändert, aber revision nicht erhöht")
@@ -41,6 +46,10 @@ object PrMode {
         if (types.size > 1) {
             out +=
                 Finding(types.getValue("korrektur"), "lastChange", "PR mischt spec und korrektur (spec z. B. in ${types.getValue("spec")})")
+        }
+        val prType = types.keys.singleOrNull()
+        for ((id, file, type) in newFacts.filter { prType != null && it.third != prType }) {
+            out += Finding(file, "lastChange", "Neuer Fakt $id hat den Typ $type, der PR ändert Einträge mit dem Typ $prType")
         }
         for ((fact, _) in correctedFacts) {
             for ((file, id) in basedOnFact(root, fact).filterNot { it.second in bumped }) {

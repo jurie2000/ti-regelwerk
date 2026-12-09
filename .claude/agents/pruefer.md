@@ -44,9 +44,10 @@ Je geänderter Eintrag und Zeile: `ok`, `befund` (mit Befund-ID) oder `nicht bet
 9. Hat jede Komponente vom Typ `device` oder `service` belegte `aliases`?
 
 **aenderungsart**
-10. Ist die Art richtig (`spec` = TI hat sich geändert, `korrektur` = wir lagen falsch)? Genau eine Art im PR?
+10. Ist die Art richtig (`spec` = TI hat sich geändert, `korrektur` = wir lagen falsch oder unvollständig, also Berichtigung oder Lücke aus einer unveränderten Quelle)? Genau eine Art im PR?
 11. Bei `spec`: alter Stand korrekt in `previous:`, ID unverändert, neuer `validFrom`?
-12. Bei Korrektur eines Fakts: sind alle Einträge mit diesem Fakt in `basedOn` geprüft und im PR genannt?
+12. Bei Korrektur eines Fakts: sind alle Einträge mit diesem Fakt in `basedOn` geprüft und im PR genannt? Bei einer Lücke: neuer Fakt mit
+    `revision: 1`, `note` mit „Lücke“, die Einträge nehmen die ID in `basedOn` auf, kein neuer Eintrag, keine neue Quelle, Gültigkeit unverändert?
 
 **llm**
 13. Ist jeder Text ohne Kontext verständlich? Trägt `summary` allein?

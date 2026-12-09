@@ -183,7 +183,7 @@ schritte:
       - "`preflight` meldet etwas anderes als den veralteten Stand -> keinen Agent starten, waiting_for_human"
       - "`scope.yaml` ändert sich nach dem Nachziehen -> waiting_for_human"
       - "Offene Punkte erst aus den Quellen beantworten (`klaerungsrunde`)"
-      - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human)"
+      - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human). Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/validate/README.md
   - id: validate
