@@ -20,16 +20,19 @@ Teil 1: Auftrag in `runs/<id>/triage.yaml` übersetzen. Teil 2 (nur Modus `neu`,
 
 ## Arbeitsschritte, Teil 1
 
-1. `mode` ist das erste Wort des Auftrags (`neu`, `spec`, `korrektur`). Nicht aus dem übrigen Text umdeuten.
-2. Bereich in einem Satz nennen (`area`).
-3. 3 bis 10 Stichworte in `keywords`, mit Aliassen (Kürzel und Langform).
-4. `sourceHints`: Dokumentnamen wie `gemSpec_KT`. `discover` und `scope` suchen per Teilstring in Name,
-   Titel und Fakten, deshalb gehören Dokumentnamen hierher, nicht nur Fachwörter.
-5. `korrektur`: im Auftrag genannte Kennungen (Fakt-, Eintrags- oder Quellen-ID) in `ids`. Jeden genannten Fakt per grep
-   in `data/facts` lesen: seine Quelle in `sourceHints`, die Begriffe seiner Aussage in `keywords`, die strittige Aussage
-   in `area`.
-6. Leerer Auftrag oder nur `spec`: `mode: spec`, `keywords: []` (alle Quellen auf neue Versionen prüfen).
-7. Unsicher (Modus fehlt bei nicht leerem Auftrag, Bereich unklar, Text passt nicht zum Modus oder verlangt zwei) → `question` setzen, nichts raten.
+Das Tool `triage` hat `runs/<id>/triage.yaml` schon angelegt: `mode`, `ids` und die im Auftrag genannten Quellen stehen
+in `sourceHints`. Diese Werte nie ändern, `check` vergleicht sie mit dem Auftrag. Steht `question` in der Datei, nichts
+ergänzen und anhalten.
+
+1. Bereich in einem Satz in `area` schreiben.
+2. 3 bis 10 Stichworte in `keywords`, mit Aliassen (Kürzel und Langform).
+3. Weitere Dokumentnamen wie `gemSpec_KT` zu `sourceHints` hinzufügen, die schon eingetragenen stehen lassen. `discover`
+   und `scope` suchen per Teilstring in Name, Titel und Fakten, deshalb gehören Dokumentnamen hierher, nicht nur
+   Fachwörter. Bei `spec` und `korrektur` muss jeder Name eine Quelle in `data/` treffen, sonst lehnt `check` ihn ab.
+4. `korrektur`: Jeden Fakt aus `ids` per grep in `data/facts` lesen. Die Begriffe seiner Aussage kommen in `keywords`, die
+   strittige Aussage in `area`.
+5. Auftrag nur mit dem Modus (leer oder nur `spec`): `keywords: []` lassen, es werden alle Quellen auf neue Versionen geprüft.
+6. Unsicher (Bereich unklar, Text passt nicht zum Modus oder verlangt zwei) → `question` setzen, nichts raten.
 
 ```yaml
 mode: neu

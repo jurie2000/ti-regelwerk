@@ -36,6 +36,26 @@ class MainTest {
     }
 
     @Test
+    fun `triage legt triage yaml an und nennt eine Frage`() {
+        Path
+            .of(
+                "../model/src/test/resources/fixtures/data",
+            ).toAbsolutePath()
+            .normalize()
+            .toFile()
+            .copyRecursively(root.resolve("data").toFile())
+        cli(*base("--auftrag", "Kartenterminal aufnehmen"))
+
+        val (code, out, _) = cli("triage", "--root", root.toString(), "--run", "r1")
+
+        assertEquals(0, code)
+        assertContains(out, "mode: -, ids: 0, sourceHints: 0")
+        assertContains(out, "Frage: Modus fehlt")
+        assertTrue(root.resolve("runs/r1/triage.yaml").exists())
+        assertEquals(1, cli("triage", "--root", root.toString(), "--run", "r1").first)
+    }
+
+    @Test
     fun `falscher Aufruf endet mit 2`() {
         assertEquals(2, cli("nix").first)
         assertEquals(2, cli("run-state", "--run", "r1", "--step", "triage").first)

@@ -36,6 +36,6 @@ abstract class CheckTestBase {
         write("candidates.yaml", candidate("K-1"))
         write("coverage.yaml", "read:\n  - {source: gemSpec_KT, section: \"1.1\"}\nrejected: []\n")
         write("verified.yaml", "- {candidate: K-1, verdict: belegt, reason: Steht da.}\n")
-        write("triage.yaml", "mode: neu\nkeywords: [a]\n")
+        write("triage.yaml", "mode: neu\narea: Test\nkeywords: [a]\n")
     }
 }

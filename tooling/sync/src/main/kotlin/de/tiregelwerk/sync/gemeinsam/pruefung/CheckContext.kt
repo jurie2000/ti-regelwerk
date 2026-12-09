@@ -33,7 +33,7 @@ internal fun requireCheck(
 
 /** Gemeinsamer Zustand einer Prüfung: Meldungen und Lesehilfen für die Schritt-Prüfungen. */
 internal class CheckContext(
-    root: Path,
+    val root: Path,
     val dir: Path,
 ) {
     val out = mutableListOf<String>()

@@ -135,7 +135,7 @@ class SelectionCheckTest : CheckTestBase() {
         assertEquals("selection-review.yaml fehlt: lueckenpruefer ist nicht gelaufen", problems("triage"))
         write("selection.yaml", "selected: []\nquestion: Kein Dokument passt.\n")
         assertEquals("", problems("triage"))
-        write("triage.yaml", "mode: spec\nkeywords: [a]\n")
+        write("triage.yaml", "mode: spec\narea: Test\nkeywords: [a]\n")
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n")
         assertEquals("", problems("triage"))
     }
