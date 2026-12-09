@@ -35,6 +35,51 @@ class MainTest {
         assertTrue(root.resolve("runs/latest.json").exists())
     }
 
+    private fun prepareRun(auftrag: String) {
+        copyFixtureData(root)
+        cli(*base("--auftrag", auftrag))
+    }
+
+    @Test
+    fun `triage legt triage yaml an und nennt eine Frage`() {
+        prepareRun("Kartenterminal aufnehmen")
+
+        val (code, out, _) = cli("triage", "--root", root.toString(), "--run", "r1")
+
+        assertEquals(0, code)
+        assertContains(out, "mode: -, ids: 0, sourceHints: 0")
+        assertContains(out, "Frage: Modus fehlt")
+        assertTrue(root.resolve("runs/r1/triage.yaml").exists())
+        assertEquals(1, cli("triage", "--root", root.toString(), "--run", "r1").first)
+    }
+
+    @Test
+    fun `triage nennt Zahlen ohne Frage`() {
+        prepareRun("korrektur F-BSP-001 stimmt nicht")
+
+        val (code, out, _) = cli("triage", "--root", root.toString(), "--run", "r1")
+
+        assertEquals(0, code)
+        assertContains(out, "mode: korrektur, ids: 1, sourceHints: 1")
+        assertFalse("Frage:" in out)
+    }
+
+    @Test
+    fun `triage ohne run ist ein falscher Aufruf`() {
+        assertEquals(2, cli("triage", "--root", root.toString()).first)
+    }
+
+    @Test
+    fun `check step triage meldet eine unpassende Datei mit Exit 1`() {
+        prepareRun("korrektur F-BSP-001 stimmt nicht")
+        root.resolve("runs/r1/triage.yaml").writeText("mode: spec\narea: x\nkeywords: [a, b, c]\n")
+
+        val (code, _, err) = cli("check", "--root", root.toString(), "--run", "r1", "--step", "triage")
+
+        assertEquals(1, code)
+        assertContains(err, "mode ist spec, das erste Wort des Auftrags ist korrektur")
+    }
+
     @Test
     fun `falscher Aufruf endet mit 2`() {
         assertEquals(2, cli("nix").first)

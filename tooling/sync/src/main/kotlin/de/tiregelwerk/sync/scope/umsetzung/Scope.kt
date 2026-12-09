@@ -8,6 +8,7 @@ import de.tiregelwerk.sync.discover.umsetzung.CatalogEntry
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 import de.tiregelwerk.sync.sourcescheck.umsetzung.ScopeSource
 import de.tiregelwerk.sync.triage.pruefung.triage
 import java.net.URI
@@ -47,9 +48,8 @@ object Scope {
         val triage = RunFiles.yaml.readTree(dir.resolve("triage.yaml").toFile())
         val mode = RunFiles.mode(triage)
 
-        fun list(key: String) = triage[key]?.map { it.asText() }.orEmpty().filter { it.isNotBlank() }
-        val terms = (list("keywords") + list("sourceHints")).map { it.lowercase() }
-        val ids = list("ids")
+        val terms = (triage.texts("keywords") + triage.texts("sourceHints")).map { it.lowercase() }
+        val ids = triage.texts("ids")
 
         val data = CatalogLoader.loadTree(root.resolve("data"))
         val factsBySource = data.facts.groupBy { it.source }

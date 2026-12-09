@@ -67,13 +67,16 @@ regeln:
 schritte:
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/triage/README.md
   - id: triage
-    art: skill
+    art: tool
+    befehl: triage
     skill: spec-sync-triage
     ablauf:
-      - "Skill Teil 1: Auftrag in Modus, Bereich und Stichworte übersetzen (`runs/<Lauf-ID>/triage.yaml`)."
+      - "Tool `triage`: Modus, Kennungen und im Auftrag genannte Quellen ableiten (`runs/<Lauf-ID>/triage.yaml`)."
+      - "Nur ohne `question`: Skill Teil 1 ergänzt Bereich, Stichworte und weitere Dokumentnamen."
       - "`check --step triage`."
     haltepunkt:
-      - "`question` gesetzt (Modus oder Bereich unklar) -> waiting_for_human"
+      - "`triage` Exit ungleich 0 -> failed (liegt `triage.yaml` schon vor, mit `prepare` einen neuen Lauf starten)"
+      - "`question` gesetzt (vom Tool oder vom Skill) -> waiting_for_human"
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/discover/README.md
   - id: discover

@@ -107,7 +107,7 @@ Code, liegt er dort unter `umsetzung/` (macht den Schritt) bzw. `pruefung/` (pr�
 
 | # | Schritt | Wer | Aufgabe | Ergebnis |
 |---|---|---|---|---|
-| 1 | [`triage`](src/main/kotlin/de/tiregelwerk/sync/triage/README.md) ★ | Hauptsitzung | Auftrag in Modus, Bereich, Stichworte übersetzen | `triage.yaml` |
+| 1 | [`triage`](src/main/kotlin/de/tiregelwerk/sync/triage/README.md) ★ | Werkzeug, Hauptsitzung | Modus und Kennungen ableiten, Bereich und Stichworte ergänzen | `triage.yaml` |
 | 2 | [`discover`](src/main/kotlin/de/tiregelwerk/sync/discover/README.md) ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 3 | [`scope`](src/main/kotlin/de/tiregelwerk/sync/scope/README.md) | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
 | 4 | [`sources-check`](src/main/kotlin/de/tiregelwerk/sync/sourcescheck/README.md) | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
@@ -183,6 +183,7 @@ Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt
 |---|---|
 | `prepare` | Lauf-ID, Worktree, Startprüfung, Laufstatus (im Haupt-Checkout, ohne `--run`) |
 | `preflight` | Vorbedingungen prüfen (ohne `--run`) |
+| `triage` | Modus, Kennungen und Quellen aus dem Auftrag ableiten (Schritt 1) |
 | `run-state` | Status eines Schritts festhalten |
 | `discover`, `scope`, `sources-check`, `sections` | Schritte 2 bis 5 |
 | `agent-input` | Auftrag für `extractor`, `gegenpruefer`, `bearbeiter` erzeugen |

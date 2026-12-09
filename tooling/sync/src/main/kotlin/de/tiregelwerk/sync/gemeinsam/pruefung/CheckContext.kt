@@ -33,7 +33,7 @@ internal fun requireCheck(
 
 /** Gemeinsamer Zustand einer Prüfung: Meldungen und Lesehilfen für die Schritt-Prüfungen. */
 internal class CheckContext(
-    root: Path,
+    val root: Path,
     val dir: Path,
 ) {
     val out = mutableListOf<String>()
@@ -45,10 +45,7 @@ internal class CheckContext(
     private val cache = mutableMapOf<String, JsonNode?>()
 
     /** Wert aus einer Agent-Ausgabe für eine Meldung: ohne Steuerzeichen, gekürzt. */
-    fun show(value: String?): String {
-        val clean = value.toString().replace(UNPRINTABLE, " ")
-        return if (clean.length <= MAX_SHOWN) clean else clean.take(MAX_SHOWN - 1) + "…"
-    }
+    fun show(value: String?): String = shown(value)
 
     fun candidates(): Map<String, JsonNode> {
         val result = linkedMapOf<String, JsonNode>()
@@ -129,6 +126,12 @@ internal class CheckContext(
 }
 
 private const val MAX_SHOWN = 80
+
+/** Wert aus einer Eingabe für eine Meldung: ohne Steuerzeichen, auf [MAX_SHOWN] Zeichen gekürzt. */
+internal fun shown(value: String?): String {
+    val clean = value.toString().replace(UNPRINTABLE, " ")
+    return if (clean.length <= MAX_SHOWN) clean else clean.take(MAX_SHOWN - 1) + "…"
+}
 
 /** Nicht leerer Text unter [key]. */
 internal fun JsonNode.textAt(key: String) = this[key]?.textValue()?.takeIf { it.isNotBlank() }

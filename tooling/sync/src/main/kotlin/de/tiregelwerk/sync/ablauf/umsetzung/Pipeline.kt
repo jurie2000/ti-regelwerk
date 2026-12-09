@@ -144,7 +144,7 @@ class Pipeline(
         val selected = fixtureTree("selection.yaml")["selected"]
         if (selected == null || selected.isEmpty) return Outcome.Stop("Kein passendes Dokument im Katalog")
         copy(SELECTION_REVIEW)
-        RunCheck.requireValid(root, runId, CheckStep.TRIAGE)
+        RunCheck.requireValid(root, runId, CheckStep.TRIAGE, gegenAuftrag = false)
         val gaps = RunFiles.yaml.readTree(dir.resolve(SELECTION_REVIEW).toFile())["gaps"].size()
         return Outcome.Done("${catalog.size} Dokumente, ${selected.size()} gewählt, $gaps Lücken")
     }

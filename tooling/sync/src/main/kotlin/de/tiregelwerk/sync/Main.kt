@@ -18,6 +18,7 @@ import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
+import de.tiregelwerk.sync.triage.umsetzung.Triage
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
 import de.tiregelwerk.sync.vorbereitung.umsetzung.Prepare
@@ -32,6 +33,7 @@ private const val USAGE =
     """Aufruf:
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--rest skipped] [--root <pfad>]
   sources-check --run <id> [--root <pfad>]
+  triage --run <id> [--root <pfad>]
   discover --run <id> [--root <pfad>]
   scope --run <id> [--root <pfad>]
   pr --run <id> [--root <pfad>]
@@ -78,6 +80,12 @@ internal val COMMANDS =
                         o.getValue("run"),
                         SourcesChecker(fixtures = fixtures(o)),
                     ).forEach { out.println("${it.id}: ${it.status}") }
+            },
+        "triage" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                val r = Triage.run(root(o), o.getValue("run"))
+                out.println("mode: ${r.mode ?: "-"}, ids: ${r.ids.size}, sourceHints: ${r.sourceHints.size}")
+                r.question?.let { out.println("Frage: $it") }
             },
         "discover" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->

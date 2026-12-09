@@ -41,6 +41,9 @@ internal object RunFiles {
             ?.toList()
             .orEmpty()
 
+    /** Nicht leere Texte der Liste unter [key]; leer, wenn sie fehlt. */
+    fun JsonNode?.texts(key: String): List<String> = list(key).map { it.asText() }.filter { it.isNotBlank() }
+
     /** Liste als ganze Datei oder unter [key]; `null`, wenn es keine ist. */
     fun JsonNode?.listAt(key: String): List<JsonNode>? =
         (
