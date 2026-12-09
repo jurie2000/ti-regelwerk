@@ -11,7 +11,8 @@
   mit kurzer `note`.
 - `spec`: alten Stand nach `previous:` verschieben, ID bleibt. `korrektur`:
   direkt berichtigen oder die Lücke aus einer unveränderten Quelle füllen,
-  Gültigkeit nicht anfassen.
+  Gültigkeit nicht anfassen. Ein neuer Fakt aus einer Lücke startet mit
+  `revision: 1`, der Eintrag erhöht seine `revision` um 1.
 - Nach einer Fakt-Korrektur alle Einträge mit diesem Fakt in `basedOn`
   prüfen und im PR nennen.
 - Nichts löschen. Altes wandert nur per `archive`-Befehl nach `archive/`.

@@ -12,6 +12,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readLines
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -77,18 +78,34 @@ class SkillsTest {
 
     @Test
     fun `die Auskunft des Klärens hat vier feste Teile in fester Reihenfolge`() {
-        val text = skill("spec-sync-klaeren")
+        val section = skill("spec-sync-klaeren").substringAfter("## Auskunft").substringBefore("\n## ")
         val marks = listOf("**Antwort:**", "**Fundstellen:**", "**Lücken:**", "**Unsicher:**")
-        assertEquals(marks.map { text.indexOf(it) }.sorted(), marks.map { text.indexOf(it) }, "Reihenfolge")
-        marks.forEach { assertTrue(it in text, "$it fehlt") }
-        listOf("`ja`", "`teilweise`", "`nein`", "`unklar`").forEach { assertTrue(it in text, "Antwort $it fehlt") }
+        marks.forEach { assertTrue(it in section, "$it fehlt im Abschnitt Auskunft") }
+        assertEquals(marks.map { section.indexOf(it) }.sorted(), marks.map { section.indexOf(it) }, "Reihenfolge")
+        listOf("`ja`", "`teilweise`", "`nein`", "`unklar`").forEach { assertTrue(it in section, "Antwort $it fehlt") }
     }
 
     @Test
-    fun `propose kennt beide Fälle von korrektur und klaeren leitet Lücken dorthin`() {
+    fun `propose kennt beide Fälle von korrektur, und klaeren schickt nur fehlende Fakten dorthin`() {
         val propose = skill("spec-sync-propose")
-        listOf("*Berichtigen*", "*Lücke füllen*", "`unverändert`").forEach { assertTrue(it in propose, "propose: $it fehlt") }
-        assertTrue("füllt die Lücke" in skill("spec-sync-klaeren"), "klaeren verweist nicht auf das Lückenfüllen")
+        assertTrue("*Berichtigen*" in propose && "*Lücke füllen*" in propose, "propose nennt die beiden Fälle nicht")
+        assertTrue(
+            "`unverändert`" in propose.substringAfter("*Lücke füllen*").substringBefore("3. Aus"),
+            "Bedingung unverändert fehlt beim Lückenfüllen",
+        )
+        val klaeren = skill("spec-sync-klaeren")
+        assertFalse("kann der Lauf noch nicht" in klaeren, "alte Aussage steht noch")
+        val rows = klaeren.lines().filter { it.startsWith("|") && "ergänzen" in it }
+        assertEquals(2, rows.size, "$rows")
+        assertTrue(rows.single { "Fakten" in it }.contains("`korrektur`"), "Fakten fehlen führt nicht zu korrektur")
+        assertFalse(rows.single { "Verbindung" in it }.contains("`korrektur`"), "fehlender Eintrag darf nicht zu korrektur führen")
+    }
+
+    @Test
+    fun `Skill und Playbook nennen dieselbe Abbruchregel für Lücken`() {
+        val sentence = "Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
+        assertTrue(sentence in skill("spec-sync-propose").replace(Regex("""\s+"""), " "), "propose")
+        assertTrue(sentence in Files.readString(Path.of("../../playbooks/spec-sync.yaml")), "Playbook")
     }
 
     private fun skill(name: String) = Files.readString(skills.resolve("$name/SKILL.md"))

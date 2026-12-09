@@ -98,28 +98,92 @@ class PrModeTest {
         assertTrue(findings.any { it.field == "lastChange" && "mischt" in it.message && it.severity == Severity.ERROR }, "$findings")
     }
 
-    @Test
-    fun `a gap fill is a valid korrektur pr, new fact plus entry with an added basedOn`() {
+    private val schemaDir = Path.of("../../schema").toAbsolutePath().normalize()
+    private val today = java.time.LocalDate.parse("2026-12-01")
+    private val bumpedZugang = "revision: 2\nlastChange: { type: korrektur, date: 2026-12-02, note: \"Lücke: Statusmeldung ergänzt.\" }"
+
+    /** Ein neuer Fakt [id] mit [type] und der Eintrag `bsp-zugang` mit [basedOn] und [entryTail] (revision und lastChange). */
+    private fun gapFill(
+        id: String = "F-BSP-004",
+        type: String = "korrektur",
+        basedOn: String = "F-BSP-002, F-BSP-004",
+        entryTail: String = bumpedZugang,
+        source: String = "gemSpec_Beispiel",
+    ): Path {
         val dir = repo()
         val file = dir.resolve(facts)
         file.writeText(
             file.readText() +
-                "- id: F-BSP-004\n  source: gemSpec_Beispiel\n  section: \"4.4\"\n" +
+                "- id: $id\n  source: $source\n  section: \"4.4\"\n" +
                 "  statement: Das Terminal meldet seinen Status an den Zugang.\n  revision: 1\n" +
-                "  lastChange: { type: korrektur, date: 2026-12-02, note: \"Lücke: Statusmeldung fehlte.\" }\n",
+                "  lastChange: { type: $type, date: 2026-12-02, note: \"Lücke: Statusmeldung fehlte.\" }\n",
         )
         edit(
             dir,
             zugang,
             "basedOn: [F-BSP-002]\nstatus: bestätigt\nvalidFrom: 2020-01-01\nrevision: 1\nlastChange: { type: neu, date: 2026-11-28 }",
-            "basedOn: [F-BSP-002, F-BSP-004]\nstatus: bestätigt\nvalidFrom: 2020-01-01\nrevision: 2\nlastChange: { type: korrektur, date: 2026-12-02, note: \"Lücke: Statusmeldung ergänzt.\" }",
+            "basedOn: [$basedOn]\nstatus: bestätigt\nvalidFrom: 2020-01-01\n$entryTail",
         )
+        return dir
+    }
 
+    private fun validate(dir: Path) = Validator.validate(dir, schemaDir, today)
+
+    @Test
+    fun `a gap fill passes, a new fact with korrektur plus an entry that takes its id into basedOn`() {
+        val dir = gapFill()
         assertEquals(emptyList(), PrMode.check(dir, "main"))
+        assertEquals(emptyList(), validate(dir))
+    }
+
+    @Test
+    fun `a new fact must carry the type of the pr, spec or neu next to korrektur entries is an error`() {
+        listOf("spec", "neu").forEach {
+            val findings = PrMode.check(gapFill(type = it), "main")
+            assertTrue(
+                findings.any { f ->
+                    f.field == "lastChange" &&
+                        f.file == facts &&
+                        "Neuer Fakt F-BSP-004 hat den Typ $it" in f.message &&
+                        f.severity == Severity.ERROR
+                },
+                "$it: $findings",
+            )
+        }
+    }
+
+    @Test
+    fun `a new fact next to a spec pr must carry spec, and a pr without changed entries is not checked`() {
+        val spec = gapFill(entryTail = "revision: 2\nlastChange: { type: spec, date: 2026-12-02, note: Neue Fassung. }")
+        assertTrue(PrMode.check(spec, "main").any { "Neuer Fakt F-BSP-004 hat den Typ korrektur" in it.message })
         assertEquals(
             emptyList(),
-            Validator.validate(dir, Path.of("../../schema").toAbsolutePath().normalize(), java.time.LocalDate.parse("2026-12-01")),
+            PrMode.check(
+                gapFill(type = "spec", entryTail = "revision: 2\nlastChange: { type: spec, date: 2026-12-02, note: Neue Fassung. }"),
+                "main",
+            ),
         )
+        val onlyFact = repo()
+        val file = onlyFact.resolve(facts)
+        file.writeText(
+            file.readText() +
+                "- id: F-BSP-004\n  source: gemSpec_Beispiel\n  section: \"4.4\"\n  statement: Ein Terminal meldet Status.\n  revision: 1\n  lastChange: { type: neu, date: 2026-12-02 }\n",
+        )
+        assertEquals(emptyList(), PrMode.check(onlyFact, "main"))
+    }
+
+    @Test
+    fun `an entry that takes a new id into basedOn without raising revision is an error`() {
+        val dir = gapFill(entryTail = "revision: 1\nlastChange: { type: neu, date: 2026-11-28 }")
+        assertTrue(PrMode.check(dir, "main").any { it.file == zugang && it.field == "revision" && it.severity == Severity.ERROR })
+    }
+
+    @Test
+    fun `the validator rejects an unknown fact id in basedOn, a wrong id form, a duplicate id and an unknown source`() {
+        assertTrue(validate(gapFill(basedOn = "F-BSP-002, F-BSP-099")).isNotEmpty(), "unbekannte Fakt-ID")
+        assertTrue(validate(gapFill(id = "F-BSP-4", basedOn = "F-BSP-002")).isNotEmpty(), "falsche ID-Form")
+        assertTrue(validate(gapFill(id = "F-BSP-002", basedOn = "F-BSP-002")).isNotEmpty(), "doppelte ID")
+        assertTrue(validate(gapFill(source = "gemSpec_Unbekannt")).isNotEmpty(), "unbekannte Quelle")
     }
 
     @Test

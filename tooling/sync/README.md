@@ -169,7 +169,7 @@ Veranschaulichung, kein echter Lauf.
 Der Lauf wartet unter anderem, wenn:
 
 - Modus oder Bereich unklar sind oder kein Dokument passt (bei einem vagen Satz fragt vorher die Klärung, ohne dass ein Lauf entsteht),
-- bei `korrektur` oder `spec` keine Quelle betroffen ist (bei `spec` mit der Frage, ob `neu` gemeint ist) oder bei `korrektur` nichts vom Bestand abweicht,
+- bei `korrektur` oder `spec` keine Quelle betroffen ist (bei `spec` mit der Frage, ob `neu` gemeint ist) oder bei `korrektur` nichts vom Bestand abweicht (ein `neu`-Kandidat, der eine Lücke füllt, zählt als Abweichung),
 - keine Quelle lesbar ist,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,

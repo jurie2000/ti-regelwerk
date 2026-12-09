@@ -36,7 +36,7 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 6. Eine Bestätigung einholen (`AskUserQuestion`): „Verstanden: … Auftrag: `<Auftrag>`. Stimmt das?“ mit den Antworten
    „Ja, starten“, „Nein, anders“ und einer Auskunft-Antwort, wenn sie passt. Weitere Fragen nur bei mehreren Treffern, bei
    unsicheren Treffern oder ohne Treffer. Höchstens zwei Fragerunden, danach anhalten und den Stand nennen.
-7. Ende A: Auskunft mit Fundstellen (Eintrag, Status, Quellen, Fakt-IDs), kein Lauf. Ende B: den bestätigten Auftrag an `prepare` geben.
+7. Ende A: Auskunft im Aufbau von „Auskunft“ (vier Teile), kein Lauf. Ende B: den bestätigten Auftrag an `prepare` geben.
 
 ## Zuordnung
 
@@ -46,7 +46,8 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 | nichts gefunden | korrektur | „Nicht in data/. Meinst du neu?“ |
 | Eintrag gefunden | neu | „Schon aufgenommen als … (Status). Nur Auskunft, spec oder korrektur?“ |
 | Eintrag gefunden | prüfen | Auskunft, Ende |
-| Eintrag gefunden, Verbindung, Fakten oder Ablauf fehlen | ergänzen | `korrektur` mit der Kennung des Eintrags, der Lauf füllt die Lücke aus der bekannten Quelle |
+| Eintrag gefunden, Fakten zu ihm fehlen | ergänzen | `korrektur` mit der Kennung des Eintrags, der Lauf füllt nur fehlende Fakten aus der bekannten Quelle |
+| Verbindung, Ablauf oder Regel fehlt als Eintrag | ergänzen | Auskunft mit der Lücke, kein Lauf (neue Einträge aus bekannter Quelle gibt es noch nicht) |
 | Eintrag gefunden | korrektur | `korrektur` mit den Kennungen |
 | Quelle gefunden | neue Version | `spec` mit der Quellen-ID |
 | mehrere oder unsichere Treffer | beliebig | Auswahl aus den Treffern |
@@ -59,12 +60,14 @@ Eine Auskunft ohne Lauf hat immer diese vier Teile in dieser Reihenfolge:
 
 1. **Antwort:** ein Satz mit `ja` (Eintrag und Beziehung stehen in `data/`), `teilweise` (Eintrag da, Beziehung oder Fakten fehlen),
    `nein` (nichts gefunden) oder `unklar` (mehrere oder unsichere Treffer) und der Begründung.
-2. **Fundstellen:** Tabelle mit Eintrag, Art, Status, Quellen und Anzahl der Fakten, aus `hits`, `links`, `flows`, `rules`, `facts`.
+2. **Fundstellen:** Tabelle mit Eintrag, Art, Status, Quellen und Anzahl der Fakten, aus `hits`, `links`, `flows`, `rules`, `facts`. Bei
+   Verbindungen `ends` nennen, bei `truncated` die volle Länge.
 3. **Lücken:** was in `data/` fehlt, etwa Komponenten ohne Verbindung (`unlinkedPairs`) oder Wörter ohne Eintrag (`unrecognized`). Ob es das in
    der TI gibt, sagt erst die Quelle.
-4. **Unsicher:** Treffer mit `similar` oder `synonym` und alles aus Modellwissen, als Vermutung gekennzeichnet. Gibt es nichts, schreibe „keine“.
+4. **Unsicher:** Treffer mit `part`, `similar` oder `synonym` und alles aus Modellwissen, als Vermutung gekennzeichnet. Gibt es nichts, schreibe „keine“.
 
-Bei `teilweise` und `nein` das Angebot, daraus einen Auftrag zu machen (`korrektur` zum Ergänzen, `neu` für ein neues Thema).
+Bei `teilweise` und `nein` das Angebot, daraus einen Auftrag zu machen (`korrektur` nur für fehlende Fakten zu einem vorhandenen
+Eintrag, `neu` für ein neues Thema).
 
 ## Fragen mit Modellwissen
 

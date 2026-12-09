@@ -35,16 +35,15 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    - `spec`: neue Fakten mit neuen IDs, alte `entfallen`. Betroffene Modell-Einträge: alten Stand nach
      `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`: alter Fakt `id` auf
      `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
-   - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und ohne Änderung der Gültigkeit.
-     *Berichtigen*: nur die Fakten ändern, die der Auftrag meint (`ids` in `triage.yaml`, sonst der Bereich) und denen die
-     Quelle widerspricht. Die vorhandene `id` bleibt (die neue ID aus `fact-ids.yaml` bleibt ungenutzt). Bloße
-     Umformulierungen unter „Geprüft, unverändert“.
-     *Lücke füllen*: Ein Kandidat mit `change: neu`, der zum Auftrag gehört und aus einer Quelle stammt, die `sources.yaml`
-     als `unverändert` führt, wird ein neuer Fakt mit der ID aus `fact-ids.yaml`, `revision: 1` und einer `note`, die „Lücke“
-     nennt. Die Einträge aus `ids`, die ihn betreffen, nehmen die ID in `basedOn` auf (`revision` +1, `note`). Keine neuen
-     Einträge, keine neuen Quellen. Alle anderen `neu`-Kandidaten unter „Folgelauf“.
-     Weder Beleg noch Widerspruch zum gemeinten Fakt: unter „Entscheidung“ nennen. Ist die Quelle `geändert`, nichts
-     einarbeiten, was erst die neue Fassung sagt, sondern unter „Entscheidung“ nennen (eigener `spec`-Lauf).
+   - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und unveränderter Gültigkeit (`validFrom`, `validUntil`).
+     *Berichtigen*: nur Fakten ändern, die der Auftrag meint (`ids` in `triage.yaml`, sonst der Bereich) und denen die Quelle
+     widerspricht. Die `id` bleibt (die neue ID aus `fact-ids.yaml` bleibt ungenutzt). Umformulierungen: „Geprüft, unverändert“.
+     *Lücke füllen*: Ein Kandidat mit `change: neu` wird ein neuer Fakt, wenn seine Quelle laut `sources.yaml` `unverändert` ist,
+     in `scope.yaml` steht und sein Inhalt zu `area` und `keywords` passt. Er bekommt die ID aus `fact-ids.yaml`, `revision: 1`
+     und eine `note` mit „Lücke“. Die Einträge aus `ids`, in deren Bereich er fällt (Eintrag oder Quelle ihrer Fakten, bei einer
+     Verbindung beide Komponenten), nehmen die ID in `basedOn` auf (`revision` +1, `note`). `validFrom`, `summary` und `status`
+     bleiben, Schritt 3 gilt hier nicht. Gibt es keinen solchen Eintrag, oder wäre ein neuer Eintrag oder eine neue Quelle nötig:
+     „Folgelauf“. Weder Beleg noch Widerspruch: „Entscheidung“. Quelle `geändert`: nichts einarbeiten, „Entscheidung“ (`spec`-Lauf).
 3. Aus `meta.yaml`: `title` der Quelle ist `title`. `validFrom` der Modell-Einträge ist das späteste `releaseDate` der Quellen ihrer
    Fakten **und mindestens das `validFrom` der referenzierten Komponenten** (Verbindung `a`/`b`, Regel `subjects`, Ablauf
    `steps[].from/to/via`). Fehlt `releaseDate`, Abrufdatum nehmen und als Offenen Punkt nennen. Ist ein `statement` länger als 300 Zeichen, nicht
@@ -54,7 +53,8 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    Schreibweisen aus dem Text wie `eHealth-KT`), nie eigene Varianten; fehlt jeder Beleg, Eintrag `plausibel` und unter „Datenmodell“
    nennen. Fakt-IDs und `factPrefix` stammen aus `fact-ids.yaml`, unverändert; nie eigene IDs vergeben.
    Dateiname des Fakts: `data/facts/<source>.yaml` mit der `source` aus `fact-ids.yaml`.
-5. Fakt-Korrektur: alle Einträge mit diesem Fakt in `basedOn` suchen, prüfen und im PR nennen.
+5. Berichtigter Fakt: alle Einträge mit diesem Fakt in `basedOn` suchen, prüfen und im PR nennen. Neuer Fakt aus einer Lücke: die
+   Einträge nennen, die ihn aufgenommen haben.
 6. `locator` aus `verified.yaml` (ohne `quote`) als optionales Feld am Fakt übernehmen: nur gesetzte Felder (`section`, `page`,
    `anchor`, `requirement`, `keyword`, `link`), keine `null`-Werte. `section` muss der des Fakts gleichen, der `link`
    zeigt auf dieselbe Quellversion wie `source.url`.
@@ -101,20 +101,17 @@ Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst
 
 ## Beispiele
 
-Gut: ID und Präfix wörtlich aus `fact-ids.yaml` (`candidate: K-007, id: F-KT-003`).
-Schlecht: IDs selbst durchzählen oder nach Kandidatenreihenfolge vergeben.
+Gut: ID und Präfix wörtlich aus `fact-ids.yaml` (`candidate: K-007, id: F-KT-003`). Schlecht: IDs selbst durchzählen.
 Gut: `spec`: Fakt F-KT-003 `entfallen`, neuer F-KT-014; Komponente `kt` mit `previous:` für den alten Stand.
-Gut: Neuer `kind`-Wert nötig → nicht erfinden, als Offener Punkt melden (Schema, Validator und Test gehören dann
-in einen eigenen PR mit Beleg).
+Gut: Neuer `kind`-Wert nötig → als Offener Punkt melden, nicht erfinden (eigener PR mit Beleg).
 Gut: Komponente „Konnektor“ → `id: konnektor`; Verbindung `konnektor-ehealth-kartenterminal`. Schlecht: `id` aus dem Alias `Kon`.
 Gut: Regel ab dem späteren Datum von Regel-Quelle und Konnektor. Schlecht: `validFrom` vor dem der Komponente.
 Schlecht: `spec` und `korrektur` in einem Lauf; Dateien löschen; `validUntil` bei einer Korrektur ändern.
-Schlecht: Status `bestätigt` ohne Fakt, der die Aussage direkt trägt.
-Schlecht: Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.
+Schlecht: Status `bestätigt` ohne tragenden Fakt. Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.
 
 ## Abbruchregeln
 
 - Mehr als 40 geänderte Dateien: nur die ersten sinnvollen Einheiten vorschlagen, den Rest unter Offene Punkte.
-- Kein Kandidat weicht vom Bestand ab: nichts ändern, Lauf `done` ohne PR. Bei `korrektur`: `waiting_for_human`. Ein Kandidat, der
-  eine Lücke füllt, weicht ab.
+- Kein Kandidat weicht vom Bestand ab: nichts ändern, Lauf `done` ohne PR. Bei `korrektur`: `waiting_for_human`. Als Abweichung zählt
+  auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird. Alle anderen `neu`-Kandidaten stehen unter „Folgelauf“.
 - Nichts löschen (Altes nur per `archive`-Befehl), kein `git push`, kein `gh`, keine Netzzugriffe.
