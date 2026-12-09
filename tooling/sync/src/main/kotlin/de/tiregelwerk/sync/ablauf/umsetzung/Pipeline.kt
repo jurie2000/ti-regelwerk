@@ -138,8 +138,8 @@ class Pipeline(
         copy(RunFiles.AUFTRAG)
         requireCheck(root, runId) { auftrag() }
         val rules = fixtures.resolve("rules/discover.yaml").takeIf { Files.exists(it) } ?: root.resolve("rules/discover.yaml")
-        val catalog = Discover.run(root, runId, Discoverer(Fetcher(fixtures = site)), rules)
-        if (mode() != "neu") return Outcome.Done("${catalog.size} Dokumente im Katalog")
+        val discoverer = Discoverer(Fetcher(fixtures = site))
+        val catalog = Discover.run(root, runId, discoverer, rules) ?: return Outcome.Done("übersprungen: nur Modus neu")
         val selected = fixtureTree("selection.yaml")["selected"]
         if (selected == null || selected.isEmpty) return Outcome.Stop("Kein passendes Dokument im Katalog")
         copy(SELECTION_REVIEW)

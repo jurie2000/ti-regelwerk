@@ -13,6 +13,7 @@ import java.nio.file.Path
 import java.time.Duration
 import java.util.Collections
 import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
@@ -228,11 +229,35 @@ class DiscoverTest {
         root.resolve("rules/discover.yaml").writeText(
             "entryPages:\n  - {url: \"$base/docs/gemSpec/\", art: spezifikation}\n",
         )
-        val entries = Discover.run(root, "r1", discoverer())
+        val entries = Discover.run(root, "r1", discoverer())!!
         assertEquals(2, entries.size)
         val text = dir.resolve("catalog.yaml").readText()
         assertTrue(text.contains("version: 3.17.1") && text.contains("docType: gemSpec") && text.contains("foundOn: $base/docs/gemSpec/"))
         assertThrows<IllegalArgumentException> { Discover.run(root, "../r1", discoverer()) }
+    }
+
+    @Test
+    fun `run ruft in spec und korrektur nichts ab und schreibt keinen Katalog`() {
+        val dir = root.resolve("runs/r1").also { it.createDirectories() }
+        root.resolve("rules").createDirectories()
+        root.resolve("rules/discover.yaml").writeText("entryPages:\n  - {url: \"$base/docs/gemSpec/\", art: spezifikation}\n")
+        listOf("spec", "korrektur").forEach { mode ->
+            dir.resolve("auftrag.yaml").writeText("mode: $mode\nkeywords: [Kartenterminal]\nsourceHints: [gemSpec_KT]\n")
+            assertNull(Discover.run(root, "r1", discoverer()))
+            assertFalse(dir.resolve("catalog.yaml").exists(), mode)
+            assertTrue(requested.isEmpty(), "kein Abruf in $mode")
+        }
+    }
+
+    @Test
+    fun `run lehnt fehlenden oder unbekannten mode ab, statt den Katalog still abzuschalten`() {
+        val dir = root.resolve("runs/r1").also { it.createDirectories() }
+        listOf("keywords: [x]\n", "mode: null\n", "mode: Neu\n", "mode: foo\n").forEach { body ->
+            dir.resolve("auftrag.yaml").writeText(body)
+            val e = assertThrows<IllegalArgumentException> { Discover.run(root, "r1", discoverer()) }
+            assertTrue("mode muss neu, spec oder korrektur sein" in e.message.orEmpty(), body)
+        }
+        assertTrue(requested.isEmpty())
     }
 
     @Test
