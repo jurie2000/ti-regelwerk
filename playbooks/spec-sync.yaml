@@ -75,7 +75,7 @@ schritte:
       - "Nur ohne `question`: Skill Teil 1 ergänzt Bereich, Stichworte und weitere Dokumentnamen."
       - "`check --step triage`."
     haltepunkt:
-      - "`triage` Exit ungleich 0 -> failed"
+      - "`triage` Exit ungleich 0 -> failed (liegt `triage.yaml` schon vor, mit `prepare` einen neuen Lauf starten)"
       - "`question` gesetzt (vom Tool oder vom Skill) -> waiting_for_human"
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/discover/README.md

@@ -54,7 +54,7 @@ class MainTest {
     }
 
     @Test
-    fun `triage nennt Zahlen ohne Frage, ohne run ist der Aufruf falsch`() {
+    fun `triage nennt Zahlen ohne Frage`() {
         prepareRun("korrektur F-BSP-001 stimmt nicht")
 
         val (code, out, _) = cli("triage", "--root", root.toString(), "--run", "r1")
@@ -62,6 +62,10 @@ class MainTest {
         assertEquals(0, code)
         assertContains(out, "mode: korrektur, ids: 1, sourceHints: 1")
         assertFalse("Frage:" in out)
+    }
+
+    @Test
+    fun `triage ohne run ist ein falscher Aufruf`() {
         assertEquals(2, cli("triage", "--root", root.toString()).first)
     }
 
