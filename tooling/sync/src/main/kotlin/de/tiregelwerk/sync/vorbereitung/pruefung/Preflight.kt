@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.vorbereitung.pruefung
 
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import java.nio.file.Path

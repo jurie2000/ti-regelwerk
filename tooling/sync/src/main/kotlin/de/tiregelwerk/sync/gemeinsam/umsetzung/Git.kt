@@ -1,7 +1,5 @@
-package de.tiregelwerk.sync.vorbereitung.pruefung
+package de.tiregelwerk.sync.gemeinsam.umsetzung
 
-import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
-import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import java.io.IOException
 import java.nio.file.Path
 
@@ -38,13 +36,15 @@ internal class Git(
         return Path.of(first.removePrefix("worktree ")).toRealPath()
     }
 
+    /** Der Haupt-Checkout des Repos von [dir]. Wirft, wenn [dir] nicht seine Wurzel ist. */
+    fun requireMainCheckout(dir: Path): Path {
+        val real = dir.toRealPath()
+        val main = mainCheckout(real)
+        require(real == main) { "$command: $real ist nicht der Haupt-Checkout. Abhilfe: in $main starten" }
+        return main
+    }
+
     private companion object {
         const val NOT_RUN = -1
     }
 }
-
-/** Die beiden Ordner eines Laufs. */
-internal class Checkouts(
-    val worktree: Path,
-    val main: Path,
-)

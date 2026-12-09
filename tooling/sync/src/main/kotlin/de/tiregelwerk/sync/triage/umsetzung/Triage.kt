@@ -1,12 +1,13 @@
 package de.tiregelwerk.sync.triage.umsetzung
 
 import de.tiregelwerk.model.Catalog
-import de.tiregelwerk.model.CatalogLoader
+import de.tiregelwerk.model.Source
 import de.tiregelwerk.sync.gemeinsam.pruefung.shown
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Catalogs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Words
 import java.nio.file.Files
-import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 
 /**
@@ -38,7 +39,6 @@ private data class TriageFile(
  */
 object Triage {
     private val FACT_ID = Regex("F-[A-Z0-9]{2,8}-[0-9]{3,}", RegexOption.IGNORE_CASE)
-    private val WORD = Regex("[A-Za-z0-9_.-]+")
 
     fun run(
         root: Path,
@@ -49,7 +49,7 @@ object Triage {
         require(!Files.exists(file)) {
             "triage: ${root.relativize(file)} gibt es schon. Der Auftrag eines Laufs bleibt gleich, Abhilfe: neuen Lauf mit prepare starten"
         }
-        val derivation = derive(auftrag(dir), data(root))
+        val derivation = derive(auftrag(dir), Catalogs.load(root))
         RunFiles.writeYaml(file, TriageFile(derivation.mode, "", emptyList(), derivation.sourceHints, derivation.ids, derivation.question))
         return derivation
     }
@@ -61,18 +61,11 @@ object Triage {
             ?.asText()
             .orEmpty()
 
-    /** `data/` des Repos. Fehlt das Verzeichnis, ist das ein Fehler und kein leerer Katalog. */
-    fun data(root: Path): Catalog {
-        val dir = root.resolve("data")
-        if (!Files.isDirectory(dir)) throw NoSuchFileException(dir.toString())
-        return CatalogLoader.loadTree(dir)
-    }
-
     fun derive(
         auftrag: String,
         data: Catalog,
     ): TriageDerivation {
-        val words = words(auftrag)
+        val words = Words.split(auftrag)
         if (words.isEmpty()) return TriageDerivation("spec", emptyList(), emptyList(), null, hasText = false)
         val mode = words.first()
         if (mode !in MODES) {
@@ -88,24 +81,20 @@ object Triage {
         val found =
             if (mode == "korrektur") (factLike.filter { it in facts } + rest.filter { it in entries } + named).distinct() else emptyList()
         val hints = (named + found.mapNotNull { facts[it] }).distinct()
-        val question = question(mode, factLike, factLike.filter { it !in facts }, found)
+        val existing = if (mode == "neu") named.firstOrNull()?.let { id -> data.sources.first { it.id == id } } else null
+        val question = question(mode, factLike, factLike.filter { it !in facts }, found, existing)
         return TriageDerivation(mode, found, hints, question, hasText = rest.isNotEmpty())
     }
-
-    /** Wörter des Auftrags: Buchstaben, Ziffern, `_`, `.` und `-`, alles andere trennt. Punkte und Striche am Rand entfallen. */
-    private fun words(auftrag: String) =
-        WORD
-            .findAll(auftrag)
-            .map { it.value.trim('.', '-') }
-            .filter { it.isNotEmpty() }
-            .toList()
 
     private fun question(
         mode: String,
         factLike: List<String>,
         unknown: List<String>,
         found: List<String>,
+        existing: Source?,
     ) = when {
+        existing != null ->
+            "Die Quelle ${existing.id} ist schon in data/ (Version ${existing.version}). neu gilt für Quellen, die es noch nicht gibt. Meinst du spec?"
         unknown.isNotEmpty() -> "Kennung ${shown(unknown.first())} gibt es in data/facts nicht (Schreibweise prüfen)"
         mode != "korrektur" && factLike.isNotEmpty() ->
             "Der Auftrag nennt Fakt-Kennungen, aber der Modus ist $mode. Sie gelten nur bei korrektur, und ein Lauf hat einen Modus"

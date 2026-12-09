@@ -1,9 +1,9 @@
 package de.tiregelwerk.sync.vorbereitung.umsetzung
 
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
-import de.tiregelwerk.sync.vorbereitung.pruefung.Git
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
 import java.nio.file.Path
 import java.time.Instant
@@ -36,7 +36,7 @@ class Prepare(
         auftrag: String = "",
         session: Path? = null,
     ): Result {
-        val main = mainCheckout(root)
+        val main = git.requireMainCheckout(root)
         RunStateStore.requireValidAuftrag(auftrag)
         fetch(main)
         requireCurrentTooling(main)
@@ -52,13 +52,6 @@ class Prepare(
             )
         }
         return Result(runId, worktree)
-    }
-
-    private fun mainCheckout(root: Path): Path {
-        val dir = root.toRealPath()
-        val main = git.mainCheckout(dir)
-        require(dir == main) { "prepare: $dir ist nicht der Haupt-Checkout. Abhilfe: in $main starten" }
-        return main
     }
 
     private fun fetch(main: Path) {

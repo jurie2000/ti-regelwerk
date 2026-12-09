@@ -267,6 +267,8 @@ class Vocabulary(
     private val starts: List<String>,
     private val exceptions: List<String>,
     val legacyIds: Set<String>,
+    /** Abkürzungen und verbotene Wörter, je mit dem Begriff, für den sie stehen (Wort, Begriff). */
+    val synonyms: List<Pair<String, String>> = emptyList(),
 ) {
     fun violations(text: String): List<String> {
         val t = exceptions.fold(text) { acc, e -> acc.replace(e, " ") }
@@ -299,6 +301,7 @@ class Vocabulary(
             require(file.exists()) { "fehlt: $file" }
             val v = CatalogLoader.yaml.readTree(file.toFile())
             val terms = v.path("terms").toList()
+            require(terms.all { it.path("term").isTextual }) { "$file: jeder Eintrag unter terms braucht ein Feld term" }
 
             fun list(n: JsonNode) = n.map { it.asText() }
             val words =
@@ -316,6 +319,10 @@ class Vocabulary(
                 starts = list(v.path("forbiddenStarts")),
                 exceptions = terms.flatMap { list(it.path("exceptions")) },
                 legacyIds = list(v.path("legacyIds")).toSet(),
+                synonyms =
+                    terms.flatMap { t ->
+                        (list(t.path("aliasOnly")) + list(t.path("forbidden"))).map { it to t.path("term").asText() }
+                    },
             )
         }
     }

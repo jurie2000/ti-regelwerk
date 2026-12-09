@@ -21,11 +21,21 @@ status:
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]
 optionen:
-  stop-after: "Nach diesem Schritt anhalten. Standard: verify."
+  stop-after: "Nach diesem Schritt anhalten. Standard: verify. `klaeren` klärt nur den Auftrag und legt keinen Lauf an."
   paket: "Arbeitspaket für extract. Standard: 1."
 
 # <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
 aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
+
+# Vor der Vorbereitung, noch kein Lauf. Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md
+klaeren:
+  - "Leerer Auftrag: `find` überspringen, `spec` über alle Quellen geht unverändert an die Vorbereitung."
+  - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"find --text '<Satz>'\"`. Der Satz hat keine Optionen und nur Buchstaben, Ziffern, Leerzeichen und `. , : - _`."
+  - "Exit ungleich 0: Meldung nennen und anhalten, etwa wenn `data/` von `origin/main` abweicht."
+  - "`onlyIds: true` -> Schnellpfad: keine Klärung, der Auftrag geht unverändert an die Vorbereitung."
+  - "Sonst Skill `spec-sync-klaeren`: Absicht deuten, Belege mit der Option vergleichen, eine Bestätigung einholen, höchstens zwei Fragerunden."
+  - "Ergebnis ist eine Auskunft (Ende ohne Lauf) oder der bestätigte konkrete Auftrag für `prepare`."
+  - "Mit `--stop-after klaeren`: den bestätigten Auftrag zeigen und anhalten, ohne `prepare`."
 
 # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md
 vorbereitung:
@@ -103,7 +113,7 @@ schritte:
       - "Tool `scope`: betroffene Quellen und Einträge über basedOn finden."
       - "Neue Quellen nur aus dem Katalog."
     haltepunkt:
-      - "Modus korrektur und keine betroffene Quelle -> waiting_for_human"
+      - "Modus korrektur oder spec und keine betroffene Quelle -> waiting_for_human (bei spec die Frage, ob neu gemeint ist)"
       - "Sonst keine betroffene Quelle -> done, kein PR"
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/sourcescheck/README.md

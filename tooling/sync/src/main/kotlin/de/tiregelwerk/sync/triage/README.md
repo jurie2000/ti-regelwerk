@@ -27,7 +27,7 @@ mit `prepare` einen neuen Lauf.
 | `mode` | Script | Erstes Wort des Auftrags. Ein leerer Auftrag heißt `spec`. |
 | `ids` | Script | Nur bei `korrektur`. Wörter, die genau einer Fakt-, Eintrags- oder Quellen-ID in `data/` entsprechen. Ein Eintragsname wie `konnektor` zählt dabei als Kennung und nimmt den ganzen Eintrag mit seinen Quellen in den Umfang auf. |
 | `sourceHints` | Script und LLM | Das Script nimmt Quellen, die im Auftrag stehen, und die Quelle jedes genannten Fakts. Das LLM ergänzt Dokumentnamen. |
-| `question` | Script oder LLM | Das Script bei fehlendem Modus, bei unbekannter oder kleingeschriebener Fakt-ID, bei Fakt-IDs außerhalb von `korrektur` und bei `korrektur` ohne bekannte Kennung. Das LLM, wenn der Bereich unklar ist. |
+| `question` | Script oder LLM | Das Script bei fehlendem Modus, bei unbekannter oder kleingeschriebener Fakt-ID, bei Fakt-IDs außerhalb von `korrektur`, bei `korrektur` ohne bekannte Kennung und bei `neu` für eine Quelle, die es in `data/` schon gibt. Das LLM, wenn der Bereich unklar ist. |
 | `area` | LLM | Der Bereich in einem Satz. |
 | `keywords` | LLM | Drei bis zehn Stichworte, auch Kürzel und Langform. Bei einem Auftrag, der nur den Modus nennt, bleibt die Liste leer. |
 

@@ -15,6 +15,8 @@ Script `scope` (`umsetzung/Scope.kt`): Treffer in `data/`, alle Einträge, die �
 
 Vorher läuft die Prüfung von `triage.yaml`. Neue URLs müssen im Katalog (oder wörtlich im Auftrag) stehen und auf einem erlaubten Host liegen.
 
+Ist keine Quelle betroffen, hält der Lauf bei `korrektur` und bei `spec` an. Bei `spec` fragt er, ob `neu` gemeint ist.
+
 ## Wer liest das Ergebnis
 
 `sources-check`, `sections`, `propose`.

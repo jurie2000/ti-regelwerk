@@ -76,6 +76,17 @@ class TriageTest {
     }
 
     @Test
+    fun `neu für eine Quelle, die es schon gibt, fragt nach spec, für eine unbekannte nicht`() {
+        val question = derive("neu gemSpec_Beispiel aufnehmen").question!!
+        assertContains(question, "Die Quelle gemSpec_Beispiel ist schon in data/ (Version 1.0.0)")
+        assertContains(question, "Meinst du spec?")
+        assertNull(derive("neu gemSpec_Erfunden aufnehmen").question)
+        assertContains(derive("neu gemSpec_Beispiel gemSpec_Erfunden").question!!, "Die Quelle gemSpec_Beispiel ist schon in data/")
+        assertContains(derive("neu gemSpec_Beispiel F-BSP-999").question!!, "Die Quelle gemSpec_Beispiel ist schon in data/")
+        assertNull(derive("spec gemSpec_Beispiel").question)
+    }
+
+    @Test
     fun `korrektur übernimmt Fakt, Eintrag und Quelle als ids und die Quelle des Fakts als sourceHint`() {
         val base = derive("korrektur F-BSP-002 stimmt nicht bei bsp-terminal und gemSpec_Beispiel")
         assertEquals(listOf("F-BSP-002", "bsp-terminal", "gemSpec_Beispiel"), base.ids)

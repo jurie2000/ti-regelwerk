@@ -7,14 +7,14 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (A
 ## Start
 
 ```
-/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt>]
+/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt|klaeren>]
 ```
 
-`--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 6.
+`--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 6. `--stop-after klaeren` klärt nur den Auftrag und legt keinen Lauf an.
 
 **Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
 
-Das erste Wort ist der Modus. Ohne Auftrag läuft `spec` über alle Quellen.
+Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf geklärt, der Modus kann dabei mit deiner Bestätigung wechseln. Ohne Auftrag läuft `spec` über alle Quellen.
 
 | Modus | Beispiel | Wirkung |
 |---|---|---|
@@ -28,7 +28,10 @@ Rechteck: Schritt. Raute: Entscheidung. ★: Änderung geplant. „Warten“: De
 
 ```mermaid
 flowchart TD
-    A(["Auftrag erteilen"]) --> V
+    A(["Auftrag erteilen"]) --> K["Auftrag klären<br/>(nur bei vagem Satz)"]
+    K --> Kq{"Auftrag oder<br/>nur Auskunft?"}
+    Kq -- Auskunft --> Ende
+    Kq -- Auftrag --> V
 
     subgraph GA["A Lauf vorbereiten"]
         V["Eigenen Arbeitsordner anlegen"] --> Q{"Ist alles startklar?"}
@@ -88,7 +91,7 @@ flowchart TD
     ABq -- "zweimal abgelehnt" --> H
     VAq -- "weiter fehlerhaft" --> Fail(["Gescheitert"])
     Sq -- "nein, sonst" --> Ende(["Fertig ohne Änderung"])
-    Sq -- "nein, bei korrektur" --> H
+    Sq -- "nein, bei korrektur oder spec" --> H
     SCq -- "keine lesbar" --> H
     SCq -- ja --> Ende
     Ek -- nein --> Ende
@@ -102,7 +105,8 @@ flowchart TD
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`. Der Link am Schritt führt zu seiner Erklärung. Hat der Schritt eigenen
 Code, liegt er dort unter `umsetzung/` (macht den Schritt) bzw. `pruefung/` (prüft das Ergebnis). Vor Schritt 1 läuft die
-[`vorbereitung`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md). Befehle über mehrere Schritte liegen in
+[`vorbereitung`](src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md), davor klärt
+[`klaeren`](src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md) einen vagen Satz. Befehle über mehrere Schritte liegen in
 [`ablauf/`](src/main/kotlin/de/tiregelwerk/sync/ablauf/README.md), der gemeinsame Unterbau in [`gemeinsam/`](src/main/kotlin/de/tiregelwerk/sync/gemeinsam/README.md).
 
 | # | Schritt | Wer | Aufgabe | Ergebnis |
@@ -164,14 +168,29 @@ Veranschaulichung, kein echter Lauf.
 
 Der Lauf wartet unter anderem, wenn:
 
-- Modus oder Bereich unklar sind oder kein Dokument passt,
-- bei `korrektur` keine Quelle betroffen ist oder nichts vom Bestand abweicht,
+- Modus oder Bereich unklar sind oder kein Dokument passt (bei einem vagen Satz fragt vorher die Klärung, ohne dass ein Lauf entsteht),
+- bei `korrektur` oder `spec` keine Quelle betroffen ist (bei `spec` mit der Frage, ob `neu` gemeint ist) oder bei `korrektur` nichts vom Bestand abweicht,
 - keine Quelle lesbar ist,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
 - ein Gate rot ist.
 
 Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt: `pending`, `running`, `done`, `failed`, `waiting_for_human`, `skipped`.
+
+## Einen Schritt allein prüfen
+
+Du musst nicht jedes Mal die ganze Pipeline starten. Je nachdem, was du prüfen willst, gibt es einen kürzeren Weg.
+
+| Was | Befehl | Was dabei passiert |
+|---|---|---|
+| Nur die Klärung eines vagen Satzes | `/spec-sync --stop-after klaeren <Satz>` | Kein Lauf und kein Worktree, am Ende steht der fertige Auftrag |
+| Nur die Belege zu einem Satz | `./gradlew -q :tooling:sync:run --args="find --text '<Satz>'"` | YAML aus `data/`, ohne LLM |
+| Die Pipeline bis zu einem Schritt | `/spec-sync <Auftrag> --stop-after <schritt>` | Echter Lauf, der danach anhält, `data/` bleibt unverändert |
+| Alle Schritte ohne Netz und LLM | `dry-run --run <id> --fixtures <verzeichnis> --root <repo> --stop-after <schritt>` | Feste Dateien statt LLM, siehe `src/test/resources/dryrun` |
+| Ein einzelnes Script eines Schritts | zum Beispiel `triage --run <id> --root <worktree>` und danach `check --run <id> --step triage --root <worktree>` | Nur dieses Werkzeug, die Befehle stehen unter „Werkzeuge“ |
+| Die Tests eines Schritts | `./gradlew :tooling:sync:test --tests 'de.tiregelwerk.sync.<ordner>.*'` | `<ordner>` ist der Ordner des Schritts, zum Beispiel `klaeren`, `vorbereitung` oder `triage` |
+
+Alles Genauere steht in der README des jeweiligen Schritts. Die der Klärung beschreibt unter „Allein ausprobieren“ drei Wege mit Beispielen.
 
 ## Werkzeuge
 
@@ -181,6 +200,7 @@ Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt
 
 | Befehl | Zweck |
 |---|---|
+| `find` | Belege zu einem vagen Satz in `data/` (vor dem Lauf, ohne `--run`) |
 | `prepare` | Lauf-ID, Worktree, Startprüfung, Laufstatus (im Haupt-Checkout, ohne `--run`) |
 | `preflight` | Vorbedingungen prüfen (ohne `--run`) |
 | `triage` | Modus, Kennungen und Quellen aus dem Auftrag ableiten (Schritt 1) |
