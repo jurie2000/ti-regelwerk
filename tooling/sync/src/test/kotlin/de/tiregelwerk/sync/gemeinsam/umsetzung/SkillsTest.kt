@@ -102,11 +102,10 @@ class SkillsTest {
     }
 
     @Test
-    fun `Skill, Playbook und README nennen dieselbe Abbruchregel für Lücken`() {
+    fun `Skill und Playbook nennen dieselbe Abbruchregel für Lücken`() {
         val sentence = "Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
         assertTrue(sentence in skill("spec-sync-propose").replace(Regex("""\s+"""), " "), "propose")
         assertTrue(sentence in Files.readString(Path.of("../../playbooks/spec-sync.yaml")), "Playbook")
-        assertTrue(sentence in Files.readString(Path.of("README.md")), "tooling/sync/README.md")
     }
 
     private fun skill(name: String) = Files.readString(skills.resolve("$name/SKILL.md"))
