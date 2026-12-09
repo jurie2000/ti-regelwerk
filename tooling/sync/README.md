@@ -24,7 +24,7 @@ Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf g
 
 ## Ablauf auf einen Blick
 
-Nur der Hauptweg, Nummern wie in der Tabelle „Schritte“ und im Playbook. Jeder Schritt kann anhalten, die Haltepunkte stehen unter „Haltepunkte“. Gestrichelt: mögliche Enden je nach `--stop-after`; ohne die Option endet der Lauf nach `verify` mit unverändertem `data/`. Der Merge folgt erst nach deiner Freigabe.
+Nur der Hauptweg, Nummern wie in der Tabelle „Schritte“ und im Playbook. Jeder Schritt kann anhalten, siehe „Haltepunkte“. Gestrichelt: mögliche Enden je nach `--stop-after`; ohne die Option endet der Lauf nach `verify` mit unverändertem `data/`. Der Merge folgt erst nach deiner Freigabe.
 
 ```mermaid
 flowchart TD
@@ -57,7 +57,7 @@ flowchart TD
     S13 -. "--stop-after abnahme" .-> E3(["Ende"])
 ```
 
-`--stop-after <schritt>` kann nach jedem Schritt anhalten, die restlichen Schritte stehen dann auf `skipped`. Den Lauf beginnt `prepare`, die Startprüfung darin heißt `preflight`.
+`--stop-after <schritt>` kann nach jedem Schritt anhalten, die restlichen Schritte stehen dann auf `skipped`.
 
 ## Schritte
 
