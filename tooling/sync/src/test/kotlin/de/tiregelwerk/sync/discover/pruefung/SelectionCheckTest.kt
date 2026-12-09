@@ -142,15 +142,17 @@ class SelectionCheckTest : CheckTestBase() {
     }
 
     @Test
-    fun `discover meldet Auftrag und Auswahl zusammen, auswahl wartet auf einen Modus`() {
-        write("auftrag.yaml", "mode: beides\narea: x\nkeywords: [a, b, c]\n")
+    fun `discover meldet Auftrag und Auswahl zusammen, ohne gültigen Modus nur den Auftrag`() {
         write("selection.yaml", "selected:\n  - {reason: x}\n")
+        write("auftrag.yaml", "mode: spec\nkeywords: [a, b, c]\nsourceHints: [gemSpec_Beispiel]\n")
         val both = problems("discover")
-        assertTrue("mode muss neu, spec oder korrektur sein" in both && "Eintrag 1: url" in both, both)
+        assertTrue("area fehlt" in both && "Eintrag 1: url" in both, both)
 
-        write("auftrag.yaml", "area: x\nkeywords: [a, b, c]\n")
-        val noMode = problems("discover")
-        assertTrue("mode muss" in noMode && "Eintrag 1: url" !in noMode, noMode)
+        listOf("mode: beides\n", "").forEach { mode ->
+            write("auftrag.yaml", "${mode}area: x\nkeywords: [a, b, c]\n")
+            val invalid = problems("discover")
+            assertTrue("mode muss" in invalid && "Eintrag 1: url" !in invalid, invalid)
+        }
     }
 
     @Test

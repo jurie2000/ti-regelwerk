@@ -6,6 +6,7 @@ import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
 import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
+import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import java.nio.file.Files
 
@@ -21,9 +22,12 @@ internal fun CheckContext.discover() {
     auswahl()
 }
 
-/** Prüft `selection.yaml`, falls vorhanden. Den Auftrag hat `prepare` schon geprüft, er ändert sich im Lauf nicht mehr. */
+/**
+ * Prüft `selection.yaml`, falls vorhanden. Den Auftrag hat `prepare` schon geprüft, er ändert sich im Lauf nicht mehr.
+ * Ohne gültigen Modus gibt es nichts, wogegen sich die Auswahl prüfen ließe.
+ */
 internal fun CheckContext.auswahl() {
-    val mode = read(RunFiles.AUFTRAG)?.textAt("mode") ?: return
+    val mode = read(RunFiles.AUFTRAG)?.textAt("mode")?.takeIf { it in MODES } ?: return
     if (Files.exists(dir.resolve("selection.yaml"))) selection(mode)
 }
 

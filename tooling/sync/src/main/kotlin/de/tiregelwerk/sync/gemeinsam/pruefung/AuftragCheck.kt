@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.model.Catalog
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Catalogs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
-import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.AUFTRAG
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 
 private val KEYWORDS = 3..10
@@ -14,22 +14,20 @@ private val KEYWORDS = 3..10
  * Dokumentnamen. Alle Meldungen werden gesammelt. Fehlt die Datei, ist das ein Dateifehler.
  */
 internal fun CheckContext.auftrag() {
-    val auftrag = read(RunFiles.AUFTRAG) ?: return
-    val at = RunFiles.AUFTRAG
+    val auftrag = read(AUFTRAG) ?: return
     val mode = auftrag.textAt("mode")
-    if (mode !in MODES) out += "$at: mode muss neu, spec oder korrektur sein (ist: ${show(mode)})"
+    if (mode !in MODES) out += "$AUFTRAG: mode muss neu, spec oder korrektur sein (ist: ${show(mode)})"
     val lists = listOf("keywords", "sourceHints", "ids").filter { auftrag.hasNonNull(it) && !auftrag[it].isArray }
-    lists.forEach { out += "$at: $it muss eine Liste sein" }
-    if (auftrag.textAt("area") == null) out += "$at: area fehlt (ein Satz zum Bereich)"
+    lists.forEach { out += "$AUFTRAG: $it muss eine Liste sein" }
+    if (auftrag.textAt("area") == null) out += "$AUFTRAG: area fehlt (ein Satz zum Bereich)"
     if (lists.isNotEmpty() || mode !in MODES) return
     val data = Catalogs.load(root)
-    ids(at, auftrag, mode!!, data)
-    keywords(at, auftrag, mode)
-    hints(at, auftrag, mode, data)
+    ids(auftrag, mode!!, data)
+    keywords(auftrag, mode)
+    hints(auftrag, mode, data)
 }
 
 private fun CheckContext.ids(
-    at: String,
     auftrag: JsonNode,
     mode: String,
     data: Catalog,
@@ -38,31 +36,30 @@ private fun CheckContext.ids(
     when {
         mode != "korrektur" && ids.isNotEmpty() ->
             out +=
-                "$at: ids gibt es nur bei korrektur, der Modus ist $mode (Abhilfe: Quellen nach sourceHints)"
+                "$AUFTRAG: ids gibt es nur bei korrektur, der Modus ist $mode (Abhilfe: Quellen nach sourceHints)"
         mode == "korrektur" && ids.isEmpty() ->
             out +=
-                "$at: korrektur braucht mindestens eine Kennung aus data/ (Fakt, Eintrag oder Quelle)"
+                "$AUFTRAG: korrektur braucht mindestens eine Kennung aus data/ (Fakt, Eintrag oder Quelle)"
     }
     val known = Catalogs.knownIds(data)
-    ids.filter { it !in known }.forEach { out += "$at: Kennung ${show(it)} gibt es in data/ nicht (Schreibweise prüfen)" }
+    ids.filter { it !in known }.forEach { out += "$AUFTRAG: Kennung ${show(it)} gibt es in data/ nicht (Schreibweise prüfen)" }
     val factSource = data.facts.associate { it.id to it.source }
     val sources = data.sources.map { it.id }.toSet()
     val expected = ids.mapNotNull { id -> factSource[id] ?: id.takeIf { it in sources } }
     val missing = expected - auftrag.texts("sourceHints").toSet()
-    if (missing.isNotEmpty()) out += "$at: sourceHints enthalten nicht die Quellen der Kennungen: ${missing.distinct()}"
+    if (missing.isNotEmpty()) out += "$AUFTRAG: sourceHints enthalten nicht die Quellen der Kennungen: ${missing.distinct()}"
 }
 
 /** `spec` ohne Quelle prüft alle Quellen und braucht keine Stichworte; sonst sind drei bis zehn nötig. */
 private fun CheckContext.keywords(
-    at: String,
     auftrag: JsonNode,
     mode: String,
 ) {
     val keywords = auftrag.texts("keywords").size
     if (mode == "spec" && auftrag.texts("sourceHints").isEmpty()) {
-        if (keywords > 0) out += "$at: keywords müssen leer sein, spec ohne Quelle prüft alle Quellen"
+        if (keywords > 0) out += "$AUFTRAG: keywords müssen leer sein, spec ohne Quelle prüft alle Quellen"
     } else if (keywords !in KEYWORDS) {
-        out += "$at: keywords sind $keywords, erwartet 3 bis 10"
+        out += "$AUFTRAG: keywords sind $keywords, erwartet 3 bis 10"
     }
 }
 
@@ -71,7 +68,6 @@ private fun CheckContext.keywords(
  * `neu` darf keine Quelle schon in `data/` stehen, das wäre `spec`. Dokumentnamen für neue Quellen prüft erst `discover`.
  */
 private fun CheckContext.hints(
-    at: String,
     auftrag: JsonNode,
     mode: String,
     data: Catalog,
@@ -81,12 +77,12 @@ private fun CheckContext.hints(
         val sources = data.sources.associateBy { it.id.lowercase() }
         hints.mapNotNull { sources[it.lowercase()] }.forEach {
             out +=
-                "$at: Die Quelle ${it.id} ist schon in data/ (Version ${it.version}). neu gilt für Quellen, die es noch nicht gibt. Meinst du spec?"
+                "$AUFTRAG: Die Quelle ${it.id} ist schon in data/ (Version ${it.version}). neu gilt für Quellen, die es noch nicht gibt. Meinst du spec?"
         }
         return
     }
     val known = data.sources.map { "${it.id} ${it.title}".lowercase() }
     hints.filter { hint -> known.none { hint.lowercase() in it } }.forEach {
-        out += "$at: sourceHint ${show(it)} trifft keine Quelle in data/ (Abhilfe: Begriff nach keywords)"
+        out += "$AUFTRAG: sourceHint ${show(it)} trifft keine Quelle in data/ (Abhilfe: Begriff nach keywords)"
     }
 }
