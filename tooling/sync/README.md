@@ -24,7 +24,7 @@ Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf g
 
 ## Ablauf auf einen Blick
 
-Nur der Hauptweg, Nummern wie in der Tabelle „Schritte“ und im Playbook. Jeder Schritt kann anhalten, Einzelheiten im Diagramm darunter und unter „Haltepunkte“. Gestrichelt: mögliche Enden je nach `--stop-after`.
+Nur der Hauptweg, Nummern wie in der Tabelle „Schritte“ und im Playbook. Jeder Schritt kann anhalten, die Haltepunkte stehen unter „Haltepunkte“. Gestrichelt: mögliche Enden je nach `--stop-after`.
 
 ```mermaid
 flowchart TD
@@ -55,83 +55,6 @@ flowchart TD
     S7 -. "Standardende" .-> E1(["Ende ohne --stop-after<br/>data/ unverändert"])
     S10 -. "--stop-after pr" .-> E2(["Ende mit PR"])
     S13 -. "--stop-after abnahme" .-> E3(["Ende nach Abnahme"])
-```
-
-## Verzweigungen und Haltepunkte
-
-Rechteck: Schritt. Raute: Entscheidung. ★: Änderung geplant. „Warten“: Der Lauf hält an, ein Mensch entscheidet.
-
-```mermaid
-flowchart TD
-    A(["Auftrag erteilen"]) --> K["Auftrag klären<br/>(nur bei vagem Satz)"]
-    K --> Kq{"Auftrag oder<br/>nur Auskunft?"}
-    Kq -- Auskunft --> Ende
-    Kq -- Auftrag --> V
-
-    subgraph GA["A Lauf vorbereiten"]
-        V["Eigenen Arbeitsordner anlegen"] --> Q{"Ist alles startklar?"}
-    end
-
-    subgraph GB["B Quellen suchen und laden"]
-        T["1 Auftrag verstehen ★"] --> Tq{"Auftrag klar?"}
-        Tq -- ja --> D["2 Passende Dokumente suchen ★"]
-        D --> Dq{"Neues Thema, aber<br/>kein Dokument gefunden?"}
-        Dq -- nein --> S["3 Betroffene Daten bestimmen"]
-        S --> Sq{"Quelle betroffen?"}
-        Sq -- ja --> SC["4 Dokumente abrufen"]
-        SC --> SCq{"Nur Aktualität geprüft<br/>und alles unverändert?"}
-        SCq -- nein --> SE["5 Dokumente in Abschnitte teilen"]
-    end
-
-    subgraph GC["C Fakten gewinnen und prüfen"]
-        E["6 Aussagen herauslesen ★"] --> Eq{"Nichts übersehen?"}
-        Eq -- ja --> Ek{"Aussagen gefunden?"}
-        Ek -- ja --> VE["7 Aussagen gegenprüfen ★"]
-        VE --> VEq{"Widerspruch oder<br/>blockierende Frage?"}
-        VEq -- nein --> St{"Nur bis zur Prüfung?<br/>Standard: ja"}
-        St -- nein --> Q2{"Noch startklar?<br/>Veralteten Stand aktualisieren"}
-        Q2 -- ja --> P["8 In die Daten einarbeiten ★"]
-        P --> Pq{"Etwas Neues oder<br/>Geändertes?"}
-        Pq -- ja --> VA["9 Daten technisch prüfen"]
-        VA --> VAq{"Fehlerfrei?"}
-        VAq -- "nein, einmal nachbessern" --> P
-        VAq -- ja --> PR["10 Änderung vorschlagen"]
-        PR --> PRq{"Vorschlag erstellt?"}
-    end
-
-    subgraph GD["D Ergebnis kontrollieren"]
-        R["11 Änderung begutachten"] --> F["12 Fehler beheben"]
-        F --> Fq{"Alles behoben?"}
-        Fq -- ja --> N["Korrektur kontrollieren<br/>(Teil von 12)"]
-        N --> Nq{"Richtig umgesetzt?"}
-        Nq -- ja --> AB["13 Endkontrolle"]
-        AB --> ABq{"Bestanden?"}
-        ABq -- "nein: Punkte beheben" --> AB
-    end
-
-    Q -- ja --> T
-    SE --> E
-    PRq -- ja --> R
-    ABq -- ja --> M(["Warten: Du gibst die Änderung frei"])
-
-    Q -- nein --> X(["Anhalten, kein Agent startet"])
-    Tq -- nein --> H(["Warten"])
-    Dq -- ja --> H
-    Eq -- nein --> H
-    VEq -- ja --> H
-    Q2 -- nein --> H
-    PRq -- "nein, nur lokal" --> H
-    Fq -- nein --> H
-    Nq -- "nein, erneut beheben" --> H
-    ABq -- "zweimal abgelehnt" --> H
-    VAq -- "weiter fehlerhaft" --> Fail(["Gescheitert"])
-    Sq -- "nein, sonst" --> Ende(["Fertig ohne Änderung"])
-    Sq -- "nein, bei korrektur oder spec" --> H
-    SCq -- "keine lesbar" --> H
-    SCq -- ja --> Ende
-    Ek -- nein --> Ende
-    Pq -- nein --> Ende
-    St -- ja --> Stop(["Anhalten, Zwischenstand zeigen"])
 ```
 
 `--stop-after <schritt>` kann nach jedem Schritt anhalten, die restlichen Schritte stehen dann auf `skipped`. Den Lauf beginnt `prepare`, die Startprüfung darin heißt `preflight`.
