@@ -69,14 +69,14 @@ Code, liegt er dort unter `umsetzung/` (macht den Schritt) bzw. `pruefung/` (pr�
 
 | # | Schritt | Wer | Aufgabe | Ergebnis |
 |---|---|---|---|---|
-| 1 | [`triage`](src/main/kotlin/de/tiregelwerk/sync/triage/README.md) ★ | Werkzeug, Hauptsitzung | Modus und Kennungen ableiten, Bereich und Stichworte ergänzen | `triage.yaml` |
-| 2 | [`discover`](src/main/kotlin/de/tiregelwerk/sync/discover/README.md) ★ | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
+| 1 | [`triage`](src/main/kotlin/de/tiregelwerk/sync/triage/README.md) | Werkzeug, Hauptsitzung | Modus und Kennungen ableiten, Bereich und Stichworte ergänzen | `triage.yaml` |
+| 2 | [`discover`](src/main/kotlin/de/tiregelwerk/sync/discover/README.md) | Werkzeug, Hauptsitzung, `lueckenpruefer` | Katalog bauen, im Modus `neu` Dokumente wählen oder begründet ausschließen, Lücken prüfen | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 3 | [`scope`](src/main/kotlin/de/tiregelwerk/sync/scope/README.md) | Werkzeug | betroffene Quellen und Einträge bestimmen | `scope.yaml` |
 | 4 | [`sources-check`](src/main/kotlin/de/tiregelwerk/sync/sourcescheck/README.md) | Werkzeug | abrufen, Version auflösen, Hash vergleichen | `sources.yaml` |
 | 5 | [`sections`](src/main/kotlin/de/tiregelwerk/sync/sections/README.md) | Werkzeug | neue und geänderte Dokumente (bei `korrektur` auch unveränderte) in Abschnitte und Anforderungen zerlegen | `text/<quelle>/` |
-| 6 | [`extract`](src/main/kotlin/de/tiregelwerk/sync/extract/README.md) ★ | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
-| 7 | [`verify`](src/main/kotlin/de/tiregelwerk/sync/verify/README.md) ★ | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
-| 8 | [`propose`](src/main/kotlin/de/tiregelwerk/sync/propose/README.md) ★ | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
+| 6 | [`extract`](src/main/kotlin/de/tiregelwerk/sync/extract/README.md) | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
+| 7 | [`verify`](src/main/kotlin/de/tiregelwerk/sync/verify/README.md) | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `located.yaml`, `verified.yaml` |
+| 8 | [`propose`](src/main/kotlin/de/tiregelwerk/sync/propose/README.md) | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `fact-ids.yaml`, `data/`, `proposal.md` |
 | 9 | [`validate`](src/main/kotlin/de/tiregelwerk/sync/validate/README.md) | Hauptsitzung | `./gradlew check` und Validator | |
 | 10 | [`pr`](src/main/kotlin/de/tiregelwerk/sync/pr/README.md) | Werkzeug | Branch und Pull Request mit Prüfbericht | PR |
 | 11 | [`review`](src/main/kotlin/de/tiregelwerk/sync/review/README.md) | `pruefer` | eine Review-Runde gegen `rules/daten.md` | `review/<pr>.yaml` (nur lokal) |
@@ -175,24 +175,3 @@ Alles Genauere steht in der README des jeweiligen Schritts. Die der Klärung bes
 | `dry-run` | Üben ohne Netz und LLM: `dry-run --run <id> --fixtures <verzeichnis> --root <repo>` (Beispiel-Fixtures: `src/test/resources/dryrun`) |
 
 Rechte der Agents: [`.claude/rechte.md`](../../.claude/rechte.md).
-
-## Geplant ★
-
-Noch **nicht umgesetzt**, Einzelheiten in [#81](https://github.com/jurie2000/ti-regelwerk/issues/81). Ein ★ in der Tabelle „Schritte“ heißt: Dieser Schritt soll sich ändern.
-
-**Pflege:** Wer einen Punkt umsetzt, passt im selben PR die Beschreibung oben an und entfernt die Zeile hier. Ein ★ in der Tabelle entfällt, sobald hier keine Zeile mehr diesen Schritt nennt.
-
-| ★ Geplant | Betrifft | Heute |
-|---|---|---|
-| Vorlage: vage Aussage in ein festes Format überführen | `triage` | freie Übersetzung des Auftrags |
-| Produkttypsteckbriefe auswerten | `discover` | Vergleich von Titel und URL |
-| Pakete und Schritte nacheinander, nichts parallel | Ablauf | Folgelauf je Paket von Hand mit `--paket <n>` |
-| Fortschritt je Abschnitt: offen, erledigt, begründet verworfen | `extract`, `propose` | Abdeckung nur je Lauf |
-| Neue Dokumentversion: geänderte Stellen trotz vorhandener Fakten erneut prüfen | `extract`, `propose` | kein Fortschritt je Abschnitt |
-| Relevanzkriterium mit begründetem Verwerfen | `extract`, `verify` | kein Kriterium |
-| Dopplungen gegen alle Fakten prüfen, nur Widersprüche erneut behandeln | `propose` | nur innerhalb derselben Quelle |
-| Mehrere Quellen je Fakt | `propose`, Schema | eine Quelle je Fakt |
-| Fundstellen-Verzeichnis je Abschnitt, auch in `ti.sqlite` und der MCP-Suche | `propose`, Build, MCP | nicht vorhanden |
-| Graph-RAG: fehlende Teile ergänzen | MCP | Suche und Navigation teilweise vorhanden |
-
-Später: vorhandene Fakten nach dem Relevanzkriterium prüfen ([#80](https://github.com/jurie2000/ti-regelwerk/issues/80)).
