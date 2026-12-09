@@ -254,6 +254,7 @@ class SearchTest {
                     it.entry.kind
             },
         )
+        assertTrue(e.hits.all { it.how == How.ID })
         assertEquals(emptyList(), e.links)
     }
 
