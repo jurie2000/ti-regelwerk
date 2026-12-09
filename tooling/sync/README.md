@@ -169,11 +169,13 @@ Veranschaulichung, kein echter Lauf.
 Der Lauf wartet unter anderem, wenn:
 
 - Modus oder Bereich unklar sind oder kein Dokument passt (bei einem vagen Satz fragt vorher die Klärung, ohne dass ein Lauf entsteht),
-- bei `korrektur` oder `spec` keine Quelle betroffen ist (bei `spec` mit der Frage, ob `neu` gemeint ist) oder bei `korrektur` nichts vom Bestand abweicht (ein `neu`-Kandidat, der eine Lücke füllt, zählt als Abweichung),
+- bei `korrektur` oder `spec` keine Quelle betroffen ist (bei `spec` mit der Frage, ob `neu` gemeint ist) oder bei `korrektur` nichts vom Bestand abweicht,
 - keine Quelle lesbar ist,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,
 - ein Gate rot ist.
+
+Bei `propose` gilt: Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird.
 
 Alle Haltepunkte stehen je Schritt im Playbook (`haltepunkt`). Status je Schritt: `pending`, `running`, `done`, `failed`, `waiting_for_human`, `skipped`.
 
