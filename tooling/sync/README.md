@@ -22,7 +22,42 @@ Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf g
 | `spec` | `/spec-sync spec gemSpec_KT` | die TI hat sich geändert |
 | `korrektur` | `/spec-sync korrektur F-KT-003 stimmt nicht` | wir hatten es falsch oder unvollständig |
 
-## Diagramm
+## Ablauf auf einen Blick
+
+Nur der Hauptweg, Nummern wie in der Tabelle „Schritte“ und im Playbook. Jeder Schritt kann anhalten, Einzelheiten im Diagramm darunter und unter „Haltepunkte“. Gestrichelt: mögliche Enden je nach `--stop-after`.
+
+```mermaid
+flowchart TD
+    A(["Auftrag erteilen"]) --> K["klaeren<br/>(nur bei vagem Satz)"]
+    K --> PP
+
+    subgraph GA["A Lauf vorbereiten"]
+        PP["prepare + preflight<br/>Arbeitsordner, Startprüfung"]
+    end
+
+    subgraph GB["B Quellen suchen und laden"]
+        S1["1 triage"] --> S2["2 discover"] --> S3["3 scope"] --> S4["4 sources-check"] --> S5["5 sections"]
+    end
+
+    subgraph GC["C Fakten gewinnen und prüfen"]
+        S6["6 extract"] --> S7["7 verify"] --> S8["8 propose"] --> S9["9 validate"] --> S10["10 pr"]
+    end
+
+    subgraph GD["D Ergebnis kontrollieren"]
+        S11["11 review"] --> S12["12 fix"] --> S13["13 abnahme"]
+    end
+
+    PP --> S1
+    S5 --> S6
+    S10 --> S11
+    S13 --> M(["Du gibst die Änderung frei: Merge"])
+
+    S7 -. "Standardende" .-> E1(["Ende ohne --stop-after<br/>data/ unverändert"])
+    S10 -. "--stop-after pr" .-> E2(["Ende mit PR"])
+    S13 -. "--stop-after abnahme" .-> E3(["Ende nach Abnahme"])
+```
+
+## Verzweigungen und Haltepunkte
 
 Rechteck: Schritt. Raute: Entscheidung. ★: Änderung geplant. „Warten“: Der Lauf hält an, ein Mensch entscheidet.
 
@@ -67,9 +102,9 @@ flowchart TD
     subgraph GD["D Ergebnis kontrollieren"]
         R["11 Änderung begutachten"] --> F["12 Fehler beheben"]
         F --> Fq{"Alles behoben?"}
-        Fq -- ja --> N["13 Korrektur kontrollieren"]
+        Fq -- ja --> N["Korrektur kontrollieren<br/>(Teil von 12)"]
         N --> Nq{"Richtig umgesetzt?"}
-        Nq -- ja --> AB["14 Endkontrolle"]
+        Nq -- ja --> AB["13 Endkontrolle"]
         AB --> ABq{"Bestanden?"}
         ABq -- "nein: Punkte beheben" --> AB
     end
