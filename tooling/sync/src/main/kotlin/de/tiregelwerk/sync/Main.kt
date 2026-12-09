@@ -85,9 +85,9 @@ internal val COMMANDS =
         "discover" to
             Command(listOf("run"), listOf("root", "fixtures")) { o, out ->
                 val discoverer = Discoverer(Fetcher(fixtures = fixtures(o)))
-                Discover.run(root(o), o.getValue("run"), discoverer).forEach {
-                    out.println("${it.docType}: ${it.title} ${it.version ?: "-"}")
-                }
+                val catalog = Discover.run(root(o), o.getValue("run"), discoverer)
+                if (catalog == null) out.println("übersprungen: der Katalog wird nur im Modus neu gebraucht")
+                catalog?.forEach { out.println("${it.docType}: ${it.title} ${it.version ?: "-"}") }
                 discoverer.skippedLinks.forEach { out.println("Warnung: ungültiger Link übersprungen: $it") }
                 discoverer.unresolvedVersions.forEach { out.println("Warnung: Version nicht aufgelöst: $it") }
             },

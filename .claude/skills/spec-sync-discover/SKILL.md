@@ -30,7 +30,8 @@ Nur Modus `neu`, nach dem Tool `discover`: aus `runs/<id>/catalog.yaml` Dokument
    welche Dokumente verbindlich sind; sie sind Hinweis, nicht automatisch Quelle.
 5. Ohne passendes Dokument: `selected: []` und `question`.
 6. Nach dem `lueckenpruefer`: jede Lücke unter `selected` aufnehmen oder unter `excluded` mit einem Grund, der die Lücke
-   beantwortet. `selection-review.yaml` bleibt unverändert. Eine zweite Lückenprüfung gibt es nicht.
+   beantwortet. `selection-review.yaml` bleibt unverändert. Eine zweite inhaltliche Lückenprüfung gibt es nicht; nur bei ungültiger
+   Ausgabe (URL außerhalb des Katalogs) startet die Hauptsitzung den `lueckenpruefer` einmal neu, siehe Playbook.
 
 ```yaml
 selected:

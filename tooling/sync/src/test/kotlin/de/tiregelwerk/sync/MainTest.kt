@@ -113,7 +113,7 @@ class MainTest {
     @Test
     fun `discover warnt bei nicht aufgelöster Version und endet mit 0`() {
         root.resolve("runs/r1").createDirectories()
-        root.resolve("runs/r1/auftrag.yaml").writeText("sourceHints: [gemSpec_KT]\n")
+        root.resolve("runs/r1/auftrag.yaml").writeText("mode: neu\nsourceHints: [gemSpec_KT]\n")
         root.resolve("rules").createDirectories()
         root.resolve("rules/discover.yaml").writeText(
             "entryPages:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/\", art: spezifikation}\n",
@@ -126,6 +126,15 @@ class MainTest {
             out,
             "Warnung: Version nicht aufgelöst: gemSpec_KT (https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/): HTTP 404",
         )
+    }
+
+    @Test
+    fun `discover meldet in spec und korrektur übersprungen und endet mit 0`() {
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText("mode: spec\nsourceHints: [gemSpec_KT]\n")
+        val (code, out, _) = cli("discover", "--root", "$root", "--run", "r1")
+        assertEquals(0, code)
+        assertContains(out, "übersprungen")
     }
 
     @Test

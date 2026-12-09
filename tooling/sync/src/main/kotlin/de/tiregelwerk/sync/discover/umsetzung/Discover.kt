@@ -197,16 +197,21 @@ object Catalog {
     }
 }
 
-/** Liest `runs/<id>/auftrag.yaml` (`keywords`, `sourceHints`) und die Regeln, schreibt `runs/<id>/catalog.yaml`. */
+/**
+ * Liest `runs/<id>/auftrag.yaml` (`keywords`, `sourceHints`) und die Regeln, schreibt `runs/<id>/catalog.yaml`.
+ * Den Katalog liest nur der Modus `neu` (Auswahl neuer Quellen). In `spec` und `korrektur` kommen die Quellen aus
+ * `data/`; dort ruft `run` nichts ab, schreibt nichts und liefert `null`.
+ */
 object Discover {
     fun run(
         root: Path,
         runId: String,
         discoverer: Discoverer = Discoverer(),
         rulesFile: Path = root.resolve(DISCOVER_RULES),
-    ): List<CatalogEntry> {
+    ): List<CatalogEntry>? {
         val dir = RunFiles.runDir(root, runId)
         val auftrag = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve(RunFiles.AUFTRAG).toFile())
+        if (auftrag["mode"] != "neu") return null
         val hints = listOf("sourceHints", "keywords").flatMap { key -> (auftrag[key] as? List<*>).orEmpty().map { it.toString() } }
         val rules = readDiscoverRules(rulesFile)
         val entries = discoverer.discover(rules.entryPages, hints)

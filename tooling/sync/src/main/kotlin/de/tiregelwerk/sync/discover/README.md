@@ -7,6 +7,28 @@ Baut den Katalog möglicher Dokumente und wählt im Modus `neu` die passenden au
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
+## Was der Schritt macht
+
+`discover` entscheidet, welche Dokumente es gibt. Gelesen wird noch nichts: Erst `extract` liest, was darin steht, nach
+der Kette `scope` → `sources-check` → `sections` → `extract`.
+
+Zuerst baut ein Kotlin-Tool den Katalog, ganz ohne LLM. Es ruft die drei festen Übersichtsseiten aus
+`rules/discover.yaml` ab (Spezifikationsübersicht, Produkttypsteckbriefe, Release-Pakete) und nimmt nur die Links auf
+Dokumentseiten mit, jeweils Titel und URL. Dann vergleicht es jeden Titel und jede URL mit den `keywords` und
+`sourceHints` des Auftrags. Enthält einer ein solches Wort, bekommt der Eintrag `hit: true`. Nur bei Treffern ruft das
+Tool zusätzlich die Dokumentseite auf und löst die neueste Version auf, etwa `gemSpec_KT_V3.17.1`. Das Ergebnis ist
+`catalog.yaml`.
+
+Danach wählt das LLM mit dem Skill `spec-sync-discover` aus dem Katalog: je Dokument aufnehmen oder ausschließen, mit
+einem Satz Begründung, der auf den Bereich des Auftrags Bezug nimmt. Jeden Treffer muss es entscheiden. Es darf nur
+Dokumente aus dem Katalog nehmen, nie URLs aus dem Gedächtnis. Das Ergebnis ist `selection.yaml`.
+
+Zuletzt sucht der Agent `lueckenpruefer` als unabhängige zweite Sicht, was fehlt, etwa eine Gegenstelle oder ein
+übergreifendes Dokument, und ob jeder Ausschluss trägt. Das LLM entscheidet jede gemeldete Lücke einmal.
+
+**Nur im Modus `neu`.** Den Katalog braucht allein die Auswahl neuer Quellen. In `spec` und `korrektur` stammen die
+Quellen aus `data/`; das Tool meldet „übersprungen“ und ruft nichts ab.
+
 ## Umsetzung
 
 1. Script `discover` (`umsetzung/Discover.kt`): sammelt Dokumentlinks und markiert Treffer mit `hit`.

@@ -90,8 +90,8 @@ schritte:
     skill: spec-sync-discover
     agent: lueckenpruefer
     ablauf:
+      - "Nur im Modus `neu` läuft der Schritt, sonst meldet das Tool „übersprungen“ und ruft nichts ab: Der Katalog dient nur der Auswahl neuer Quellen."
       - "Tool `discover`: Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen."
-      - "Nur im Modus `neu` folgen die nächsten Punkte."
       - "Skill `spec-sync-discover`: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
       - "Subagent `lueckenpruefer`: schreibt `selection-review.yaml`."
       - "Skill `spec-sync-discover` Schritt 6: jede Lücke entscheiden."
