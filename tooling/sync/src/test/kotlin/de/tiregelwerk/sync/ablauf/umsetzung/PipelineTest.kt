@@ -292,6 +292,19 @@ class PipelineTest {
     }
 
     @Test
+    fun `discover wird in spec und korrektur übersprungen und schreibt keinen Katalog`() {
+        unchangedSource()
+        listOf("spec", "korrektur").forEach { mode ->
+            val ids = if (mode == "korrektur") "[gemSpec_Demo]" else "[]"
+            auftragFixture(mode, ids = ids, hints = "[gemSpec_Demo]", keywords = "[gemSpec_Demo, DEMO, Demo-Kartenterminal]")
+            val state = pipeline("r-$mode").run(stopAfter = "discover")
+            assertEquals("done", status(state, "discover"))
+            assertEquals("übersprungen: nur Modus neu", note(state, "discover"))
+            assertFalse(repo.resolve("runs/r-$mode/catalog.yaml").exists())
+        }
+    }
+
+    @Test
     fun `Modus korrektur zerlegt auch unveränderte Quellen`() {
         unchangedSource()
         auftragFixture("korrektur", ids = "[gemSpec_Demo]", hints = "[gemSpec_Demo]")

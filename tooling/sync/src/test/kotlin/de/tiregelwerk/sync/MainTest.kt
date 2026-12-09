@@ -131,10 +131,14 @@ class MainTest {
     @Test
     fun `discover meldet in spec und korrektur übersprungen und endet mit 0`() {
         root.resolve("runs/r1").createDirectories()
-        root.resolve("runs/r1/auftrag.yaml").writeText("mode: spec\nsourceHints: [gemSpec_KT]\n")
-        val (code, out, _) = cli("discover", "--root", "$root", "--run", "r1")
-        assertEquals(0, code)
-        assertContains(out, "übersprungen")
+        listOf("spec", "korrektur").forEach { mode ->
+            root.resolve("runs/r1/auftrag.yaml").writeText("mode: $mode\nsourceHints: [gemSpec_KT]\n")
+            val (code, out, _) = cli("discover", "--root", "$root", "--run", "r1")
+            assertEquals(0, code, mode)
+            assertContains(out, "übersprungen")
+            assertFalse(out.contains("Warnung"), mode)
+            assertFalse(root.resolve("runs/r1/catalog.yaml").exists(), mode)
+        }
     }
 
     @Test

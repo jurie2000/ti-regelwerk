@@ -1,6 +1,7 @@
 # 1 discover
 
-Baut den Katalog möglicher Dokumente und wählt im Modus `neu` die passenden aus.
+Nur im Modus `neu`: baut den Katalog möglicher Dokumente und wählt die passenden aus. In `spec` und `korrektur` wird
+der Schritt übersprungen.
 
 **Eingabe:** `auftrag.yaml`, [`rules/discover.yaml`](../../../../../../../../../rules/discover.yaml)
 **Ausgabe:** `catalog.yaml`, `selection.yaml`, `selection-review.yaml`
@@ -9,8 +10,8 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 ## Was der Schritt macht
 
-`discover` entscheidet, welche Dokumente es gibt. Gelesen wird noch nichts: Erst `extract` liest, was darin steht, nach
-der Kette `scope` → `sources-check` → `sections` → `extract`.
+`discover` entscheidet, welche Dokumente es gibt. Ihren Inhalt wertet der Schritt nicht aus: Erst `extract` liest, was
+darin steht, nach der Kette `scope` → `sources-check` → `sections` → `extract`.
 
 Zuerst baut ein Kotlin-Tool den Katalog, ganz ohne LLM. Es ruft die drei festen Übersichtsseiten aus
 `rules/discover.yaml` ab (Spezifikationsübersicht, Produkttypsteckbriefe, Release-Pakete) und nimmt nur die Links auf
@@ -31,8 +32,11 @@ Quellen aus `data/`; das Tool meldet „übersprungen“ und ruft nichts ab.
 
 ## Umsetzung
 
-1. Script `discover` (`umsetzung/Discover.kt`): sammelt Dokumentlinks und markiert Treffer mit `hit`.
-2. Nur Modus `neu`, LLM (Skill `spec-sync-discover`): jeden Treffer wählen oder begründet ausschließen.
+Alles nur im Modus `neu`:
+
+1. Script `discover` (`umsetzung/Discover.kt`): sammelt Dokumentlinks und markiert Treffer mit `hit`. In `spec` und
+   `korrektur` meldet es „übersprungen“.
+2. LLM (Skill `spec-sync-discover`): jeden Treffer wählen oder begründet ausschließen.
 3. Agent `lueckenpruefer`: sucht Lücken in der Auswahl. Das LLM entscheidet jede Lücke einmal.
 
 ## Prüfung

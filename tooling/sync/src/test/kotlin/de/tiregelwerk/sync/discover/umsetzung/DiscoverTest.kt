@@ -245,7 +245,19 @@ class DiscoverTest {
             dir.resolve("auftrag.yaml").writeText("mode: $mode\nkeywords: [Kartenterminal]\nsourceHints: [gemSpec_KT]\n")
             assertNull(Discover.run(root, "r1", discoverer()))
             assertFalse(dir.resolve("catalog.yaml").exists(), mode)
+            assertTrue(requested.isEmpty(), "kein Abruf in $mode")
         }
+    }
+
+    @Test
+    fun `run lehnt fehlenden oder unbekannten mode ab, statt den Katalog still abzuschalten`() {
+        val dir = root.resolve("runs/r1").also { it.createDirectories() }
+        listOf("keywords: [x]\n", "mode: null\n", "mode: Neu\n", "mode: foo\n").forEach { body ->
+            dir.resolve("auftrag.yaml").writeText(body)
+            val e = assertThrows<IllegalArgumentException> { Discover.run(root, "r1", discoverer()) }
+            assertTrue("mode muss neu, spec oder korrektur sein" in e.message.orEmpty(), body)
+        }
+        assertTrue(requested.isEmpty())
     }
 
     @Test

@@ -115,6 +115,14 @@ class SplitTest {
     }
 
     @Test
+    fun `ohne catalog yaml (spec, korrektur) wird der Auftrag übernommen und kein Katalog angelegt`() {
+        assertFalse(from.resolve("catalog.yaml").exists())
+        Split.run(root, "a", "b", setOf("s_KT"))
+        assertTrue(root.resolve("runs/b/auftrag.yaml").exists())
+        assertFalse(root.resolve("runs/b/catalog.yaml").exists())
+    }
+
+    @Test
     fun `unbekannte Quelle, vorhandenes Ziel und ungültige Namen ändern nichts`() {
         rejects("Quelle nicht im Lauf a: s_X", sources = setOf("s_X"))
         rejects("Lauf a gibt es schon", target = "a")

@@ -2,6 +2,7 @@ package de.tiregelwerk.sync.discover.umsetzung
 
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Page
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.describe
@@ -211,7 +212,9 @@ object Discover {
     ): List<CatalogEntry>? {
         val dir = RunFiles.runDir(root, runId)
         val auftrag = RunFiles.yaml.readValue<Map<String, Any?>>(dir.resolve(RunFiles.AUFTRAG).toFile())
-        if (auftrag["mode"] != "neu") return null
+        val mode = auftrag["mode"]
+        require(mode in MODES) { "${RunFiles.AUFTRAG}: mode muss neu, spec oder korrektur sein (ist: $mode)" }
+        if (mode != "neu") return null
         val hints = listOf("sourceHints", "keywords").flatMap { key -> (auftrag[key] as? List<*>).orEmpty().map { it.toString() } }
         val rules = readDiscoverRules(rulesFile)
         val entries = discoverer.discover(rules.entryPages, hints)
