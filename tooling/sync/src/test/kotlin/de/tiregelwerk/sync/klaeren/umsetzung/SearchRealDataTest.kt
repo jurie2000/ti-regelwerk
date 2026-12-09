@@ -1,51 +1,55 @@
 package de.tiregelwerk.sync.klaeren.umsetzung
 
-import de.tiregelwerk.sync.triage.umsetzung.Triage
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Catalogs
+import de.tiregelwerk.validate.Vocabulary
 import org.junit.jupiter.api.Test
 import java.nio.file.Path
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Vage Sätze gegen die echten Daten des Repos. Geprüft werden nur Treffer, die zum Kern des Bestands gehören. */
+/**
+ * Rauchprüfung gegen die echten Daten und das echte Vokabular des Repos. Sie prüft nur, dass die Suche mit dem echten Bestand
+ * läuft und Treffer liefert. Die einzelnen Fälle stehen in [SearchTest] am kleinen Beispielbestand.
+ */
 class SearchRealDataTest {
-    private val data = Triage.data(Path.of("../.."))
-    private val synonyms = listOf(Synonym("Kartenleser", "eHealth-Kartenterminal"), Synonym("Kartenlesegerät", "eHealth-Kartenterminal"))
+    private val repo = Path.of("../..")
+    private val data = Catalogs.load(repo)
+    private val synonyms = Vocabulary.read(repo.resolve("rules/vocabulary.yaml")).synonyms.map { Synonym(it.first, it.second) }
 
     private fun search(text: String) = Search(data, synonyms).run(text)
 
-    private fun ids(e: Evidence) = e.hits.map { it.entry.id }.distinct()
-
     @Test
-    fun `Verbindung zwischen Konnektor und Kartenterminal findet beide Komponenten und die Verbindung`() {
-        val e = search("Die Verbindung zwischen Konnektor und Kartenterminal stimmt nicht")
+    fun `ein Satz mit zwei Komponenten des Bestands findet beide und ihre Verbindung`() {
+        val connection = data.connections.first()
+        val names = listOf(connection.a.component, connection.b.component).map { id -> data.components.first { it.id == id }.name }
+        val e = search("Die Verbindung zwischen ${names[0]} und ${names[1]} stimmt nicht")
 
-        assertEquals(setOf("konnektor", "ehealth-kartenterminal"), ids(e).toSet())
-        assertEquals(listOf("konnektor-ehealth-kartenterminal" to "both"), e.links.map { it.connection.id to it.ends })
-        assertTrue(
-            e.links
-                .single()
-                .connection.sources
-                .containsAll(listOf("gemSpec_KT", "gemSpec_Kon")),
+        assertEquals(
+            setOf(connection.a.component, connection.b.component),
+            e.hits
+                .filter {
+                    it.entry.kind == Kind.COMPONENT
+                }.map { it.entry.id }
+                .toSet(),
         )
+        assertTrue(e.links.any { it.connection.id == connection.id && it.ends == Ends.BOTH })
     }
 
     @Test
-    fun `Kartenleser führt über das Vokabular zum eHealth-Kartenterminal`() {
-        assertEquals(listOf("ehealth-kartenterminal"), ids(search("Ist der Kartenleser schon aufgenommen")))
+    fun `das echte Vokabular liefert Synonyme, und ein verbotenes Wort führt zum Begriff`() {
+        val (word, term) =
+            synonyms.first { s ->
+                data.components.any { it.name == s.term } &&
+                    data.components.none { c -> c.aliases.any { it.equals(s.word, true) } }
+            }
+        assertTrue(search("Ist $word schon aufgenommen").hits.any { it.how == How.SYNONYM && it.entry.name == term })
     }
 
     @Test
-    fun `Pairing trifft den Ablauf über einen Namensteil, Konektor ist ein Tippfehler`() {
-        assertTrue(search("Pairing").hits.any { it.entry.id == "initiales-pairing" && it.how == "part" })
-        assertTrue(search("Ergänze Information zu Konektor").hits.any { it.entry.id == "konnektor" && it.how == "similar" })
-    }
-
-    @Test
-    fun `TLS findet Fakten ohne Eintrag, ein erfundener Begriff findet nichts`() {
-        assertTrue(search("Ist TLS schon aufgenommen").facts.isNotEmpty())
-        val none = search("Ist Quantenschlüsselverteilung schon aufgenommen")
-        assertEquals(emptyList(), none.hits)
-        assertEquals(emptyList(), none.facts)
-        assertEquals(listOf("quantenschluesselverteilung"), none.unrecognized)
+    fun `ein erfundener Begriff findet nichts`() {
+        val e = search("Ist Quantenschlüsselverteilung schon aufgenommen")
+        assertEquals(emptyList(), e.hits)
+        assertEquals(emptyList(), e.facts)
+        assertEquals(listOf("quantenschluesselverteilung"), e.unrecognized)
     }
 }

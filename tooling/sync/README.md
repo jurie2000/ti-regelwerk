@@ -14,7 +14,7 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (A
 
 **Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
 
-Das erste Wort ist der Modus. Ohne Auftrag läuft `spec` über alle Quellen.
+Das erste Wort ist ein Hinweis auf den Modus. Ein vager Satz wird vor dem Lauf geklärt, der Modus kann dabei mit deiner Bestätigung wechseln. Ohne Auftrag läuft `spec` über alle Quellen.
 
 | Modus | Beispiel | Wirkung |
 |---|---|---|
@@ -28,7 +28,10 @@ Rechteck: Schritt. Raute: Entscheidung. ★: Änderung geplant. „Warten“: De
 
 ```mermaid
 flowchart TD
-    A(["Auftrag erteilen"]) --> V
+    A(["Auftrag erteilen"]) --> K["Auftrag klären<br/>(nur bei vagem Satz)"]
+    K --> Kq{"Auftrag oder<br/>nur Auskunft?"}
+    Kq -- Auskunft --> Ende
+    Kq -- Auftrag --> V
 
     subgraph GA["A Lauf vorbereiten"]
         V["Eigenen Arbeitsordner anlegen"] --> Q{"Ist alles startklar?"}
@@ -88,7 +91,7 @@ flowchart TD
     ABq -- "zweimal abgelehnt" --> H
     VAq -- "weiter fehlerhaft" --> Fail(["Gescheitert"])
     Sq -- "nein, sonst" --> Ende(["Fertig ohne Änderung"])
-    Sq -- "nein, bei korrektur" --> H
+    Sq -- "nein, bei korrektur oder spec" --> H
     SCq -- "keine lesbar" --> H
     SCq -- ja --> Ende
     Ek -- nein --> Ende
@@ -165,8 +168,8 @@ Veranschaulichung, kein echter Lauf.
 
 Der Lauf wartet unter anderem, wenn:
 
-- Modus oder Bereich unklar sind oder kein Dokument passt,
-- bei `korrektur` keine Quelle betroffen ist oder nichts vom Bestand abweicht,
+- Modus oder Bereich unklar sind oder kein Dokument passt (bei einem vagen Satz fragt vorher die Klärung, ohne dass ein Lauf entsteht),
+- bei `korrektur` oder `spec` keine Quelle betroffen ist (bei `spec` mit der Frage, ob `neu` gemeint ist) oder bei `korrektur` nichts vom Bestand abweicht,
 - keine Quelle lesbar ist,
 - die Abdeckung Lücken hat,
 - eine Aussage widersprüchlich ist oder eine blockierende Frage offen bleibt,

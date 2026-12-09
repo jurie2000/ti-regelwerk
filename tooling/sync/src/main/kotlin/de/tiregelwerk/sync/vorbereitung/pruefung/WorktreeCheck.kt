@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.vorbereitung.pruefung
 
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import java.nio.file.Path
 import kotlin.io.path.isDirectory
 

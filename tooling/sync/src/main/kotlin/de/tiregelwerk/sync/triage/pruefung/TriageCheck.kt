@@ -5,6 +5,7 @@ import de.tiregelwerk.model.Catalog
 import de.tiregelwerk.sync.discover.pruefung.selection
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Catalogs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 import de.tiregelwerk.sync.triage.umsetzung.Triage
@@ -34,7 +35,7 @@ private fun CheckContext.triageFields(triage: JsonNode) {
 
 /** Inhalt ohne gesetzte `question`: gegen den Auftrag und die Quellen in `data/`. */
 private fun CheckContext.triageContent(triage: JsonNode) {
-    val data = Triage.data(root)
+    val data = Catalogs.load(root)
     triageAgainstAuftrag(triage, Triage.derive(Triage.auftrag(dir), data))
     if (triage.textAt("area") == null) out += "triage.yaml: area fehlt (ein Satz zum Bereich)"
     if (triage.textAt("mode") in setOf("spec", "korrektur")) unknownHints(triage, data)

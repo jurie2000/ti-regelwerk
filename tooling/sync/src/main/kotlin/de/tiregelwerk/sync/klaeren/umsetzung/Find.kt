@@ -1,38 +1,35 @@
 package de.tiregelwerk.sync.klaeren.umsetzung
 
+import com.fasterxml.jackson.annotation.JsonUnwrapped
+import com.fasterxml.jackson.core.JacksonException
+import de.tiregelwerk.sync.gemeinsam.pruefung.shown
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Catalogs
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
-import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
-import de.tiregelwerk.sync.triage.umsetzung.Triage
-import de.tiregelwerk.sync.vorbereitung.pruefung.Git
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Words
+import de.tiregelwerk.validate.Vocabulary
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * Ergebnis von `find`. [mode] ist das erste Wort, wenn es ein Modus ist. [onlyIds] sagt, dass der Auftrag nur aus Modus und
  * Kennungen besteht, die es in `data/` gibt (Schnellpfad, keine Klärung nötig). [state] nennt den Vergleich mit `origin/main`.
- * Die übrigen Felder sind Belege aus [Evidence], ohne Urteil. [truncated] nennt Listen, die auf fünf Einträge gekürzt sind.
+ * Die Belege stehen in [evidence], ohne Urteil. Ihr Feld `truncated` nennt Listen, die gekürzt sind, mit ihrer vollen Länge.
  */
 data class FindResult(
     val text: String,
     val mode: String?,
     val onlyIds: Boolean,
     val state: String,
-    val hits: List<Hit>,
-    val links: List<Link>,
-    val unlinkedPairs: List<List<String>>,
-    val flows: List<EntryRef>,
-    val rules: List<EntryRef>,
-    val facts: List<FactRef>,
-    val unrecognized: List<String>,
-    val truncated: List<String>,
+    @get:JsonUnwrapped val evidence: Evidence,
 )
 
 /**
  * `find`: sucht zu einem vagen Satz Belege in `data/` des Haupt-Checkouts (Schritt „Auftrag klären“, vor dem Lauf). Prüft
- * zuerst, ob `data/` dem Stand `origin/main` entspricht, sonst bricht es mit Abhilfe ab. Liest nur, schreibt nichts und
- * urteilt nicht. Ist `origin/main` nicht abrufbar, steht das in [FindResult.state] und die Suche läuft trotzdem.
+ * zuerst, ob `data/` und `rules/vocabulary.yaml` dem Stand `origin/main` entsprechen, sonst bricht es mit Abhilfe ab. Liest nur,
+ * schreibt nichts und urteilt nicht. Ist `origin/main` nicht abrufbar, steht das in [FindResult.state] und die Suche läuft trotzdem.
  */
 class Find(
     runner: Runner = SystemRunner,
@@ -43,56 +40,52 @@ class Find(
         root: Path,
         text: String,
     ): FindResult {
-        val state = checkState(root)
-        val data = Triage.data(root)
-        val evidence = Search(data, synonyms(root)).run(text)
-        val words = Triage.words(text)
+        val main = git.requireMainCheckout(root)
+        val state = state(main)
+        val data = Catalogs.load(main)
+        val evidence = Search(data, synonyms(main)).run(text)
+        val words = Words.split(text)
         val mode = words.firstOrNull()?.takeIf { it in MODES }
-        val known = data.sources.map { it.id } + data.facts.map { it.id } + data.modelEntries.map { it.id }
-        val onlyIds = mode != null && words.drop(1).all { it in known }
-        return FindResult(
-            text = text,
-            mode = mode,
-            onlyIds = onlyIds || words.isEmpty(),
-            state = state,
-            hits = evidence.hits,
-            links = evidence.links,
-            unlinkedPairs = evidence.unlinkedPairs,
-            flows = evidence.flows,
-            rules = evidence.rules,
-            facts = evidence.facts,
-            unrecognized = evidence.unrecognized,
-            truncated = evidence.truncated,
-        )
+        val known = Catalogs.knownIds(data)
+        val onlyIds = words.isEmpty() || (mode != null && words.drop(1).all { it in known })
+        return FindResult(text, mode, onlyIds, state, evidence)
     }
 
-    /** `data/` muss dem Stand von `origin/main` entsprechen, sonst wären „nicht gefunden“ und „gefunden“ nicht verlässlich. */
-    private fun checkState(root: Path): String {
-        val fetched = git.call(root, "fetch", "--quiet", "origin", "main").exit == 0
-        val differing =
-            lines(git.ok(root, "diff", "--name-only", "origin/main", "--", "data")) +
-                lines(git.ok(root, "ls-files", "--others", "--exclude-standard", "--", "data"))
+    /** Beschreibt den Vergleich von `data/` mit `origin/main`. Weicht der Bestand ab, wäre „nicht gefunden“ nicht verlässlich. */
+    private fun state(main: Path): String {
+        val fetched = git.call(main, "fetch", "--quiet", "origin", "main").exit == 0
+        require(fetched || git.call(main, "rev-parse", "--verify", "--quiet", "origin/main").exit == 0) {
+            "find: origin/main fehlt und ist nicht abrufbar. Abhilfe: Netz, Remote origin und Zugangsdaten prüfen"
+        }
+        val differing = differing(main)
         require(differing.isEmpty()) {
-            "find: data/ im Haupt-Checkout $root weicht von origin/main ab (${differing.take(MAX_SHOWN).joinToString()}). " +
-                "Abhilfe: git -C $root switch main, dann git -C $root pull --ff-only, lokale Änderungen vorher sichern"
+            "find: ${differing.take(MAX_SHOWN).joinToString()} im Haupt-Checkout $main weicht von origin/main ab. " +
+                "Abhilfe: git -C $main switch main, dann git -C $main pull --ff-only, lokale Änderungen vorher sichern"
         }
         return if (fetched) "data/ entspricht origin/main" else "origin/main nicht abrufbar, verglichen mit dem zuletzt geholten Stand"
     }
 
-    private fun lines(out: String) = out.lines().filter { it.isNotBlank() }
+    private fun differing(main: Path): List<String> =
+        (
+            git.ok(main, "diff", "--name-only", "origin/main", "--", *CHECKED) + "\n" +
+                git.ok(main, "ls-files", "--others", "--exclude-standard", "--", *CHECKED)
+        ).lines()
+            .filter { it.isNotBlank() }
 
-    /** Abkürzungen und verbotene Wörter der Begriffe aus `rules/vocabulary.yaml`. Fehlt die Datei, gibt es keine Synonyme. */
-    private fun synonyms(root: Path): List<Synonym> {
-        val file = root.resolve("rules/vocabulary.yaml")
-        if (!Files.isRegularFile(file)) return emptyList()
-        val terms = RunFiles.yaml.readTree(file.toFile())["terms"] ?: return emptyList()
-        return terms.flatMap { t ->
-            val term = t["term"]?.asText() ?: return@flatMap emptyList()
-            listOf("aliasOnly", "forbidden").flatMap { key -> t[key]?.map { Synonym(it.asText(), term) }.orEmpty() }
+    /** Abkürzungen und verbotene Wörter der Begriffe aus `rules/vocabulary.yaml`. Fehlt die Datei oder ist sie kaputt, bricht `find` ab. */
+    private fun synonyms(main: Path): List<Synonym> {
+        val file = main.resolve(VOCABULARY)
+        require(Files.isRegularFile(file)) { "find: $VOCABULARY fehlt in $main" }
+        return try {
+            Vocabulary.read(file).synonyms.map { Synonym(it.first, it.second) }
+        } catch (e: JacksonException) {
+            throw IllegalArgumentException("find: $VOCABULARY nicht lesbar: ${shown(e.originalMessage.lineSequence().first())}", e)
         }
     }
 
     private companion object {
         const val MAX_SHOWN = 5
+        const val VOCABULARY = "rules/vocabulary.yaml"
+        val CHECKED = arrayOf("data", VOCABULARY)
     }
 }

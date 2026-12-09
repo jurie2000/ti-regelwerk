@@ -390,7 +390,7 @@ class PipelineTest {
         val state = pipeline().run()
         assertEquals("waiting_for_human", state.status)
         assertEquals("waiting_for_human", status(state, "scope"))
-        assertEquals("Keine betroffene Quelle: Meinst du neu?", state.steps.first { it.id == "scope" }.note)
+        assertEquals("Keine betroffene Quelle: Quelle im Auftrag prüfen, oder meinst du neu?", state.steps.first { it.id == "scope" }.note)
         assertEquals("pending", status(state, "sources-check"))
     }
 

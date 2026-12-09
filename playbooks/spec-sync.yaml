@@ -29,6 +29,7 @@ aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <La
 
 # Vor der Vorbereitung, noch kein Lauf. Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md
 klaeren:
+  - "Leerer Auftrag: `find` überspringen, `spec` über alle Quellen geht unverändert an die Vorbereitung."
   - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"find --text '<Satz>'\"`. Der Satz hat keine Optionen und nur Buchstaben, Ziffern, Leerzeichen und `. , : - _`."
   - "Exit ungleich 0: Meldung nennen und anhalten, etwa wenn `data/` von `origin/main` abweicht."
   - "`onlyIds: true` -> Schnellpfad: keine Klärung, der Auftrag geht unverändert an die Vorbereitung."

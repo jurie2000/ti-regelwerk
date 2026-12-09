@@ -1,31 +1,33 @@
 package de.tiregelwerk.sync.klaeren.umsetzung
 
-/** Wörter eines Satzes in einheitlicher Schreibweise: klein, Umlaute aufgelöst, nur Buchstaben und Ziffern. */
-internal fun tokens(text: String): List<String> =
-    text
-        .lowercase()
-        .replace("ä", "ae")
-        .replace("ö", "oe")
-        .replace("ü", "ue")
-        .replace("ß", "ss")
-        .replace(Regex("[^a-z0-9]+"), " ")
-        .trim()
-        .split(' ')
-        .filter { it.isNotEmpty() }
+import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
+import de.tiregelwerk.validate.DataLint
+import kotlin.math.abs
 
-/** Zeichen, um die sich zwei Wörter höchstens unterscheiden dürfen, damit [similar] sie als Tippfehler wertet. */
-private fun allowedEdits(length: Int) = if (length >= LONG_WORD) 2 else 1
+/** Kürzeste Länge eines Wortes für Namensteile, Tippfehler und Stammvergleich. Kürzere Wörter gäben zu viele Zufallstreffer. */
+internal const val MIN_WORD = 6
 
+/** Ab dieser Länge sind zwei Tippfehler erlaubt, darunter einer. */
 private const val LONG_WORD = 9
-private const val MIN_SIMILAR = 6
+
+/** Inhaltswörter ab dieser Länge zählen für Fakten (auch Kürzel wie TLS). */
+private const val MIN_CONTENT = 3
+
+/** Wörter eines Satzes in einheitlicher Schreibweise: klein, Umlaute aufgelöst, nur Buchstaben und Ziffern. */
+internal fun tokens(text: String): List<String> = DataLint.kebab(text).split('-').filter { it.isNotEmpty() }
 
 /** Zwei verschiedene Wörter, die sich in wenigen Zeichen unterscheiden. Kurze Wörter zählen nie als ähnlich. */
 internal fun similar(
     a: String,
     b: String,
-): Boolean = a != b && a.length >= MIN_SIMILAR && b.length >= MIN_SIMILAR && editDistance(a, b) <= allowedEdits(minOf(a.length, b.length))
+): Boolean {
+    val shorter = minOf(a.length, b.length)
+    if (a == b || shorter < MIN_WORD) return false
+    val allowed = if (shorter >= LONG_WORD) 2 else 1
+    return abs(a.length - b.length) <= allowed && editDistance(a, b) <= allowed
+}
 
-internal fun editDistance(
+private fun editDistance(
     a: String,
     b: String,
 ): Int {
@@ -42,18 +44,27 @@ internal fun editDistance(
     return previous[b.length]
 }
 
-/** Wörter, die allein nichts über das Thema sagen: Funktionswörter und die Wörter einer Bitte. */
-internal val STOPWORDS: Set<String> =
-    (
+private fun words(text: String) = text.split(' ').toSet()
+
+private val FUNCTION_WORDS =
+    words(
         "der die das den dem des ein eine einer einen einem eines und oder von vom nach zu zum zur zwischen ist sind war waren wird " +
-            "werden wurde schon bereits noch auch nur mal bitte nicht kein keine mit bei auf fuer im in an am als wie was wer wo " +
-            "ich wir du ihr es sie er dass ob wenn dann also aber so da hier dort aus ueber unter bis ab um " +
-            "aufgenommen aufnehmen aufnahme ergaenze ergaenzen ergaenzt information informationen stimmt falsch richtig " +
-            "pruefe pruefen schau schauen nochmal anschauen anschaun lass uns bitte gibt gibts haben hat habe man mal nur wie " +
-            "verbindung verbindungen verbunden kommuniziert neu spec korrektur"
-    ).split(' ').toSet()
+            "werden wurde noch auch nur mal nicht kein keine mit bei auf fuer im in an am als wie was wer wo ich wir du ihr es sie er " +
+            "dass ob wenn dann also aber so da hier dort aus ueber unter bis ab um man",
+    )
 
-/** Wörter, die für einen Fakt zählen: Inhaltswörter ab drei Zeichen (auch Kürzel wie TLS). */
+/** Wörter einer Bitte oder Frage, die nichts über das Thema sagen. */
+private val REQUEST_WORDS =
+    words(
+        "schon bereits bitte aufgenommen aufnehmen aufnahme ergaenze ergaenzen ergaenzt information informationen stimmt falsch " +
+            "richtig pruefe pruefen schau schauen nochmal anschauen anschaun lass uns gibt gibts haben hat habe",
+    )
+
+/** Wörter, die in fast jedem Satz zum Thema stehen und deshalb nichts unterscheiden. */
+private val TOPIC_WORDS = words("verbindung verbindungen verbunden kommuniziert")
+
+/** Wörter, die allein nichts über das Thema sagen: Funktionswörter, Wörter einer Bitte, der Modus und allgemeine Themenwörter. */
+internal val STOPWORDS: Set<String> = FUNCTION_WORDS + REQUEST_WORDS + TOPIC_WORDS + MODES
+
+/** Wörter, die für einen Fakt zählen: Inhaltswörter ab drei Zeichen. */
 internal fun contentWords(tokens: List<String>): List<String> = tokens.filter { it.length >= MIN_CONTENT && it !in STOPWORDS }.distinct()
-
-private const val MIN_CONTENT = 3

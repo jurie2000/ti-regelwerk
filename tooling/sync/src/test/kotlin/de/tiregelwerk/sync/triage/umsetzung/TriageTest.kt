@@ -81,6 +81,8 @@ class TriageTest {
         assertContains(question, "Die Quelle gemSpec_Beispiel ist schon in data/ (Version 1.0.0)")
         assertContains(question, "Meinst du spec?")
         assertNull(derive("neu gemSpec_Erfunden aufnehmen").question)
+        assertContains(derive("neu gemSpec_Beispiel gemSpec_Erfunden").question!!, "Die Quelle gemSpec_Beispiel ist schon in data/")
+        assertContains(derive("neu gemSpec_Beispiel F-BSP-999").question!!, "Die Quelle gemSpec_Beispiel ist schon in data/")
         assertNull(derive("spec gemSpec_Beispiel").question)
     }
 

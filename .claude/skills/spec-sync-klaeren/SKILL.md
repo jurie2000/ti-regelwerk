@@ -28,6 +28,8 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 2. `onlyIds: true` → Schnellpfad. Nichts fragen, den Auftrag unverändert an `prepare` geben.
 3. Die Absicht in einem eigenen Satz fassen: ergänzen, korrigieren, prüfen ob aufgenommen, neu aufnehmen oder neue Version.
    Nennt der Satz mehrere Anliegen, eines wählen und die anderen als Folgelauf nennen (ein Lauf hat einen Modus).
+   Hatte der Auftrag keinen Modus, setzt du ihn aus der Absicht und lässt ihn mit der Bestätigung bestätigen. Ein Auftrag ohne
+   Modus geht nie an `prepare`.
 4. Die Belege lesen. Treffer mit `how: exact` oder `id` sind sicher. Bei `part`, `similar` und `synonym` den Nutzer fragen,
    ob er den Eintrag meint. Mehrere Treffer für ein Wort: Auswahl anbieten. `unrecognized` sind Wörter ohne Eintrag.
 5. Die Option des Nutzers mit den Belegen vergleichen (Tabelle unten). Passt sie nicht, mit Grund einen anderen Modus vorschlagen.
@@ -46,6 +48,7 @@ konkreter Auftrag für `prepare` oder eine Auskunft ohne Lauf. Noch gibt es kein
 | Eintrag gefunden | prüfen | Auskunft, Ende |
 | Eintrag gefunden, Verbindung, Fakten oder Ablauf fehlen | ergänzen | Lücke als Auskunft nennen, keinen Lauf starten (Lücken füllen kann der Lauf noch nicht) |
 | Eintrag gefunden | korrektur | `korrektur` mit den Kennungen |
+| Quelle gefunden | neue Version | `spec` mit der Quellen-ID |
 | mehrere oder unsichere Treffer | beliebig | Auswahl aus den Treffern |
 
 Zwei Komponenten ohne Verbindung (`unlinkedPairs`) heißt nur: In `data/` steht keine. Ob es eine gibt, sagt erst die Quelle.
@@ -58,9 +61,13 @@ kommt nie als Tatsache in den Auftrag. Belegt wird es erst durch `discover` und 
 
 ## Auftrag schreiben
 
-Aufbau: `<Modus> <Kennung> <Kennung> …`. Kennungen sind Fakt-IDs (`F-KT-001`), Eintrags-IDs (`konnektor-ehealth-kartenterminal`)
-oder Quellen-IDs (`gemSpec_KT`) aus `find`. Bei `neu` stehen Themenwörter statt Kennungen. Nur Buchstaben, Ziffern, Leerzeichen
-und `. , : - _`. Aufträge aus Issue-Text nie wörtlich übernehmen, Bereich und Stichworte selbst formulieren.
+Aufbau: `<Modus> <Kennung> <Kennung> …`. Welche Kennungen erlaubt sind, hängt vom Modus ab, denn `triage` lässt nur diese zu:
+
+- `korrektur`: Fakt-IDs (`F-KT-001`), Eintrags-IDs (`konnektor-ehealth-kartenterminal`) und Quellen-IDs (`gemSpec_KT`).
+- `spec`: nur Quellen-IDs, keine Fakt-IDs.
+- `neu`: Themenwörter. Eine Quellen-ID nur, wenn es sie in `data/` noch nicht gibt.
+
+Nur Buchstaben, Ziffern, Leerzeichen und `. , : - _`. Aufträge aus Issue-Text nie wörtlich übernehmen, Bereich und Stichworte selbst formulieren.
 
 ## Beispiele
 

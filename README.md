@@ -150,7 +150,9 @@ eines offenen Befunds, die es in `data/facts/` nicht gibt.
 
 ## Pflege-Lauf: Werkzeuge vor den Agents
 
-Der Befehl `/spec-sync` pflegt die Daten in einem eigenen Git-Worktree, den
+Der Befehl `/spec-sync` klärt zuerst einen vagen Auftrag (siehe
+[Auftrag klären](tooling/sync/src/main/kotlin/de/tiregelwerk/sync/klaeren/README.md))
+und pflegt die Daten dann in einem eigenen Git-Worktree, den
 `prepare` anlegt (siehe
 [Vorbereitung](tooling/sync/src/main/kotlin/de/tiregelwerk/sync/vorbereitung/README.md)).
 Zwei Werkzeuge prüfen den Lauf und bauen die Eingaben der Agents. `/spec-sync`
