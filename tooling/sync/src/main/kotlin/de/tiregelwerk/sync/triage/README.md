@@ -13,18 +13,21 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 1. Das Script `triage` liest den Auftrag und legt `triage.yaml` an. Es füllt `mode`, `ids` und die Quellen, die im Auftrag
    stehen.
 2. Hat das Script etwas nicht verstanden, setzt es `question`. Dann endet der Schritt hier und der Lauf wartet auf einen Menschen.
-3. Sonst ergänzt das LLM (Skill `spec-sync-triage`, Teil 1) nur `area`, `keywords` und weitere `sourceHints`.
+3. Sonst ergänzt das LLM (Skill `spec-sync-triage`, Teil 1) nur `area`, `keywords` und weitere `sourceHints`. Ist ihm der Bereich
+   unklar, setzt es selbst eine `question`, und der Lauf hält ebenfalls an.
 4. Das Script `check --step triage` vergleicht die Datei mit dem Auftrag und mit den Quellen in `data/`.
-5. Setzt das LLM beim Ergänzen selbst eine `question`, hält der Lauf ebenfalls an.
+
+Der Auftrag eines Laufs bleibt gleich. Liegt `triage.yaml` schon vor, bricht `triage` ab. Wer den Auftrag ändern will, startet
+mit `prepare` einen neuen Lauf.
 
 ## Wer macht was
 
 | Feld | Wer | Wie |
 |---|---|---|
 | `mode` | Script | Erstes Wort des Auftrags. Ein leerer Auftrag heißt `spec`. |
-| `ids` | Script | Nur bei `korrektur`. Wörter, die genau einer Fakt-, Eintrags- oder Quellen-ID in `data/` entsprechen. |
+| `ids` | Script | Nur bei `korrektur`. Wörter, die genau einer Fakt-, Eintrags- oder Quellen-ID in `data/` entsprechen. Ein Eintragsname wie `konnektor` zählt dabei als Kennung und nimmt den ganzen Eintrag mit seinen Quellen in den Umfang auf. |
 | `sourceHints` | Script und LLM | Das Script nimmt Quellen, die im Auftrag stehen, und die Quelle jedes genannten Fakts. Das LLM ergänzt Dokumentnamen. |
-| `question` | Script oder LLM | Das Script bei falschem Modus und bei unstimmigen Kennungen. Das LLM, wenn der Bereich unklar ist. |
+| `question` | Script oder LLM | Das Script bei fehlendem Modus, bei unbekannter oder kleingeschriebener Fakt-ID, bei Fakt-IDs außerhalb von `korrektur` und bei `korrektur` ohne bekannte Kennung. Das LLM, wenn der Bereich unklar ist. |
 | `area` | LLM | Der Bereich in einem Satz. |
 | `keywords` | LLM | Drei bis zehn Stichworte, auch Kürzel und Langform. Bei einem Auftrag, der nur den Modus nennt, bleibt die Liste leer. |
 
@@ -41,13 +44,13 @@ und übernimmt dessen Begriffe.
 | Auftrag aus `state.json` lesen | Gleiche Quelle für Script und Prüfung | `auftrag` |
 | Modus, Kennungen, Quellen und Fragen ableiten | Alles, was ohne Sprachverständnis sicher ist | `derive` |
 
-Der Aufruf lautet `triage --run <Lauf-ID> --root <Worktree>`. Es legt nur `triage.yaml` an. Existiert die Datei schon,
-bricht es ab.
+Der Aufruf lautet `triage --run <Lauf-ID> --root <Worktree>`. Es legt nur `triage.yaml` an. Als Wörter des Auftrags gelten Buchstaben,
+Ziffern, `_`, `.` und `-`. Alles andere trennt, sodass Klammern oder ein Semikolon neben einer Kennung nicht stören.
 
 ## Prüfung: `pruefung/TriageCheck.kt`
 
-Das Script `check --step triage` meldet alle Probleme gesammelt. Die Prüfungen, die `scope` und `discover` selbst
-aufrufen, kontrollieren nur den Aufbau (die ersten beiden Zeilen).
+Das Script `check --step triage` meldet alle Probleme gesammelt. Fehlt dafür `state.json` oder `data/`, meldet es einen Dateifehler
+und überspringt nichts. Der Aufruf in `scope` und der Trockenlauf prüfen nur den Aufbau, also die ersten beiden Zeilen der Tabelle.
 
 | Was geprüft wird | Wogegen es schützt | Funktion |
 |---|---|---|
@@ -60,7 +63,7 @@ aufrufen, kontrollieren nur den Aufbau (die ersten beiden Zeilen).
 | Bei `spec` und `korrektur` trifft jeder Dokumentname eine Quelle in `data/` | Ein erfundener Name lässt den Lauf still leer laufen | `unknownHints` |
 
 Bei `neu` wird der Dokumentname nicht gegen `data/` geprüft, denn die Quelle ist neu. Dort fangen der Katalog aus `discover` und
-der `lueckenpruefer` falsche Namen ab. Ob die Stichworte fachlich passen, prüft kein Script.
+der `lueckenpruefer` falsche Namen ab. Ob die Stichworte fachlich passen, prüft kein Script. Der Trockenlauf ruft `triage` nicht auf und prüft den Inhalt nicht gegen den Auftrag, dort liefern feste Dateien die Ausgabe des LLM.
 
 ## Wer liest das Ergebnis
 

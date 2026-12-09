@@ -33,7 +33,7 @@ enum class CheckStep {
 object RunCheck {
     /**
      * Wirft [IllegalArgumentException] mit allen Meldungen, eine je Zeile. Ohne [complete] darf in `verify` ein Urteil
-     * fehlen (`assign-ids` vergibt dann keine ID). Ohne [auftrag] prüft `triage` nur den Aufbau, nicht den Inhalt gegen
+     * fehlen (`assign-ids` vergibt dann keine ID). Ohne [gegenAuftrag] prüft `triage` nur den Aufbau, nicht den Inhalt gegen
      * den Auftrag (der Trockenlauf hat feste Fixtures).
      */
     fun requireValid(
@@ -41,9 +41,9 @@ object RunCheck {
         runId: String,
         step: CheckStep,
         complete: Boolean = true,
-        auftrag: Boolean = true,
+        gegenAuftrag: Boolean = true,
     ) {
-        val problems = problems(root, runId, step, complete, auftrag)
+        val problems = problems(root, runId, step, complete, gegenAuftrag)
         require(problems.isEmpty()) { problems.joinToString("\n") }
     }
 
@@ -52,11 +52,11 @@ object RunCheck {
         runId: String,
         step: CheckStep,
         complete: Boolean = true,
-        auftrag: Boolean = true,
+        gegenAuftrag: Boolean = true,
     ): List<String> =
         checkProblems(root, runId) {
             when (step) {
-                CheckStep.TRIAGE -> triage(content = auftrag)
+                CheckStep.TRIAGE -> triage(gegenAuftrag)
                 CheckStep.EXTRACT -> extract()
                 CheckStep.VERIFY -> verify(complete)
             }

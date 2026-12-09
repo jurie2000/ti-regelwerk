@@ -67,7 +67,7 @@ regeln:
 schritte:
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/triage/README.md
   - id: triage
-    art: skill
+    art: tool
     befehl: triage
     skill: spec-sync-triage
     ablauf:

@@ -1,17 +1,22 @@
 package de.tiregelwerk.sync.triage.umsetzung
 
 import de.tiregelwerk.model.CatalogLoader
+import de.tiregelwerk.sync.copyFixtureData
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import java.nio.file.NoSuchFileException
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -22,28 +27,35 @@ class TriageTest {
     private val data get() = CatalogLoader.loadTree(root.resolve("data"))
 
     @BeforeEach
-    fun setup() {
-        Path
-            .of(
-                "../model/src/test/resources/fixtures/data",
-            ).toAbsolutePath()
-            .normalize()
-            .toFile()
-            .copyRecursively(root.resolve("data").toFile())
-    }
+    fun setup() = copyFixtureData(root)
 
     private fun derive(auftrag: String) = Triage.derive(auftrag, data)
 
+    private fun plain(
+        mode: String?,
+        hasText: Boolean,
+    ) = TriageDerivation(mode, emptyList(), emptyList(), null, hasText)
+
     @Test
     fun `leerer Auftrag heißt spec ohne Text`() {
-        val base = derive("  ")
-        assertEquals(TriageBase("spec", emptyList(), emptyList(), null, hasText = false), base)
+        assertEquals(plain("spec", hasText = false), derive("  "))
     }
 
     @Test
     fun `der Modus ist das erste Wort, der Rest ist Text`() {
-        assertEquals(TriageBase("neu", emptyList(), emptyList(), null, hasText = true), derive("neu Kartenterminal und Konnektor"))
-        assertEquals(TriageBase("spec", emptyList(), emptyList(), null, hasText = false), derive("spec"))
+        assertEquals(plain("neu", hasText = true), derive("neu Kartenterminal und Konnektor"))
+        assertEquals(plain("spec", hasText = false), derive("spec"))
+    }
+
+    @Test
+    fun `Satzzeichen trennen Wörter, Kennungen und Modus werden trotzdem erkannt`() {
+        listOf("korrektur: F-BSP-001.", "korrektur (F-BSP-001)", "korrektur; F-BSP-001;", "korrektur \"F-BSP-001\"?").forEach {
+            val base = derive(it)
+            assertEquals("korrektur", base.mode, it)
+            assertEquals(listOf("F-BSP-001"), base.ids, it)
+        }
+        assertEquals(plain("neu", hasText = true), derive("neu; Kartenterminal!"))
+        assertEquals(plain("spec", hasText = false), derive("spec."))
     }
 
     @Test
@@ -72,21 +84,41 @@ class TriageTest {
     }
 
     @Test
+    fun `korrektur mit nur einer Art von Kennung`() {
+        assertEquals(TriageDerivation("korrektur", listOf("bsp-terminal"), emptyList(), null, true), derive("korrektur bsp-terminal"))
+        assertEquals(
+            TriageDerivation("korrektur", listOf("gemSpec_Beispiel"), listOf("gemSpec_Beispiel"), null, true),
+            derive("korrektur gemSpec_Beispiel"),
+        )
+    }
+
+    @Test
+    fun `korrektur ohne bekannte Kennung wird zur Frage`() {
+        listOf("korrektur stimmt nicht", "korrektur gemspec_beispiel", "korrektur").forEach {
+            assertContains(derive(it).question!!, "korrektur nennt keine Kennung", message = it)
+        }
+    }
+
+    @Test
     fun `Eintragsnamen zählen nur bei korrektur, in anderen Modi sind es Wörter`() {
-        val base = derive("spec bsp-terminal")
-        assertEquals(emptyList(), base.ids)
-        assertNull(base.question)
+        assertEquals(emptyList(), derive("spec bsp-terminal").ids)
+        assertNull(derive("spec bsp-terminal").question)
+        assertEquals(listOf("bsp-terminal"), derive("korrektur bsp-terminal").ids)
     }
 
     @Test
-    fun `unbekannte Fakt-ID und Fakt-ID bei anderem Modus werden zur Frage`() {
+    fun `unbekannte Fakt-ID auch in kleiner Schreibweise und Fakt-ID bei anderem Modus werden zur Frage`() {
         assertContains(derive("korrektur F-BSP-999 stimmt nicht").question!!, "F-BSP-999 gibt es in data/facts nicht")
-        assertContains(derive("neu Konnektor und F-BSP-001 berichtigen").question!!, "Ein Lauf hat einen Modus")
+        assertContains(derive("korrektur f-bsp-001 stimmt nicht").question!!, "f-bsp-001 gibt es in data/facts nicht")
+        assertContains(derive("neu Konnektor und F-BSP-001 berichtigen").question!!, "ein Lauf hat einen Modus")
     }
 
     @Test
-    fun `lange Wörter stehen gekürzt in der Frage`() {
-        assertTrue(derive("x".repeat(200)).question!!.length < 200)
+    fun `lange Wörter stehen auf 80 Zeichen gekürzt in der Frage, kürzere unverändert`() {
+        val question = derive("x".repeat(200)).question!!
+        assertContains(question, "x".repeat(79) + "…")
+        assertFalse("x".repeat(80) in question)
+        assertContains(derive("y".repeat(80)).question!!, "y".repeat(80))
     }
 
     @Test
@@ -102,15 +134,28 @@ class TriageTest {
         assertEquals(listOf("gemSpec_Beispiel"), tree["sourceHints"].map { it.asText() })
         assertEquals("", tree["area"].asText())
         assertEquals(0, tree["keywords"].size())
-        assertEquals(base.ids, listOf("F-BSP-001"))
+        assertEquals(listOf("F-BSP-001"), base.ids)
         val before = file.readText()
-        assertContains(assertThrows<IllegalArgumentException> { Triage.run(root, "r1") }.message!!, "gibt es schon")
+        val message = assertThrows<IllegalArgumentException> { Triage.run(root, "r1") }.message!!
+        assertContains(message, "gibt es schon")
+        assertContains(message, "neuen Lauf mit prepare starten")
         assertEquals(before, file.readText())
     }
 
     @Test
-    fun `run ohne Laufstatus wirft eine Dateimeldung und legt nichts an`() {
+    fun `run ohne Laufstatus oder ohne data wirft eine Dateimeldung und legt nichts an`() {
         assertThrows<java.io.FileNotFoundException> { Triage.run(root, "r1") }
-        assertTrue(!root.resolve("runs/r1/triage.yaml").exists())
+        RunStateStore(root).update("r1", "triage", "running", auftrag = "spec")
+        root.resolve("data").toFile().deleteRecursively()
+        assertThrows<NoSuchFileException> { Triage.run(root, "r1") }
+        assertFalse(root.resolve("runs/r1/triage.yaml").exists())
+    }
+
+    @Test
+    fun `state json ohne Schlüssel auftrag gilt als leerer Auftrag`() {
+        val dir = root.resolve("runs/x").createDirectories()
+        dir.resolve("state.json").writeText("{}")
+        assertEquals("", Triage.auftrag(dir))
+        assertTrue(derive(Triage.auftrag(dir)).mode == "spec")
     }
 }
