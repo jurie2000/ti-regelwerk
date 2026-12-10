@@ -62,7 +62,18 @@ class PrTest {
             return when {
                 cmd[1] == "auth" -> if (loggedIn) ProcResult(0, "Logged in", "") else ProcResult(1, "", "not logged in")
                 cmd[1] == "label" && cmd[2] == "list" -> ProcResult(0, labels, "")
-                cmd[1] == "pr" && cmd[2] == "list" -> ProcResult(0, if (openPr == null) "[]" else """[{"url":"$openPr"}]""", "")
+                cmd[1] == "pr" && cmd[2] == "list" ->
+                    ProcResult(
+                        0,
+                        if (openPr ==
+                            null
+                        ) {
+                            "[]"
+                        } else {
+                            """[{"url":"$openPr"},{"url":"https://github.com/x/y/pull/99"}]"""
+                        },
+                        "",
+                    )
                 cmd[1] == "pr" -> {
                     bodyAtCreate = Path.of(cmd[cmd.indexOf("--body-file") + 1]).readText()
                     ProcResult(0, createOutput, "")
@@ -235,6 +246,46 @@ class PrTest {
     }
 
     @Test
+    fun `Grenze 65000 mit kürzbarem Bericht, bei einem Zeichen mehr wird der Bericht gekürzt`() {
+        val run = repo.resolve("runs/r1")
+        val long = "Aussage ".repeat(20).trim()
+        run.resolve("candidates.yaml").writeText("- {id: K-1, source: s, section: '1', quote: q, statement: $long}\n")
+        run.resolve("verified.yaml").writeText("- {candidate: K-1, verdict: belegt}\n")
+        run.resolve("fact-ids.yaml").writeText("ids:\n- {candidate: K-1, id: F-S-1, source: s, change: neu}\n")
+        val fact = "- {id: F-S-1, statement: $long, lastChange: {type: spec}}\n"
+        repo
+            .resolve("data/facts")
+            .createDirectories()
+            .resolve("s.yaml")
+            .writeText(fact)
+        val base = PROPOSAL.trimEnd()
+        val sep = "\n\n---\n\n".length
+        val report = Report.build(repo, "r1")!!.trimEnd().length
+        val proposalFile = run.resolve("proposal.md")
+
+        proposalFile.writeText(base + "x".repeat(65000 - base.length - sep - report))
+        val exact = Fake()
+        Pr.run(repo, "r1", exact, today)
+        assertEquals(65000, exact.bodyAtCreate!!.length)
+        assertFalse(exact.bodyAtCreate!!.contains("Gekürzt:"), "genau 65000: nichts gekürzt")
+
+        git("checkout", "-q", "main")
+        git("branch", "-D", "sync/spec-2026-12-07-kartenterminal-und-konnektor")
+        repo.resolve("data/a.yaml").writeText("a: 2\n")
+        repo
+            .resolve("data/facts")
+            .createDirectories()
+            .resolve("s.yaml")
+            .writeText(fact)
+        proposalFile.writeText(base + "x".repeat(65001 - base.length - sep - report))
+        val over = Fake()
+        Pr.run(repo, "r1", over, today)
+        assertTrue(over.bodyAtCreate!!.contains("Gekürzt: 1 belegte Fakten"), "65001: kompakter Bericht im PR-Text")
+        assertTrue(over.bodyAtCreate!!.length <= 65000)
+        assertTrue(run.resolve("pruefbericht.md").readText().contains("| F-S-1 |"), "Datei bleibt vollständig")
+    }
+
+    @Test
     fun `Push scheitert, ohne Absturz bleiben Branch und Commit bleiben, Hinweis nennt den Fehler`() {
         git("remote", "set-url", "origin", tmp.resolve("gibt-es-nicht.git").toString())
         val gh = Fake()
@@ -271,8 +322,9 @@ class PrTest {
     fun `gibt es zum Branch schon einen offenen PR, wird er zurückgegeben statt einen zweiten anzulegen`() {
         val gh = Fake(openPr = "https://github.com/x/y/pull/5")
         val r = Pr.run(repo, "r1", gh, today)
-        assertEquals("https://github.com/x/y/pull/5", r.url)
-        assertTrue(gh.ghCalls.none { it.take(3) == listOf("gh", "pr", "create") })
+        assertEquals("https://github.com/x/y/pull/5", r.url, "bei mehreren Treffern der erste")
+        assertTrue(gh.ghCalls.none { it.take(3) == listOf("gh", "pr", "create") || it.take(3) == listOf("gh", "label", "create") })
+        assertTrue(gh.ghCalls.first().containsAll(listOf("auth", "--hostname", "github.com")), "Anmeldung nur für github.com")
     }
 
     @Test

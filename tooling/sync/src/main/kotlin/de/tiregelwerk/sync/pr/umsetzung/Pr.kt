@@ -179,7 +179,7 @@ object Pr {
                 "$reason Branch ${draft.branch} bleibt lokal. Pushen und PR von Hand erstellen (Text: runs/$runId/pr-body.md) oder $retry"
             },
         )
-        val auth = runCatching { runner.run(root, listOf("gh", "auth", "status")) }.getOrNull()
+        val auth = runCatching { runner.run(root, listOf("gh", "auth", "status", "--hostname", "github.com")) }.getOrNull()
         if (auth == null) return local("gh nicht verfügbar.")
         if (auth.exit != 0) return local("gh nicht angemeldet (gh auth login).")
         val push = runner.run(root, listOf("git", "push", "-u", "origin", draft.branch))
