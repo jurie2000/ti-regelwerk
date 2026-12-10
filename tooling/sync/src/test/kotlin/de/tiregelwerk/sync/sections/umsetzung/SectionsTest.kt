@@ -22,6 +22,7 @@ import java.time.Duration
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -159,6 +160,11 @@ class SectionsTest {
         }
         serve("/kt/", "text/html; charset=utf-8", html.toByteArray())
         serve("/doc.pdf", "application/pdf", pdf())
+        serve(
+            "/verz/",
+            "text/html",
+            "<html><body><h1>1 Einleitung</h1><p>Text.</p><h1>2 Abbildungsverzeichnis</h1><p>Abbildung 1</p></body></html>".toByteArray(),
+        )
         serve("/bild.png", "image/png", byteArrayOf(1, 2, 3))
         serve("/leer/", "text/html", "<html><body><p>Nichts Nummeriertes</p></body></html>".toByteArray())
         server.start()
@@ -246,18 +252,72 @@ class SectionsTest {
         assertEquals(mapOf("gemSpec_KT" to 5), SectionsRunner.run(root, "r1", fetcher()))
     }
 
+    private fun withSha(sha: String) {
+        val file = root.resolve("runs/r1/sources.yaml")
+        val text = file.readText()
+        assertTrue("status: neu" in text, "Fixture erwartet status neu")
+        file.writeText(text.replace("status: neu", "sha256: $sha, status: neu"))
+    }
+
     @Test
-    fun `raw mit abweichendem Hash wird abgelehnt`() {
+    fun `raw mit abweichendem Hash wird abgelehnt, mit Meldung`() {
         sources(Triple("gemSpec_KT", "/kt/", "neu"))
-        root.resolve("runs/r1/sources.yaml").let { it.writeText(it.readText().replace("status: neu", "sha256: abc, status: neu")) }
+        withSha("abc")
         raw("gemSpec_KT.html", html)
-        assertThrows<java.io.IOException> { SectionsRunner.run(root, "r1", fetcher()) }
+        val e = assertThrows<java.io.IOException> { SectionsRunner.run(root, "r1", fetcher()) }
+        assertTrue("passt nicht zum Hash" in e.message!!, e.message)
+    }
+
+    @Test
+    fun `raw als PDF wird über die rohen Bytes geprüft und zerlegt`() {
+        sources(Triple("gemSpec_PDF", "/doc.pdf", "neu"))
+        val bytes = pdf()
+        withSha(SourcesChecker.hashOf(bytes, false))
+        root.resolve("runs/r1/raw").createDirectories()
+        root.resolve("runs/r1/raw/gemSpec_PDF.pdf").writeBytes(bytes)
+        server.stop(0)
+        assertEquals(mapOf("gemSpec_PDF" to 4), SectionsRunner.run(root, "r1", fetcher()))
+        val toc = RunFiles.yaml.readValue<Map<String, Any?>>(root.resolve("runs/r1/text/gemSpec_PDF/toc.yaml").toFile())
+        assertEquals(listOf(2, 2, 3, 3), (toc["sections"] as List<*>).map { (it as Map<*, *>)["page"] })
+    }
+
+    @Test
+    fun `liegen html und pdf in raw, gilt die html-Datei`() {
+        sources(Triple("gemSpec_KT", "/kt/", "neu"))
+        withSha(SourcesChecker.hashOf(html.toByteArray(), true))
+        raw("gemSpec_KT.html", html)
+        raw("gemSpec_KT.pdf", "kein PDF")
+        server.stop(0)
+        assertEquals(mapOf("gemSpec_KT" to 5), SectionsRunner.run(root, "r1", fetcher()))
+    }
+
+    @Test
+    fun `skip steht in toc yaml nur beim Verzeichnis`() {
+        sources(Triple("gemSpec_V", "/verz/", "neu"))
+        SectionsRunner.run(root, "r1", fetcher())
+        val toc = RunFiles.yaml.readValue<Map<String, Any?>>(root.resolve("runs/r1/text/gemSpec_V/toc.yaml").toFile())
+        val entries = (toc["sections"] as List<*>).map { it as Map<*, *> }
+        assertEquals(listOf("1", "2"), entries.map { it["number"] })
+        assertNull(entries[0]["skip"])
+        assertEquals("Verzeichnis ohne Anforderungen", entries[1]["skip"])
+    }
+
+    @Test
+    fun `raw ohne Hash in sources yaml wird nicht genutzt, die Quelle wird abgerufen`() {
+        sources(Triple("gemSpec_KT", "/kt/", "neu"))
+        raw("gemSpec_KT.html", "<html><body><h1>1 Kaputt</h1><p>x</p></body></html>")
+        assertEquals(mapOf("gemSpec_KT" to 5), SectionsRunner.run(root, "r1", fetcher()))
     }
 
     @Test
     fun `Verzeichnisse ohne Anforderungen werden in toc als übersprungen markiert`() {
         assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Abbildungsverzeichnis", 0))
         assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Referenzierte Dokumente", 0))
+        assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("  tabellenverzeichnis ", 0))
+        assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Literaturverzeichnis", 0))
+        assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Dokumentenhistorie", 0))
+        assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Referenzierte Dokumente und Normen", 0))
+        assertNull(Sectioner.skipReason("Referenzierte Dokumentenformate", 0), "Wortgrenze")
         assertNull(Sectioner.skipReason("Abbildungsverzeichnis", 2))
         assertNull(Sectioner.skipReason("Glossar", 0))
         assertNull(Sectioner.skipReason("Abkürzungen", 0))

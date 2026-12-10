@@ -345,6 +345,20 @@ class ReportTest {
     }
 
     @Test
+    fun `übersprungene Abschnitte stehen im Bericht, Abschnitte ohne skip nicht`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("text/gemSpec_X").also { it.createDirectories() }.resolve("toc.yaml").writeText(
+            "sections:\n  - {number: \"6\", title: Pairing, chars: 1, file: 6.txt}\n" +
+                "  - {number: \"7\", title: Abbildungsverzeichnis, chars: 1, file: 7.txt, skip: Verzeichnis ohne Anforderungen}\n",
+        )
+        run.resolve("extract-input.yaml").writeText("package: 1\npackages: 1\nsections: []\n")
+        run.resolve("packages.yaml").writeText("packages:\n  - {number: 1, sections: []}\n")
+        val r = report()
+        assertTrue(r.contains("- übersprungen: gemSpec_X 7 (Verzeichnis ohne Anforderungen)\n"), r)
+        assertTrue(!r.contains("gemSpec_X 6"), r)
+    }
+
+    @Test
     fun `ungültiges oder unbekanntes Paket in extract-input yaml bricht mit Datei und Feld ab`() {
         val run = repo.resolve("runs/r1")
         run.resolve("packages.yaml").writeText("packages:\n  - {number: 1, sections: []}\n")

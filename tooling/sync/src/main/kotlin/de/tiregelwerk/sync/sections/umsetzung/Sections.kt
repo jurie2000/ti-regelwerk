@@ -233,7 +233,8 @@ object SectionsRunner {
         val uri = URI.create(source.resolvedUrl)
         for ((html, type) in listOf(true to "text/html", false to "application/pdf")) {
             val file = dir.resolve(SourcesCheck.RAW).resolve(SourcesChecker.rawName(source.id, html))
-            if (!Files.exists(file)) continue
+            // Ohne Hash in sources.yaml lässt sich raw nicht prüfen: dann wie früher abrufen.
+            if (source.sha256 == null || !Files.exists(file)) continue
             val body = Files.readAllBytes(file)
             if (SourcesChecker.hashOf(body, html) != source.sha256) {
                 throw IOException("Quelle ${source.id}: raw/${file.fileName} passt nicht zum Hash in sources.yaml (fetch erneut ausführen)")

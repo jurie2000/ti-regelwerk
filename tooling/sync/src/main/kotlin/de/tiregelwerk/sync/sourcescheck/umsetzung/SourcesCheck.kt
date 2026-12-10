@@ -147,14 +147,14 @@ object SourcesCheck {
                 ?: throw IllegalArgumentException("scope.yaml: sources fehlt")
         val raw = dir.resolve(RAW)
         raw.toFile().deleteRecursively()
-        val results =
-            checker.check(RunFiles.yaml.convertValue<List<ScopeSource>>(node)) { source, page ->
-                require(RunFiles.SOURCE_ID.matches(source.id)) { "Ungültige Quellen-ID: ${source.id}" }
-                if (page.isHtml || page.isPdf) {
-                    Files.createDirectories(raw)
-                    Files.write(raw.resolve(SourcesChecker.rawName(source.id, page.isHtml)), page.body)
-                }
-            }
+        // Schreibfehler gehören nicht in den Abruf: `checkOne` würde sie als „Abruf fehlgeschlagen“ melden.
+        val pages = mutableListOf<Pair<ScopeSource, Page>>()
+        val results = checker.check(RunFiles.yaml.convertValue<List<ScopeSource>>(node)) { source, page -> pages += source to page }
+        pages.filter { (_, page) -> page.isHtml || page.isPdf }.forEach { (source, page) ->
+            require(RunFiles.SOURCE_ID.matches(source.id)) { "Ungültige Quellen-ID: ${source.id}" }
+            Files.createDirectories(raw)
+            Files.write(raw.resolve(SourcesChecker.rawName(source.id, page.isHtml)), page.body)
+        }
         RunFiles.writeYaml(dir.resolve("sources.yaml"), mapOf("sources" to results))
         return results
     }

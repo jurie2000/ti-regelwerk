@@ -237,6 +237,57 @@ class AgentInputTest {
     }
 
     @Test
+    fun `Packages teilt nach Zeichen und Abschnittszahl gemeinsam`() {
+        assertEquals(listOf(1, 2, 1), Packages.of(listOf(60_000, 1, 59_999, 1)) { it }.map { it.size })
+        assertEquals(listOf(15, 1), Packages.of((1..16).toList()) { 1 }.map { it.size })
+        assertEquals(listOf(2), Packages.of(listOf(30_000, 30_000)) { it }.map { it.size }, "genau 60.000 passen")
+    }
+
+    @Test
+    fun `Packages skipped ohne text oder toc ist leer`() {
+        assertEquals(emptyList(), Packages.skipped(root.resolve("runs/r1")))
+        file("text/s/requirements.yaml", "requirements: []")
+        assertEquals(emptyList(), Packages.skipped(root.resolve("runs/r1")))
+    }
+
+    @Test
+    fun `übersprungen heißt übersprungen, auch wenn Titel und Anforderung zum Stichwort passen`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        file(
+            "text/s/toc.yaml",
+            "sections:\n  - {number: \"1\", title: Pairing, chars: 1, file: 1.txt, skip: Verzeichnis}\n" +
+                "  - {number: \"2\", title: Sonst, chars: 1, file: 2.txt}",
+        )
+        file("text/s/requirements.yaml", "requirements: [{id: A_1, section: \"2\", title: Pairing}]")
+        assertEquals(listOf("2.txt"), listed(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `wiederholter Aufruf mit gleichem Stand lässt packages yaml unverändert`() {
+        manySections(17)
+        prompt(Agent.EXTRACTOR)
+        val before = read(Packages.FILE)
+        prompt(Agent.EXTRACTOR)
+        assertEquals(before, read(Packages.FILE))
+    }
+
+    @Test
+    fun `eine geänderte Zeichenzahl, die die Paketgrenze verschiebt, ist ein Fehler`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        file("text/s/requirements.yaml", "requirements: []")
+
+        fun toc(a: Int) =
+            file(
+                "text/s/toc.yaml",
+                "sections:\n  - {number: \"1\", title: Pairing, chars: $a, file: 1.txt}\n  - {number: \"2\", title: Pairing, chars: 30000, file: 2.txt}",
+            )
+        toc(30_000)
+        prompt(Agent.EXTRACTOR)
+        toc(40_000)
+        assertContains(failure(Agent.EXTRACTOR), "packages.yaml weicht")
+    }
+
+    @Test
     fun `--paket gilt nur für den extractor`() {
         val e = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.PRUEFER, paket = 2) }
         assertEquals("--paket gilt nur für den extractor", e.message)

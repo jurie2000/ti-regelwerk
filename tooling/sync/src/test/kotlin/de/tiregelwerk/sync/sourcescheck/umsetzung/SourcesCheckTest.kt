@@ -55,6 +55,8 @@ class SourcesCheckTest {
         serve("/versionslos/", "text/html", html("Ohne Nummer"))
         serve("/titel/", "text/html", html("gemSpec_X Version 2.0.1"))
         serve("/doc.pdf", "application/pdf", byteArrayOf(1, 2, 3))
+        serve("/p/gemSpec_P_V1.0.0", "application/pdf", "%PDF-1.7 Inhalt".toByteArray())
+        serve("/t/gemSpec_T_V1.0.0", "text/plain", "nur Text".toByteArray())
         serve("/gross/gemSpec_G_V1.0.0", "application/pdf", ByteArray(2048))
         server.createContext("/latest/") {
             hits.incrementAndGet()
@@ -259,5 +261,39 @@ class SourcesCheckTest {
         assertThrows<IllegalArgumentException> { SourcesCheck.run(root, "r2", checker()) }
         assertFalse(dir2.resolve("sources.yaml").exists())
         assertThrows<IllegalArgumentException> { SourcesCheck.run(root, "../r1", checker()) }
+    }
+
+    private fun runScope(vararg sources: Pair<String, String>): java.nio.file.Path {
+        val dir = root.resolve("runs/r1").also { it.createDirectories() }
+        dir.resolve("scope.yaml").writeText(
+            "sources:\n" + sources.joinToString("") { (id, path) -> "  - {id: \"$id\", url: \"$base$path\"}\n" },
+        )
+        SourcesCheck.run(root, "r1", checker())
+        return dir
+    }
+
+    @Test
+    fun `run legt ein PDF mit den rohen Bytes in raw ab, nicht als html`() {
+        val dir = runScope("gemSpec_P" to "/p/gemSpec_P_V1.0.0")
+        val bytes = dir.resolve("raw/gemSpec_P.pdf").readBytes()
+        assertEquals("%PDF-1.7 Inhalt", String(bytes))
+        assertFalse(dir.resolve("raw/gemSpec_P.html").exists())
+        assertTrue(dir.resolve("sources.yaml").readText().contains(SourcesChecker.hashOf(bytes, false)))
+    }
+
+    @Test
+    fun `run löscht alte raw-Dateien und schreibt nichts für unklare oder weder HTML noch PDF`() {
+        val dir = root.resolve("runs/r1/raw").also { it.createDirectories() }
+        dir.resolve("alt.html").writeText("alt")
+        runScope("gemSpec_U" to "/versionslos/", "gemSpec_T" to "/t/gemSpec_T_V1.0.0")
+        assertFalse(dir.resolve("alt.html").exists())
+        assertFalse(dir.resolve("gemSpec_U.html").exists(), "ohne Version unklar, nichts geschrieben")
+        assertFalse(dir.resolve("gemSpec_T.html").exists() || dir.resolve("gemSpec_T.pdf").exists())
+    }
+
+    @Test
+    fun `eine ungültige Quellen-ID schreibt nichts außerhalb von raw`() {
+        assertThrows<IllegalArgumentException> { runScope("../x" to "/p/gemSpec_P_V1.0.0") }
+        assertFalse(root.resolve("runs/r1/x.pdf").exists() || root.resolve("runs/x.pdf").exists())
     }
 }
