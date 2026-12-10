@@ -17,7 +17,7 @@ Dokumentnamen legst du deshalb hier fest und lässt sie mit bestätigen.
 
 ## Eingabe
 
-- Der Satz aus `$ARGUMENTS` ohne `--stop-after` und `--paket`. Das erste Wort darf `neu`, `spec` oder `korrektur` sein. Es ist ein
+- Der Satz aus `$ARGUMENTS` ohne `--stop-after`, `--paket`, `--pakete` und `--weiter`. Das erste Wort darf `neu`, `spec` oder `korrektur` sein. Es ist ein
   Hinweis und kann falsch sein.
 - Ausgabe des Tools `find` (YAML): `mode`, `onlyIds`, `state`, `hits`, `links`, `unlinkedPairs`, `flows`, `rules`, `facts`,
   `unrecognized`, `truncated`. `find` nennt nur Belege und urteilt nie.

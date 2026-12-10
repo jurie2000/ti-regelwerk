@@ -9,6 +9,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 ## Umsetzung
 
+0. In einem Schleifenlauf führt `package-collect` vorher alle Pakete zusammen (`candidates.yaml`, `verified.yaml`, `located.yaml`, `coverage.yaml`); `assign-ids` verlangt das. Ein zweites `package-collect` rechnet den Stand neu.
 1. Script `assign-ids` (`umsetzung/AssignIds.kt`): vergibt die Fakt-IDs deterministisch.
 2. Agent `bearbeiter` (Skill `spec-sync-propose`): gleicht mit dem Bestand ab und schreibt nach `data/`.
 

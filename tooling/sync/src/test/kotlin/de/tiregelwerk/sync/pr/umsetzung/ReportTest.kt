@@ -360,6 +360,20 @@ class ReportTest {
     }
 
     @Test
+    fun `im Schleifenlauf zählen nur abgeschlossene Pakete, extract-input yaml wird nicht gebraucht`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("packages.yaml").writeText(
+            "packages:\n  - {number: 1, sections: []}\n  - {number: 2, sections: [{source: s, section: \"4\"}]}\n  - {number: 3, sections: []}\n",
+        )
+        run.resolve("pakete").createDirectories()
+        assertTrue(report().contains("0 von 3 Paketen bearbeitet."), report())
+        run.resolve("pakete/1").createDirectories()
+        val r = report()
+        assertTrue(r.contains("1 von 3 Paketen bearbeitet."), r)
+        assertTrue(r.contains("- offen: Paket 2: s 4\n") && r.contains("- offen: Paket 3"), r)
+    }
+
+    @Test
     fun `übersprungene Abschnitte stehen im Bericht, Abschnitte ohne skip nicht`() {
         val run = repo.resolve("runs/r1")
         run.resolve("text/gemSpec_X").also { it.createDirectories() }.resolve("toc.yaml").writeText(

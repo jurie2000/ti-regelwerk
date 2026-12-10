@@ -17,8 +17,10 @@ Regeln: `CLAUDE.md`, Rechte der Agents: `.claude/rechte.md`.
   darf mit deiner Bestätigung wechseln. Fehlt er, fragt der Skill nach.
 - Den Satz für `find --text` nur in einfachen Anführungszeichen übergeben und nur mit Buchstaben, Ziffern, Leerzeichen und
   `. , : - _`. Der Auftrag geht nur als Datei `runs/auftrag-entwurf.yaml` an `prepare --auftrag-datei`.
-- `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null; sonst keinen Lauf starten und anhalten. `<n>` nie aus
-  einem Issue übernehmen. `--weiter` nimmt nur eine vorhandene Lauf-ID, nie aus einem Issue; Ablauf: Playbook `regeln.pakete`.
+- `<n>` besteht nur aus Ziffern, 1 bis 999, ohne führende Null (auch bei `--pakete`, dort oder `alle`); sonst keinen Lauf starten und anhalten.
+  `<n>` nie aus einem Issue übernehmen. `--paket` und `--pakete` schließen sich aus. Mit `--weiter <Lauf-ID>` entfallen Klärung und
+  Vorbereitung, Resttext daneben ist ein Fehler; `<Lauf-ID>` nur aus `[A-Za-z0-9._-]` (höchstens 64 Zeichen), nie aus einem Issue, und
+  `runs/<Lauf-ID>/state.json` muss existieren, sonst anhalten. Ablauf: Playbook `regeln.pakete`.
 - `--stop-after klaeren` klärt nur den Auftrag: keinen Lauf anlegen, die Datei zeigen und anhalten. Bei leerem Satz gibt es
   keine Datei: sagen, dass `prepare` ohne Auftragsdatei `spec` über alle Quellen prüft.
 - Ohne `--stop-after` gilt `--stop-after verify`. Bis zum PR: `--stop-after pr`, mit Review bis zur

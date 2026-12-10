@@ -2,7 +2,7 @@ package de.tiregelwerk.sync.pr.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.extract.pruefung.CoverageReport
-import de.tiregelwerk.sync.extract.umsetzung.PackageLoop
+import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
@@ -14,12 +14,13 @@ import java.nio.file.Path
 internal object PackagesReport {
     /** `null`, wenn der Lauf keine Pakete hat (früher Lauf oder kein `agent-input`). */
     fun part(dir: Path): CoverageReport.Part? {
-        val current = Packages.current(dir) ?: return null
+        val looped = Files.isDirectory(dir.resolve(PackageState.DIR))
+        // Im Schleifenlauf zeigt `extract-input.yaml` nur auf das zuletzt bearbeitete Paket; maßgeblich ist `pakete/`.
+        val current = if (looped) null else Packages.current(dir) ?: return null
         val packages = Packages.packages(dir)
         val numbers = packages.map { it.str("number")?.toIntOrNull() }
-        require(current in numbers) { "${Packages.INPUT}: ${Packages.KEY_PACKAGE} steht nicht in ${Packages.FILE}" }
-        val looped = Files.isDirectory(dir.resolve(PackageLoop.DIR))
-        val handled = if (looped) PackageLoop.closed(dir) else listOf(current)
+        require(current == null || current in numbers) { "${Packages.INPUT}: ${Packages.KEY_PACKAGE} steht nicht in ${Packages.FILE}" }
+        val handled = if (current == null) PackageState.closed(dir) else listOf(current)
         val otherPackages = packages.filterIndexed { i, _ -> numbers[i] !in handled }
         val progress = if (looped) "${handled.size} von ${packages.size} Paketen bearbeitet." else "Paket $current von ${packages.size}."
         val md = StringBuilder("### Arbeitspakete\n\n$progress\n")

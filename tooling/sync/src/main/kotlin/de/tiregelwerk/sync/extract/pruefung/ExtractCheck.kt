@@ -1,7 +1,7 @@
 package de.tiregelwerk.sync.extract.pruefung
 
 import com.fasterxml.jackson.databind.JsonNode
-import de.tiregelwerk.sync.extract.umsetzung.PackageLoop
+import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
@@ -15,14 +15,16 @@ private val SECTION = Regex("""\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*""")
 private const val MAX_REASON = 120
 
 internal fun CheckContext.extract() {
-    val used = if (PackageLoop.merged(dir)) emptySet() else PackageLoop.usedIds(dir)
+    val used = if (PackageState.merged(dir)) emptySet() else PackageState.usedIds(dir)
     candidates().forEach { (id, c) ->
         lint("candidates.yaml: ${show(id)}", c.textAt("statement"))
         if (id in
             used
         ) {
             out +=
-                "candidates.yaml: ${show(id)} ist in einem abgeschlossenen Paket schon vergeben (erste freie ID ${PackageLoop.nextId(dir)})"
+                "candidates.yaml: ${show(
+                    id,
+                )} ist in einem abgeschlossenen Paket schon vergeben (erste freie ID ${PackageState.nextId(dir)})"
         }
     }
     coverage()
@@ -33,7 +35,7 @@ private fun CheckContext.coverage() {
     val read = entries("coverage.yaml", "read")
     read.forEachIndexed { i, r -> fields("coverage.yaml: read ${i + 1}", r, "source", "section") }
     val distinct = read.map { it.textAt("source") to it.textAt("section") }.distinct().size
-    val merged = PackageLoop.merged(dir)
+    val merged = PackageState.merged(dir)
     if (!merged && distinct > Packages.MAX_SECTIONS) {
         out += "coverage.yaml: $distinct Abschnitte gelesen, höchstens ${Packages.MAX_SECTIONS} je Paket"
     }

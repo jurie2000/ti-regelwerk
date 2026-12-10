@@ -5,12 +5,12 @@ import de.tiregelwerk.sync.ablauf.pruefung.RunCheck
 import de.tiregelwerk.sync.ablauf.umsetzung.Agent
 import de.tiregelwerk.sync.ablauf.umsetzung.AgentInput
 import de.tiregelwerk.sync.ablauf.umsetzung.CheckUpdates
+import de.tiregelwerk.sync.ablauf.umsetzung.PackageLoop
 import de.tiregelwerk.sync.ablauf.umsetzung.Pipeline
 import de.tiregelwerk.sync.ablauf.umsetzung.Split
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
-import de.tiregelwerk.sync.extract.umsetzung.PackageLoop
 import de.tiregelwerk.sync.fetch.umsetzung.Fetch
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles

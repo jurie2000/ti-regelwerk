@@ -1,7 +1,7 @@
 package de.tiregelwerk.sync.ablauf.umsetzung
 
 import com.fasterxml.jackson.module.kotlin.readValue
-import de.tiregelwerk.sync.extract.umsetzung.PackageLoop
+import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.extract.umsetzung.SectionInput
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
@@ -65,7 +65,7 @@ object AgentInput {
         val head = listOf("Lauf-ID: $runId", "Worktree: $worktree (alle Pfade absolut unter diesem Pfad)")
         val agentLines =
             when (agent) {
-                Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: 1)
+                Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: PackageState.open(dir).firstOrNull() ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
                 Agent.PRUEFER, Agent.ABNAHME -> emptyList()
@@ -111,7 +111,7 @@ object AgentInput {
         require(sources.all { RunFiles.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
         val packages = Packages.of(sources.flatMap { matching(it, keywords) }, SectionInput::chars)
         require(paket in 1..packages.size) { "Paket $paket gibt es nicht (${packages.size} Pakete)" }
-        require(paket !in PackageLoop.closed(dir)) { "Paket $paket ist schon abgeschlossen" }
+        require(paket !in PackageState.closed(dir)) { "Paket $paket ist schon abgeschlossen" }
         require(!dir.resolve("candidates.yaml").exists()) {
             "candidates.yaml eines unfertigen Pakets liegt im Lauf: erst verify und package-close, oder package-reset"
         }
@@ -124,7 +124,7 @@ object AgentInput {
         return listOf(
             "Quellen: ${sources.joinToString()}",
             "Paket: $paket von ${packages.size}",
-            "Erste Kandidaten-ID: ${PackageLoop.nextId(dir)}",
+            "Erste Kandidaten-ID: ${PackageState.nextId(dir)}",
             "Eingabe: $file",
         ) +
             hint +
