@@ -59,6 +59,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    `anchor`, `requirement`, `keyword`, `link`), keine `null`-Werte. `section` muss der des Fakts gleichen, der `link`
    zeigt auf dieselbe Quellversion wie `source.url`.
 7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --offline`). Arbeitet der Lauf in einem Worktree, hängst du `-p <absoluter Worktree-Pfad>` an beide Aufrufe, den Pfad nennt die Hauptsitzung. Rot: einmal nachbessern, sonst melden.
+   Danach prüft die Hauptsitzung mit `check --step propose`. Meldet es etwas, kommen die Meldungen als Befunde zurück; behebe sie wörtlich.
 
 ### IDs der Einträge
 
@@ -97,6 +98,7 @@ Feste Überschriften (Ebene 2), in dieser Reihenfolge, keine anderen, keine fehl
 `## Quellen` (Version, Art, Bereich) · `## Fakten` · `## Modell-Einträge` (Tabelle „Eintrag · Änderung · Beleg“, Beleg = Fakt-ID, Fundstelle
 mit Link) · `## Geprüft, unverändert:` · `## Geklärt` (mit Fundstelle) · `## Folgelauf` · `## Offene Punkte`.
 - `followUp` aus `verified.yaml` nimmst du **nicht** auf und bewertest es nicht; es steht unter `## Folgelauf` (Quelle, Abschnitt, Aussage).
+- Jeder belegte Kandidat, der nicht als Fakt in `data/` steht (weggelassene Dopplung, nicht aufgenommene Lücke, nicht berichtigte Abweichung), wird in `proposal.md` mit Kandidaten-ID oder Fakt-ID genannt, unter `## Folgelauf` oder `### Entscheidung`. Sonst meldet `check --step propose` ihn als fehlend.
 - `## Offene Punkte` hat genau drei Unterüberschriften (Ebene 3): `### Entscheidung` (Auslegung), `### Quelle fehlt` (Dokument fehlt im Lauf),
   `### Datenmodell` (Lücken wie fehlendes `kind`, „Teil von“, Rollen; neue Werte gehören in einen eigenen PR mit Beleg).
 Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst entscheiden.

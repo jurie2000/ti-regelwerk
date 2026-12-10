@@ -56,7 +56,7 @@ class RunCheckTest : CheckTestBase() {
                 PrintStream(ByteArrayOutputStream()),
             )
         assertEquals(0, exit("verify"))
-        assertEquals(1, exit("propose"))
+        assertEquals(1, exit("validate"))
         write("verified.yaml", "- {candidate: K-1}\n")
         assertEquals(1, exit("verify"))
         rd.resolve("verified.yaml").toFile().delete()
@@ -65,7 +65,13 @@ class RunCheckTest : CheckTestBase() {
 
     @Test
     fun `leere oder nur kommentierte Datei ergibt in jedem Schritt genau eine Meldung`() {
-        val files = mapOf("discover" to "auftrag.yaml", "extract" to "coverage.yaml", "verify" to "verified.yaml")
+        val files =
+            mapOf(
+                "propose" to "fact-ids.yaml",
+                "discover" to "auftrag.yaml",
+                "extract" to "coverage.yaml",
+                "verify" to "verified.yaml",
+            )
         for (content in listOf("", "# nur Kommentar\n", "null\n")) {
             setup()
             files.forEach { (step, name) ->

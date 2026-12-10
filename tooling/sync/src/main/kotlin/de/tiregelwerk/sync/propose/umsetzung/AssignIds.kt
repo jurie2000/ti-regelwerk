@@ -1,12 +1,9 @@
 package de.tiregelwerk.sync.propose.umsetzung
 
-import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
-import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
-import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.sections.umsetzung.TocEntry
 import de.tiregelwerk.sync.verify.pruefung.verify
@@ -44,18 +41,13 @@ object AssignIds {
     const val OUTPUT = "fact-ids.yaml"
     private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private val PREFIX = Regex("[A-Z0-9]{2,8}")
-    private val WS = Regex("\\s+")
 
-    private fun norm(s: String?) = s.orEmpty().replace(WS, " ").trim()
+    private fun norm(s: String?) = KeptCandidates.norm(s)
 
     private fun list(
         file: Path,
         key: String,
-    ): List<JsonNode> {
-        val tree = RunFiles.yaml.readTree(file.toFile())
-        if (tree == null || tree.isMissingNode || tree.isNull) return emptyList()
-        return requireNotNull(tree.listAt(key)) { "${file.fileName}: Liste `$key` fehlt" }
-    }
+    ) = KeptCandidates.list(file, key)
 
     /** Vorschlag für den `factPrefix`: Quellen-ID ohne den Anfang bis zum ersten Unterstrich, groß, nur A-Z0-9, höchstens 8 Zeichen. */
     fun proposePrefix(sourceId: String): String {
@@ -82,35 +74,11 @@ object AssignIds {
         return result
     }
 
-    private class Cand(
-        val id: String,
-        val source: String,
-        val section: String,
-        val quote: String,
-        val statement: String,
-        val requirement: String?,
-    )
-
     private fun compute(
         root: Path,
         dir: Path,
     ): FactIds {
-        val verified = list(dir.resolve("verified.yaml"), "verified").associateBy { it.str("candidate") }
-        val located = list(dir.resolve("located.yaml"), "results").associateBy { it.str("candidate") }
-        val all = list(dir.resolve("candidates.yaml"), "candidates")
-        val seen = mutableSetOf<String>()
-        val kept =
-            all.mapNotNull { n ->
-                val id = n.str("id") ?: throw IllegalArgumentException("candidates.yaml: Kandidat ohne id")
-                require(seen.add(id)) { "candidates.yaml: Kandidat $id doppelt" }
-                val v = verified[id]
-                if (v.str("verdict") !in Verdicts.KEPT) return@mapNotNull null
-                val source = n.str("source").orEmpty()
-                require(RunFiles.SOURCE_ID.matches(source)) { "Ungültige Quellen-ID bei $id: $source" }
-                val loc = v?.get("locator")?.takeIf { it.isObject } ?: located[id]?.get("locator")?.takeIf { it.isObject }
-                val statement = Verdicts.adoptedStatement(v.str("verdict"), n.str("statement"), v.str("suggestedStatement"))
-                Cand(id, source, n.str("section").orEmpty(), n.str("quote").orEmpty(), norm(statement), loc.str("requirement"))
-            }
+        val kept = KeptCandidates.read(dir)
         val bySource = kept.groupBy { it.source }.toSortedMap()
         val (prefixes, proposed) = prefixes(root, bySource.keys)
         val entries = bySource.flatMap { (source, cands) -> assign(root, dir, source, prefixes.getValue(source), cands) }
@@ -156,7 +124,7 @@ object AssignIds {
         dir: Path,
         source: String,
         prefix: String,
-        cands: List<Cand>,
+        cands: List<KeptCandidate>,
     ): List<FactIdEntry> {
         val toc = readToc(dir, source)
         val texts = mutableMapOf<String, String?>()
@@ -169,12 +137,12 @@ object AssignIds {
                 }
             }
 
-        fun position(c: Cand) = text(c.section)?.let { Locate.find(it, c.quote)?.first } ?: Int.MAX_VALUE
+        fun position(c: KeptCandidate) = text(c.section)?.let { Locate.find(it, c.quote)?.first } ?: Int.MAX_VALUE
 
-        fun sectionIndex(c: Cand) = toc.indexOfFirst { it.number == c.section }.let { if (it < 0) Int.MAX_VALUE else it }
+        fun sectionIndex(c: KeptCandidate) = toc.indexOfFirst { it.number == c.section }.let { if (it < 0) Int.MAX_VALUE else it }
         val ordered =
             cands.sortedWith(
-                compareBy<Cand> { sectionIndex(it) }
+                compareBy<KeptCandidate> { sectionIndex(it) }
                     .thenBy { if (sectionIndex(it) == Int.MAX_VALUE) it.section else "" }
                     .thenBy { position(it) }
                     .thenBy { it.id },

@@ -15,6 +15,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 0. In einem Schleifenlauf führt `package-collect` vorher alle Pakete zusammen (`candidates.yaml`, `verified.yaml`, `located.yaml`, `coverage.yaml`); `assign-ids` verlangt das. Ein zweites `package-collect` rechnet den Stand neu.
 1. Script `assign-ids` (`umsetzung/AssignIds.kt`): vergibt die Fakt-IDs deterministisch.
 2. Agent `bearbeiter` (Skill `spec-sync-propose`): gleicht mit dem Bestand ab und schreibt nach `data/`.
+3. `check --step propose` (`pruefung/ProposeCheck.kt`): gleicht den Entwurf mit dem Lauf ab (siehe Prüfung).
 
 ## Modus korrektur: Berichtigen und Lücke füllen
 
@@ -28,7 +29,11 @@ dass ein neuer Fakt denselben Typ trägt wie die geänderten Einträge des PR.
 
 ## Prüfung
 
-Kein eigener Prüfschritt, geprüft wird in `validate` und `review`.
+`check --step propose` prüft, ob der Entwurf zum Lauf passt: Jeder belegte Kandidat steht als Fakt mit der vergebenen ID da
+(oder `proposal.md` nennt die Kandidaten- oder Fakt-ID, etwa als Dopplung oder Folgelauf), die Aussage ist die übernommene, der `locator` der aus
+`verified.yaml`, `lastChange.type` der Modus des Laufs und bei `spec` der alte Fakt `entfallen`. Fakt-IDs, die `assign-ids` nicht
+vergeben hat, ein abweichender `factPrefix` und eine `proposal.md` mit falschen oder leeren Abschnitten werden gemeldet. Die Prüfung läuft gleich nach dem Agenten; Änderungen aus dem Review (`fix`) wertet sie nicht. Schema,
+Reihenfolge und Textregeln prüft weiter der Validator in `validate`, die fachliche Prüfung bleibt in `review`.
 
 ## Wer liest das Ergebnis
 

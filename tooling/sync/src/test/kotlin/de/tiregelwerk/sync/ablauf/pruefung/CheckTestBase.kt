@@ -7,6 +7,13 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 
+/** Gültiger `proposal.md`: feste Überschriften, leere Abschnitte mit „Keine.“. */
+internal val PROPOSAL =
+    listOf("Quellen", "Fakten", "Modell-Einträge", "Geprüft, unverändert:", "Geklärt", "Folgelauf").joinToString("") {
+        "## $it\n\nKeine.\n\n"
+    } +
+        "## Offene Punkte\n\n" + listOf("Entscheidung", "Quelle fehlt", "Datenmodell").joinToString("") { "### $it\n\nKeine.\n\n" }
+
 /** Gemeinsamer Lauf `r1` mit gültigen Ausgaben aller geprüften Schritte. */
 abstract class CheckTestBase {
     @TempDir
@@ -38,6 +45,8 @@ abstract class CheckTestBase {
         write("coverage.yaml", "read:\n  - {source: gemSpec_KT, section: \"1.1\"}\nrejected: []\n")
         write("verified.yaml", "- {candidate: K-1, verdict: belegt, reason: Steht da.}\n")
         write("auftrag.yaml", "mode: neu\narea: Test\nkeywords: [a, b, c]\n")
+        write("fact-ids.yaml", "prefixes: {}\nproposedPrefixes: {}\nids: []\n")
+        write("proposal.md", PROPOSAL)
         copyFixtureData(root)
     }
 }
