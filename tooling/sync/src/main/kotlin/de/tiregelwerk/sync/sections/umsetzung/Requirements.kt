@@ -17,6 +17,14 @@ object Requirements {
     /** Endmarke eines Anforderungsblocks; Text danach gehört zu keiner Anforderung. */
     internal const val REQ_END = "[<=]"
 
+    private val SUFFIX = Regex("""-\d+$""")
+
+    /** Andere IDs derselben Anforderung (`A_1` und `A_1-02` sind Fassungen voneinander), sortiert; leer ohne Fassung. */
+    fun variants(
+        ids: Collection<String>,
+        id: String,
+    ): List<String> = ids.filter { it != id && it.replace(SUFFIX, "") == id.replace(SUFFIX, "") }.distinct().sorted()
+
     fun of(section: Section): List<Requirement> =
         REQ_HEADING
             .findAll(section.text)

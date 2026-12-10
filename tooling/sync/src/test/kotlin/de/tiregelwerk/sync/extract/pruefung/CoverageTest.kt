@@ -182,6 +182,39 @@ class CoverageTest {
         assertTrue(text.contains("A_3") && text.contains("section: \"2.2\"") && text.contains("violations: []"), text)
     }
 
+    private fun withVariant(note: String) {
+        fixture(
+            """
+            read:
+              - {source: gemSpec_KT, section: "2.1"}
+            rejected:
+              - {id: A_3, reason: Tabelle}
+              - {id: A_1-02, reason: "andere Fassung, nur als note"}
+            """,
+        )
+        val req = runDir.resolve("text/gemSpec_KT/requirements.yaml")
+        req.writeText(req.readText() + "  - {id: A_1-02, section: \"2.1\", title: Fassung}\n")
+        val cand = runDir.resolve("candidates.yaml")
+        cand.writeText(cand.readText().replaceFirst("note: null", "note: $note"))
+    }
+
+    @Test
+    fun `Fassung ohne note ist ein Verstoß, mit note die ID nennt nicht`() {
+        withVariant("null")
+        val v = Coverage.run(root, "r1").violations.single()
+        assertTrue(v.contains("K-001") && v.contains("A_1-02"), v)
+        withVariant("\"Gilt laut A_1-02 erst ab V2.\"")
+        assertEquals(emptyList(), Coverage.run(root, "r1").violations)
+    }
+
+    @Test
+    fun `variants kennt nur gleiche Basis, nicht Präfix oder andere Nummer`() {
+        val ids = listOf("TIP1-A_4538", "TIP1-A_4538-02", "TIP1-A_45", "A_4538", "TIP1-A_4538-03")
+        assertEquals(listOf("TIP1-A_4538", "TIP1-A_4538-03"), Requirements.variants(ids, "TIP1-A_4538-02"))
+        assertEquals(emptyList(), Requirements.variants(ids, "TIP1-A_45"))
+        assertEquals(emptyList(), Requirements.variants(listOf("A_1-02"), "A_1-02"))
+    }
+
     @Test
     fun `offene Anforderung ist ein Verstoß`() {
         fixture(

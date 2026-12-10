@@ -41,6 +41,9 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
    wird Nebensächliches gekürzt, nie die Bedingung; bleibt sie zu lang, unter `auffaelligkeiten` melden.
    Was dieselbe Anforderung einschränkt, steht in der Aussage. Was erst eine andere Anforderung oder ein anderer
    Abschnitt einschränkt (Variante, Folgeschritt), kommt als `note` mit Fundstelle.
+   Gibt es zu einer Anforderung weitere Fassungen (`A_1` und `A_1-02` in `requirements.yaml`), wird jede einzeln
+   aufgenommen und die Geltung aus dem Titel (z. B. „ab PTV4“) steht in der Aussage. Die `note` jedes dieser Kandidaten
+   nennt die anderen Fassungen; `coverage` meldet es sonst. Eine Geltung, die die Stelle nicht nennt, wird nicht ergänzt.
    Zeichen mit festgelegter Bedeutung in der Quelle (z. B. `•` oder `0x0B` in Anzeigetabellen) werden nur gedeutet, wenn
    die Festlegung in einem gelesenen Abschnitt steht. Sonst bleibt das Zeichen aus dem `statement` heraus (den Sachverhalt
    ohne Deutung beschreiben) und steht in der `note` als Text, z. B. „Zeichen 0x0B, Bedeutung nicht festgelegt“.
