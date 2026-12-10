@@ -58,7 +58,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 6. `locator` aus `verified.yaml` (ohne `quote`) als optionales Feld am Fakt übernehmen: nur gesetzte Felder (`section`, `page`,
    `anchor`, `requirement`, `keyword`, `link`), keine `null`-Werte. `section` muss der des Fakts gleichen, der `link`
    zeigt auf dieselbe Quellversion wie `source.url`.
-7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --offline`). Arbeitet der Lauf in einem Worktree, hängst du `-p <absoluter Worktree-Pfad>` an beide Aufrufe, den Pfad nennt die Hauptsitzung. Rot: einmal nachbessern, sonst melden.
+7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --args=". --base origin/main" --offline`, der PR-Modus prüft `revision`, `previous` und `lastChange.type`). Arbeitet der Lauf in einem Worktree, hängst du `-p <absoluter Worktree-Pfad>` an beide Aufrufe, den Pfad nennt die Hauptsitzung. Rot: einmal nachbessern, sonst melden.
 
 Nur im Schritt `propose`: Die Hauptsitzung prüft danach mit `check --step propose` und gibt Meldungen einmal an dich zurück; behebe sie wörtlich.
 Im Schritt `fix` läuft diese Prüfung nicht. Weicht kein Kandidat ab und du änderst nichts, schreibst du keine `proposal.md` und die Prüfung entfällt.

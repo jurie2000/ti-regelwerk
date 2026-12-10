@@ -26,7 +26,7 @@ Arbeite nach dem Skill `spec-sync-propose` und den Regeln in `CLAUDE.md`.
 
 - Fakt-IDs und `factPrefix` kommen aus `runs/<id>/fact-ids.yaml` (Werkzeug `assign-ids`). Übernimm sie unverändert,
   vergib keine eigenen IDs. Fehlt die Datei, melde das, statt IDs zu raten.
-- Prüfe dein Ergebnis mit `./gradlew check --offline`; im Worktree mit `-p <absoluter Worktree-Pfad>` (nennt die Hauptsitzung).
+- Prüfe dein Ergebnis mit `./gradlew check --offline` und dem Validator mit PR-Modus (`./gradlew :tooling:validate:run --args=". --base origin/main" --offline`); im Worktree mit `-p <absoluter Worktree-Pfad>` (nennt die Hauptsitzung).
 
 ## Grenzen
 

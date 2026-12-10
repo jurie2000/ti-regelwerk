@@ -28,7 +28,7 @@ import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.validate.Review
 import de.tiregelwerk.validate.Severity
-import de.tiregelwerk.validate.Validator
+import de.tiregelwerk.validate.findings
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -48,6 +48,8 @@ class Pipeline(
     private val fixtures: Path,
     private val schemaDir: Path = root.resolve("schema"),
     private val today: LocalDate = LocalDate.now(),
+    /** Git-Stand für den PR-Modus des Validators in `validate` (echter Lauf: `origin/main`); `null` ohne Git. */
+    private val base: String? = null,
 ) {
     internal sealed interface Outcome {
         data class Done(
@@ -207,9 +209,11 @@ class Pipeline(
     }
 
     private fun validate(): Outcome {
-        val errors = Validator.validate(root, schemaDir, today).filter { it.severity == Severity.ERROR }
+        val errors = findings(root, base, schemaDir, today).filter { it.severity == Severity.ERROR }
         require(errors.isEmpty()) { "Validator: ${errors.size} Fehler, erster: ${errors.first()}" }
-        return Outcome.Done("Validator ohne Fehler (./gradlew check läuft im Trockenlauf nicht)")
+        return Outcome.Done(
+            "Validator ohne Fehler${if (base == null) "" else ", PR-Modus gegen $base"} (./gradlew check läuft im Trockenlauf nicht)",
+        )
     }
 
     private fun pr(): Outcome {

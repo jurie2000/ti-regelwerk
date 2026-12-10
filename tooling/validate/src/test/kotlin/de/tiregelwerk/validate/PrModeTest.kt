@@ -153,6 +153,28 @@ class PrModeTest {
     }
 
     @Test
+    fun `a new untracked file is checked like a changed one`() {
+        val dir = repo()
+        edit(
+            dir,
+            zugang,
+            "basedOn: [F-BSP-002]\nstatus: bestätigt\nvalidFrom: 2020-01-01\nrevision: 1\nlastChange: { type: neu, date: 2026-11-28 }",
+            "basedOn: [F-BSP-002]\nstatus: bestätigt\nvalidFrom: 2020-01-01\n$bumpedZugang",
+        )
+        val fresh = "data/facts/gemSpec_Neu.yaml"
+        dir.resolve(fresh).writeText(
+            "- id: F-BSP-004\n  source: gemSpec_Beispiel\n  section: \"4.4\"\n" +
+                "  statement: Das Terminal meldet seinen Status an den Zugang.\n" +
+                "  revision: 1\n  lastChange: { type: neu, date: 2026-12-02 }\n",
+        )
+        val findings = PrMode.check(dir, "main")
+        assertTrue(
+            findings.any { it.file == fresh && "Neuer Fakt F-BSP-004 hat den Typ neu" in it.message && it.severity == Severity.ERROR },
+            "$findings",
+        )
+    }
+
+    @Test
     fun `a new fact next to a spec pr must carry spec, and a pr without changed entries is not checked`() {
         val spec = gapFill(entryTail = "revision: 2\nlastChange: { type: spec, date: 2026-12-02, note: Neue Fassung. }")
         assertTrue(PrMode.check(spec, "main").any { "Neuer Fakt F-BSP-004 hat den Typ korrektur" in it.message })
