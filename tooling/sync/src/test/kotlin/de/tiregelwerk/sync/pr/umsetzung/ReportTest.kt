@@ -1,8 +1,6 @@
 package de.tiregelwerk.sync.pr.umsetzung
 
-import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
-import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import org.junit.jupiter.api.BeforeEach
@@ -11,7 +9,6 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Files
 import java.nio.file.Path
-import java.time.LocalDate
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -430,33 +427,6 @@ class ReportTest {
     }
 
     @Test
-    fun `pr hängt den Bericht an den PR-Text und legt pruefbericht md ab`() {
-        repo.resolve("runs/r1/proposal.md").writeText("# Vorschlag\nText.\n")
-        val calls = mutableListOf<String>()
-        val runner =
-            Runner { dir, cmd ->
-                if (cmd[0] != "gh") {
-                    SystemRunner.run(dir, cmd)
-                } else {
-                    if (cmd.getOrNull(1) == "pr") calls += Path.of(cmd[cmd.indexOf("--body-file") + 1]).readText()
-                    ProcResult(0, if (cmd.getOrNull(2) == "list") "[{\"name\":\"neu\"}]" else "https://github.com/x/y/pull/1\n", "")
-                }
-            }
-        // origin für den Push
-        val remote = tmp.resolve("remote.git").also { it.createDirectories() }
-        SystemRunner.run(remote, listOf("git", "init", "-q", "--bare"))
-        sh("git", "remote", "add", "origin", remote.toString())
-        val result = Pr.run(repo, "r1", runner, LocalDate.parse("2026-12-07"))
-        assertEquals("https://github.com/x/y/pull/1", result.url)
-        val body = calls.single()
-        assertTrue(body.startsWith("# Vorschlag\nText.\n\n---\n\n## Prüfbericht"))
-        assertEquals(
-            repo.resolve("runs/r1/pruefbericht.md").readText().trimEnd(),
-            body.substringAfter("\n\n---\n\n").trimEnd(),
-        )
-    }
-
-    @Test
     fun `beantwortete Fragen stehen getrennt, Entscheidungen bleiben in Was prüfen`() {
         val f = repo.resolve("runs/r1/verified.yaml")
         val old = "questions: [{q: \"Gilt das auch beim TI-Gateway?\", blocking: nein}]"
@@ -571,30 +541,6 @@ class ReportTest {
     @Test
     fun `ohne followUp gibt es keinen Abschnitt Folgelauf`() {
         assertTrue("### Folgelauf" !in report())
-    }
-
-    @Test
-    fun `proposal md ohne die festen Überschriften erzeugt einen Eintrag, der die fehlenden nennt`() {
-        repo.resolve("runs/r1/proposal.md").writeText("# Titel\n\n## Quellen\n\n## Compare\n\n## Geklärt\n")
-        val check = checkPart()
-        assertTrue(
-            check.contains(
-                "`proposal.md` fehlt: `## Fakten`, `## Modell-Einträge`, `## Geprüft, unverändert:`, `## Folgelauf`, `## Offene Punkte`",
-            ),
-            check,
-        )
-        assertTrue("`## Quellen`" !in check && "`## Geklärt`" !in check, check)
-    }
-
-    @Test
-    fun `proposal md mit allen festen Überschriften bleibt ohne Eintrag`() {
-        repo.resolve("runs/r1/proposal.md").writeText(Report.PROPOSAL_HEADINGS.joinToString("\n\n") + "\n")
-        assertTrue("proposal.md" !in checkPart())
-    }
-
-    @Test
-    fun `ohne proposal md gibt es keinen Eintrag zu den Überschriften`() {
-        assertTrue("proposal.md" !in checkPart())
     }
 
     @Test

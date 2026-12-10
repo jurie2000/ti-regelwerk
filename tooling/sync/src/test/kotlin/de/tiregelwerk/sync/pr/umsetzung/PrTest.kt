@@ -20,6 +20,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class PrTest {
+    private companion object {
+        /** Alle festen Überschriften von `proposal.md`, damit `check --step propose` grün ist. */
+        val PROPOSAL =
+            "# Vorschlag\nEintrag X geändert.\n\n" +
+                listOf("Quellen", "Fakten", "Modell-Einträge", "Geprüft, unverändert:", "Geklärt", "Folgelauf").joinToString("") {
+                    "## $it\n\nKeine.\n\n"
+                } +
+                "## Offene Punkte\n\n" + listOf("Entscheidung", "Quelle fehlt", "Datenmodell").joinToString("") { "### $it\n\nKeine.\n\n" }
+    }
+
     @TempDir
     lateinit var tmp: Path
 
@@ -31,6 +41,8 @@ class PrTest {
     private class Fake(
         val labels: String = """[{"name":"bug"}]""",
         val ghMissing: Boolean = false,
+        val loggedIn: Boolean = true,
+        val openPr: String? = null,
     ) : Runner {
         val ghCalls = mutableListOf<List<String>>()
         var bodyAtCreate: String? = null
@@ -43,8 +55,9 @@ class PrTest {
             if (ghMissing) throw IOException("gh: not found")
             ghCalls += cmd
             return when {
-                cmd[1] == "--version" -> ProcResult(0, "gh 2.0", "")
+                cmd[1] == "auth" -> if (loggedIn) ProcResult(0, "Logged in", "") else ProcResult(1, "", "not logged in")
                 cmd[1] == "label" && cmd[2] == "list" -> ProcResult(0, labels, "")
+                cmd[1] == "pr" && cmd[2] == "list" -> ProcResult(0, if (openPr == null) "[]" else """[{"url":"$openPr"}]""", "")
                 cmd[1] == "pr" -> {
                     bodyAtCreate = Path.of(cmd[cmd.indexOf("--body-file") + 1]).readText()
                     ProcResult(0, "Creating pull request\nhttps://github.com/x/y/pull/9\n", "")
@@ -80,7 +93,10 @@ class PrTest {
         git("commit", "-q", "-m", "start")
         val run = repo.resolve("runs/r1").also { it.createDirectories() }
         run.resolve("auftrag.yaml").writeText("mode: spec\narea: Kartenterminal und Konnektor\nkeywords: [Kartenterminal]\n")
-        run.resolve("proposal.md").writeText("# Vorschlag\nEintrag X geändert.\n")
+        run.resolve("proposal.md").writeText(PROPOSAL)
+        run.resolve("candidates.yaml").writeText("candidates: []\n")
+        run.resolve("verified.yaml").writeText("[]\n")
+        run.resolve("fact-ids.yaml").writeText("prefixes: {}\nproposedPrefixes: {}\nids: []\n")
         repo.resolve("data/a.yaml").writeText("a: 2\n")
         repo.resolve("README.md").writeText("neu, nicht Teil des Laufs\n")
     }
@@ -109,11 +125,15 @@ class PrTest {
     }
 
     @Test
-    fun `Prüfbericht wird an den PR-Text angehängt, vorhandenes Label wird nicht neu angelegt`() {
-        repo.resolve("runs/r1/pruefbericht.md").writeText("## Prüfbericht\nF-1 belegt\n")
+    fun `der erzeugte Prüfbericht wird an den PR-Text angehängt, vorhandenes Label wird nicht neu angelegt`() {
         val gh = Fake(labels = """[{"name":"spec"}]""")
         Pr.run(repo, "r1", gh, today)
-        assertTrue(gh.bodyAtCreate!!.contains("Eintrag X geändert.\n\n---\n\n## Prüfbericht\nF-1 belegt"))
+        assertTrue(gh.bodyAtCreate!!.contains("\n\n---\n\n## Prüfbericht\n\n- **Modus:** spec"), gh.bodyAtCreate)
+        assertEquals(gh.bodyAtCreate, repo.resolve("runs/r1/pr-body.md").readText())
+        assertEquals(
+            repo.resolve("runs/r1/pruefbericht.md").readText().trimEnd(),
+            gh.bodyAtCreate!!.substringAfter("\n\n---\n\n").trimEnd(),
+        )
         assertTrue(gh.ghCalls.none { it.take(3) == listOf("gh", "label", "create") })
     }
 
@@ -172,7 +192,7 @@ class PrTest {
             "ids:\n" + numbers.joinToString("") { "- {candidate: K-$it, id: F-S-$it, source: s, change: neu}\n" },
         )
         repo.resolve("data/facts").createDirectories().resolve("s.yaml").writeText(
-            numbers.joinToString("") { "- {id: F-S-$it, statement: $long $it}\n" },
+            numbers.joinToString("") { "- {id: F-S-$it, statement: $long $it, lastChange: {type: spec}}\n" },
         )
         repo.resolve("data/facts/s.yaml").toFile().appendText("- {id: F-S-401, statement: ohne Kandidat}\n")
         val gh = Fake()
@@ -189,21 +209,73 @@ class PrTest {
     }
 
     @Test
-    fun `zu langer handgeschriebener Bericht bricht ab, ohne Branch anzulegen`() {
-        repo.resolve("runs/r1/pruefbericht.md").writeText("x".repeat(65000))
-        val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
-        assertTrue(e.message!!.startsWith("PR-Text zu lang"))
-        assertEquals("main", git("rev-parse", "--abbrev-ref", "HEAD"))
-    }
-
-    @Test
-    fun `PR-Text mit genau 65000 Zeichen wird unverändert angenommen`() {
-        val proposal = "# Vorschlag"
-        repo.resolve("runs/r1/proposal.md").writeText(proposal)
-        repo.resolve("runs/r1/pruefbericht.md").writeText("x".repeat(65000 - proposal.length - "\n\n---\n\n".length))
+    fun `PR-Text mit genau 65000 Zeichen wird unverändert angenommen, einer mehr nicht`() {
+        val proposalFile = repo.resolve("runs/r1/proposal.md")
+        val base = PROPOSAL.trimEnd()
+        val sep = "\n\n---\n\n".length
+        // Der Bericht hängt nicht vom Text von proposal.md ab; seine Länge ergibt sich aus einem Probelauf.
+        val report = Report.build(repo, "r1")!!.trimEnd().length
+        proposalFile.writeText(base + "x".repeat(65000 - base.length - sep - report))
         val gh = Fake()
         Pr.run(repo, "r1", gh, today)
         assertEquals(65000, gh.bodyAtCreate!!.length)
+
+        git("checkout", "-q", "main")
+        git("branch", "-D", "sync/spec-2026-12-07-kartenterminal-und-konnektor")
+        repo.resolve("data/a.yaml").writeText("a: 2\n")
+        proposalFile.writeText(base + "x".repeat(65001 - base.length - sep - report))
+        val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertTrue(e.message!!.startsWith("PR-Text zu lang"), e.message)
+    }
+
+    @Test
+    fun `Push scheitert, ohne Absturz bleiben Branch und Commit bleiben, Hinweis nennt den Fehler`() {
+        git("remote", "set-url", "origin", tmp.resolve("gibt-es-nicht.git").toString())
+        val r = Pr.run(repo, "r1", Fake(), today)
+        assertNull(r.url)
+        assertTrue(r.note!!.contains("git push"), r.note)
+        assertTrue(r.note!!.contains("pr --run r1"), r.note)
+        assertEquals(r.branch, git("rev-parse", "--abbrev-ref", "HEAD"))
+        assertEquals(r.commit, git("rev-parse", "HEAD"))
+    }
+
+    @Test
+    fun `zweiter Aufruf nach einem Fehler setzt auf dem Branch auf, ohne neuen Commit`() {
+        val good = remote.toString()
+        git("remote", "set-url", "origin", tmp.resolve("gibt-es-nicht.git").toString())
+        val first = Pr.run(repo, "r1", Fake(), today)
+        git("remote", "set-url", "origin", good)
+        val gh = Fake()
+        val second = Pr.run(repo, "r1", gh, today.plusDays(1))
+        assertEquals(first.branch, second.branch, "Datum im Namen darf nicht neu berechnet werden")
+        assertEquals(first.commit, second.commit)
+        assertEquals("https://github.com/x/y/pull/9", second.url)
+        assertEquals("2", git("rev-list", "--count", "HEAD"), "start + ein Commit des Laufs")
+        assertEquals(first.commit, SystemRunner.run(remote, listOf("git", "rev-parse", first.branch)).out.trim())
+    }
+
+    @Test
+    fun `gibt es zum Branch schon einen offenen PR, wird er zurückgegeben statt einen zweiten anzulegen`() {
+        val gh = Fake(openPr = "https://github.com/x/y/pull/5")
+        val r = Pr.run(repo, "r1", gh, today)
+        assertEquals("https://github.com/x/y/pull/5", r.url)
+        assertTrue(gh.ghCalls.none { it.take(3) == listOf("gh", "pr", "create") })
+    }
+
+    @Test
+    fun `gh nicht angemeldet, nichts wird gepusht, Branch bleibt lokal`() {
+        val r = Pr.run(repo, "r1", Fake(loggedIn = false), today)
+        assertNull(r.url)
+        assertTrue(r.note!!.contains("nicht angemeldet"), r.note)
+        assertEquals("", SystemRunner.run(remote, listOf("git", "branch", "--list")).out.trim())
+    }
+
+    @Test
+    fun `proposal md ohne die festen Überschriften bricht ab, ohne Branch`() {
+        repo.resolve("runs/r1/proposal.md").writeText("# Vorschlag\n\n## Quellen\n\nKeine.\n")
+        val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertTrue(e.message!!.contains("Überschriften"), e.message)
+        assertEquals("main", git("rev-parse", "--abbrev-ref", "HEAD"))
     }
 
     @Test
