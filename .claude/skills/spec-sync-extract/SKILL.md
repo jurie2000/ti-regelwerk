@@ -46,7 +46,7 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
    ein Kandidat (das `quote` aus diesem Text) oder der Abschnitt unter `rejectedText` mit kurzem Grund.
 8. Kein `confidence`.
 
-Format (Liste, IDs `K-001` aufsteigend im Lauf):
+Format (Liste, IDs aufsteigend ab „Erste Kandidaten-ID“ im Auftrag, `K-001` im ersten Paket; nie eine ID eines früheren Pakets):
 
 ```yaml
 - id: K-007

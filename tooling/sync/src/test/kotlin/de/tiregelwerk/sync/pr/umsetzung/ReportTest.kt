@@ -345,6 +345,21 @@ class ReportTest {
     }
 
     @Test
+    fun `nach der Paket-Schleife nennt der Bericht die bearbeiteten und offenen Pakete`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("extract-input.yaml").writeText("package: 2\npackages: 3\nsections: []\n")
+        run.resolve("packages.yaml").writeText(
+            "packages:\n  - {number: 1, sections: []}\n  - {number: 2, sections: []}\n  - {number: 3, sections: [{source: s, section: \"9\"}]}\n",
+        )
+        run.resolve("pakete/1").createDirectories()
+        run.resolve("pakete/2").createDirectories()
+        val r = report()
+        assertTrue(r.contains("2 von 3 Paketen bearbeitet."), r)
+        assertTrue(r.contains("- offen: Paket 3: s 9\n"), r)
+        assertTrue(!r.contains("- offen: Paket 1"), r)
+    }
+
+    @Test
     fun `übersprungene Abschnitte stehen im Bericht, Abschnitte ohne skip nicht`() {
         val run = repo.resolve("runs/r1")
         run.resolve("text/gemSpec_X").also { it.createDirectories() }.resolve("toc.yaml").writeText(

@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.propose.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.extract.umsetzung.PackageLoop
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
@@ -74,6 +75,9 @@ object AssignIds {
         runId: String,
     ): FactIds {
         val dir = RunFiles.runDir(root, runId)
+        PackageLoop.open(dir).let {
+            require(it.isEmpty()) { "Pakete offen: ${it.joinToString()} (extract, verify, package-close, package-collect)" }
+        }
         requireCheck(root, runId) { verify(complete = false) }
         val result = compute(root, dir)
         RunFiles.writeYaml(dir.resolve(OUTPUT), result)

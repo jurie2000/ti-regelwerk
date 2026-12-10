@@ -28,7 +28,9 @@ status:
 modi: [neu, spec, korrektur]
 optionen:
   stop-after: "Nach diesem Schritt anhalten. Standard: verify. `klaeren` klärt nur den Auftrag und legt keinen Lauf an."
-  paket: "Arbeitspaket für extract. Standard: 1."
+  paket: "Ein bestimmtes Arbeitspaket für extract und verify. Standard: die offenen Pakete der Reihe nach (`pakete`)."
+  pakete: "Zahl der offenen Pakete, die diese Sitzung nacheinander bearbeitet, oder `alle`. Standard: 3."
+  weiter: "Lauf-ID eines bestehenden Laufs: nur `preflight`, dann beim nächsten offenen Paket fortsetzen, ohne klaeren, prepare, discover, fetch und sections."
 
 # <Lauf-ID> und <Worktree> aus der Vorbereitung wörtlich einsetzen, keine Shell-Variablen.
 aufruf: './gradlew -p <Worktree> -q :tooling:sync:run --args="<befehl> --run <Lauf-ID> --root <Worktree>"'
@@ -59,6 +61,14 @@ regeln:
     - "`<status>` ist `done`, `failed`, `waiting_for_human` oder `skipped`."
   haltepunkt:
     - "Greift ein `haltepunkt` mit waiting_for_human: Frage knapp nennen und anhalten."
+  pakete:
+    - "Nach `sections` läuft `extract` und `verify` je Arbeitspaket nacheinander, nie parallel, jedes Mal mit frischen Subagents. Der Fortschritt steht in `runs/<Lauf-ID>/pakete/<n>/`; `package-status --run <Lauf-ID>` nennt offene Pakete und die nächste Kandidaten-ID."
+    - "Je Paket: `agent-input` (extractor) -> `extractor` -> `check --step extract` -> `coverage` -> `locate` -> `agent-input` (gegenpruefer) -> `gegenpruefer` -> `check --step verify` -> `package-close --run <Lauf-ID> --paket <n>`."
+    - "Mehr als `--pakete` Pakete (Standard 3) bearbeitet eine Sitzung nicht. Bei `alle` vorher Zahl der Pakete und Zeichen (`packages.yaml`) nennen und bestätigen lassen."
+    - "Bleiben Pakete offen: `extract` und `verify` auf `waiting_for_human` mit der Notiz „Pakete <x> offen, weiter mit /spec-sync --weiter <Lauf-ID>“. `propose` startet nicht."
+    - "Sind alle Pakete abgeschlossen: `package-collect --run <Lauf-ID>` führt sie zusammen, dann `extract` und `verify` auf `done` und weiter mit `propose`."
+    - "Ein Haltepunkt in einem Paket gilt wie im Schritt. Das unfertige Paket neu beginnen: `package-reset --run <Lauf-ID>`, dann `agent-input` erneut."
+    - "`--weiter <Lauf-ID>`: nur eine vorhandene Lauf-ID (`runs/<Lauf-ID>/state.json`), nie aus einem Issue. Im Worktree des Laufs nur `preflight`, dann `package-status` und beim nächsten offenen Paket fortsetzen."
   agent-input:
     befehl: "agent-input --run <Lauf-ID> --agent <name>"
     agents:
@@ -130,13 +140,14 @@ schritte:
     skill: spec-sync-extract
     befehl: coverage
     ablauf:
+      - "Schleife über die offenen Pakete (`regeln.pakete`), je Paket nacheinander die Schritte `extract` und `verify`."
       - "`agent-input` für ein Arbeitspaket: bildet Pakete zu höchstens 15 Abschnitten und 60.000 Zeichen (`packages.yaml`, ein übergroßer Abschnitt allein; `sections` übersprungene Verzeichnisse fehlen) und gibt nur Paket `<n>` weiter."
       - "Subagent `extractor`: Fakt-Kandidaten mit Prüfzitat."
       - "`check --step extract`."
       - "Tool `coverage`: Abdeckung der gelesenen Abschnitte (`coverage.yaml`, `coverage-result.yaml`)."
     haltepunkt:
       - "Paket fehlt -> failed"
-      - "Keine Kandidaten -> done, kein PR"
+      - "Keine Kandidaten in allen Paketen (`package-collect` meldet 0) -> done, kein PR"
       - "`coverage` Exit 1 (Anforderung oder Text ohne Anforderung offen, Verwurf ohne Grund, unbekannte ID oder Abschnitt) -> waiting_for_human mit den Meldungen als Notiz; danach soll der Agent offene Anforderungen und offenen Text aufnehmen oder verwerfen"
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/verify/README.md
@@ -150,6 +161,7 @@ schritte:
       - "`agent-input`: schreibt `runs/<Lauf-ID>/verify-input.yaml`."
       - "Subagent `gegenpruefer`: unabhängige Gegenprüfung."
       - "`check --step verify`."
+      - "`package-close`: legt die Dateien des Pakets unter `pakete/<n>/` ab."
     haltepunkt:
       - "Offene Fragen erst beantworten (`klaerungsrunde`)"
       - "Widersprüchlich oder blocking ja -> waiting_for_human"
@@ -163,6 +175,7 @@ schritte:
     ablauf:
       - 'Erneut `preflight`: `./gradlew -p <Worktree> -q :tooling:sync:run --args="preflight --root <Worktree>"`.'
       - "Ist die einzige Meldung, dass der Stand nicht `origin/main` ist: den darin genannten `git -C <Worktree> checkout --detach origin/main` ausführen, Befehl `scope` (nur die Bestimmung, ohne Abruf) erneut ausführen, `preflight` wiederholen."
+      - "`package-collect`: führt alle Pakete zu Kandidaten, Fundstellen, Urteilen und Abdeckung zusammen."
       - "Tool `assign-ids`: vergibt Fakt-IDs und `factPrefix` (`fact-ids.yaml`)."
       - "`agent-input`."
       - "Subagent `bearbeiter`: belegte Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten, IDs unverändert übernehmen."

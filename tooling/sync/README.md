@@ -7,10 +7,10 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (A
 ## Start
 
 ```
-/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--stop-after <schritt|klaeren>]
+/spec-sync [neu|spec|korrektur] [Text] [--paket <n>] [--pakete <n|alle>] [--weiter <Lauf-ID>] [--stop-after <schritt|klaeren>]
 ```
 
-`--paket <n>` wählt das Arbeitspaket (Standard 1), siehe Schritt 5. `--stop-after klaeren` klärt nur den Auftrag und legt keinen Lauf an.
+`extract` und `verify` laufen je Arbeitspaket nacheinander in einem Lauf und einem PR. `--pakete <n|alle>` begrenzt die Pakete je Sitzung (Standard 3), `--weiter <Lauf-ID>` setzt einen Lauf beim nächsten offenen Paket fort (nur `preflight`, ohne klaeren bis sections), `--paket <n>` wählt ein bestimmtes Paket. `--stop-after klaeren` klärt nur den Auftrag und legt keinen Lauf an.
 
 **Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
 
@@ -52,6 +52,7 @@ flowchart TD
     S8 --> S9
     S11 --> M(["Merge"])
 
+    S5 -. "nächstes Paket" .-> S4
     S5 -. "ohne --stop-after" .-> E1(["Ende"])
     S8 -. "--stop-after pr" .-> E2(["Ende"])
     S11 -. "--stop-after abnahme" .-> E3(["Ende"])
@@ -73,7 +74,7 @@ zeigt, was ein Schritt aus den Ergebnissen davor liest. Befehle über mehrere Sc
 | 1 | [`discover`](src/main/kotlin/de/tiregelwerk/sync/discover/README.md) | Werkzeug, Hauptsitzung, `lueckenpruefer` | Nur Modus `neu`: Katalog bauen, Dokumente wählen oder begründet ausschließen, Lücken prüfen | `auftrag.yaml`, `rules/discover.yaml` | `catalog.yaml`, `selection.yaml`, `selection-review.yaml` |
 | 2 | [`fetch`](src/main/kotlin/de/tiregelwerk/sync/fetch/README.md) | Werkzeug | betroffene Quellen und Einträge bestimmen (Baustein `scope`), dann abrufen, Version auflösen, Hash vergleichen (Baustein `sources-check`) | `auftrag.yaml`, `selection.yaml`, `data/` | `scope.yaml`, `sources.yaml` |
 | 3 | [`sections`](src/main/kotlin/de/tiregelwerk/sync/sections/README.md) | Werkzeug | neue und geänderte Dokumente (bei `korrektur` auch unveränderte) in Abschnitte und Anforderungen zerlegen | `sources.yaml`, `scope.yaml` | `text/<quelle>/` |
-| 4 | [`extract`](src/main/kotlin/de/tiregelwerk/sync/extract/README.md) | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `text/`, ein Arbeitspaket | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` |
+| 4 | [`extract`](src/main/kotlin/de/tiregelwerk/sync/extract/README.md) | `extractor`, Werkzeug `coverage` | Fakt-Kandidaten mit Prüfzitat, Abdeckung messen | `text/`, ein Arbeitspaket je Durchgang | `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` je Paket |
 | 5 | [`verify`](src/main/kotlin/de/tiregelwerk/sync/verify/README.md) | Werkzeug `locate`, `gegenpruefer` | Zitat finden, unabhängig widersprechen | `candidates.yaml`, `text/` | `located.yaml`, `verified.yaml` |
 | 6 | [`propose`](src/main/kotlin/de/tiregelwerk/sync/propose/README.md) | Werkzeug `assign-ids`, `bearbeiter` | IDs vergeben, Belegtes einarbeiten | `candidates.yaml`, `verified.yaml`, `located.yaml`, `text/`, `auftrag.yaml`, `sources.yaml`, `scope.yaml`, `data/` | `fact-ids.yaml`, `data/`, `proposal.md` |
 | 7 | [`validate`](src/main/kotlin/de/tiregelwerk/sync/validate/README.md) | Hauptsitzung | `./gradlew check` und Validator | `data/` | Meldungen |

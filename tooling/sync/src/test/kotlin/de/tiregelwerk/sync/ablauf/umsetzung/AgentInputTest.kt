@@ -288,6 +288,18 @@ class AgentInputTest {
     }
 
     @Test
+    fun `der extractor bekommt die erste freie Kandidaten-ID, ein unfertiges oder fertiges Paket wird abgelehnt`() {
+        manySections(17)
+        assertContains(prompt(Agent.EXTRACTOR), "Erste Kandidaten-ID: K-001")
+        file("candidates.yaml", "- {id: K-001, source: s, section: \"1\", quote: q, statement: a}")
+        assertContains(failure(Agent.EXTRACTOR), "package-reset")
+        file("pakete/1/candidates.yaml", "- {id: K-007, source: s, section: \"1\", quote: q, statement: a}")
+        root.resolve("runs/r1/candidates.yaml").toFile().delete()
+        assertContains(AgentInput.run(root, "r1", Agent.EXTRACTOR, paket = 2), "Erste Kandidaten-ID: K-008")
+        assertEquals("Paket 1 ist schon abgeschlossen", failure(Agent.EXTRACTOR, paket = 1))
+    }
+
+    @Test
     fun `--paket gilt nur für den extractor`() {
         val e = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.PRUEFER, paket = 2) }
         assertEquals("--paket gilt nur für den extractor", e.message)
