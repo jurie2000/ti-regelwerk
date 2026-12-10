@@ -52,6 +52,11 @@ object Locate {
     private val CANDIDATE_ID = Regex("K-[0-9]{3,6}")
     private val REQ_ANY = Regex("""\b${Requirements.REQ}\b""")
     private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
+    internal const val WARN_REPEATED = "Zitat mehrfach im Abschnitt"
+    internal const val WARN_KEYWORDS = "mehrere Schlüsselwörter im Satz"
+
+    /** Warnungen zur Fundstelle; sie senken `confidence` auf `mittel`. */
+    val POSITION_WARNINGS = listOf(WARN_REPEATED, WARN_KEYWORDS)
     private val MULTI_STATEMENT = Regex(""";|\bsowie\b""", RegexOption.IGNORE_CASE)
     private val CANONICAL =
         mapOf(
@@ -76,6 +81,31 @@ object Locate {
         }
         return null
     }
+
+    /** Erster Treffer wie [find] und ob das Zitat in einer der Normalisierungen noch ein zweites Mal vorkommt. */
+    private fun hits(
+        text: String,
+        quote: String,
+    ): Pair<IntRange?, Boolean> {
+        var first: IntRange? = null
+        var repeated = false
+        for (dropHyphens in listOf(false, true)) {
+            val t = Normalized(text, dropHyphens)
+            val q = Normalized(quote, dropHyphens).text.trim()
+            if (q.isEmpty()) return null to false
+            val i = t.text.indexOf(q)
+            if (i < 0) continue
+            if (first == null) first = t.map[i] until (t.map[i + q.length - 1] + 1)
+            if (t.text.indexOf(q, i + q.length) >= 0) repeated = true
+        }
+        return first to repeated
+    }
+
+    /** Kommt das Zitat mehr als einmal im [text] vor? Gleiche Normalisierung wie [find], beide Fassungen. */
+    internal fun repeated(
+        text: String,
+        quote: String,
+    ): Boolean = hits(text, quote).second
 
     private class Normalized(
         raw: String,
@@ -161,6 +191,15 @@ object Locate {
         return CANONICAL[found] ?: found
     }
 
+    /** Verschiedene Schlüsselwörter (kanonisch) im Satz des Zitats; mehr als eines macht die Fundstelle unsicher. */
+    internal fun keywords(
+        text: String,
+        range: IntRange,
+    ): Set<String> {
+        val sentence = text.substring(sentenceStart(text, range.first), sentenceEnd(text, range.last + 1))
+        return KEYWORD.findAll(sentence).map { CANONICAL[it.value] ?: it.value }.toSet()
+    }
+
     private fun isTerminator(
         text: String,
         i: Int,
@@ -195,6 +234,16 @@ object Locate {
     /** Warnungen zur Aussage; `null`, wenn keine. */
     internal fun warnings(statement: String?): List<String>? =
         if (statement != null && MULTI_STATEMENT.containsMatchIn(statement)) listOf("mehrere Aussagen?") else null
+
+    /** Warnungen zur Fundstelle, die das Vertrauen senken; leer ohne Treffer oder ohne Auffälligkeit. */
+    internal fun positionWarnings(
+        text: String,
+        quote: String,
+    ): List<String> {
+        val (range, repeated) = hits(text, quote)
+        if (range == null) return emptyList()
+        return listOfNotNull(WARN_REPEATED.takeIf { repeated }, WARN_KEYWORDS.takeIf { keywords(text, range).size > 1 })
+    }
 
     /** Fundstelle für ein Zitat in einem Abschnitt; `null`, wenn das Zitat nicht vorkommt. */
     fun locator(
@@ -265,6 +314,18 @@ object Locate {
         if (!Toc.FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
         val text = Files.readString(dir.resolve("text/${c.source}/${entry.file}"))
         val locator = locator(entry, text, c.quote, source.resolvedUrl) ?: return missing("Zitat nicht im Abschnitt ${c.section} gefunden")
-        return LocateResult(c.id, "gefunden", locator = locator, confidence = confidence(locator), warnings = warnings)
+        val position = positionWarnings(text, c.quote)
+        val confidence = if (position.isEmpty()) confidence(locator) else "mittel"
+        return LocateResult(
+            c.id,
+            "gefunden",
+            locator = locator,
+            confidence = confidence,
+            warnings =
+                (warnings.orEmpty() + position)
+                    .ifEmpty {
+                        null
+                    },
+        )
     }
 }

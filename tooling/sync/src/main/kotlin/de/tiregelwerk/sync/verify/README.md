@@ -12,7 +12,9 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 ## Umsetzung
 
-1. Script `locate` (`umsetzung/Locate.kt`): findet das Prüfzitat im Abschnitt.
+1. Script `locate` (`umsetzung/Locate.kt`): findet das Prüfzitat im Abschnitt. Es warnt, wenn das Zitat im Abschnitt
+   mehrfach vorkommt oder der Satz mehrere verschiedene Schlüsselwörter hat; dann sinkt `confidence` auf `mittel`. Die
+   Fundstelle bleibt der erste Treffer, der Bericht nennt die Warnung unter „Was prüfen?“.
 2. Agent `gegenpruefer` (Skill `spec-sync-verify`): urteilt und stellt Gegenfragen.
 3. Script `package-close`: legt die Dateien des Pakets unter `pakete/<n>/` ab.
 
