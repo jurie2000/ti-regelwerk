@@ -188,6 +188,53 @@ class LocateTest {
     }
 
     @Test
+    fun `Zitat, das mehrfach vorkommt, wird erkannt`() {
+        val t = "A_1 - Eins\nDas Gerät MUSS A tun.\nA_2 - Zwei\nDas Gerät MUSS B tun.\nEin Kon-\nnektor ist da. Ein Konnektor ist da."
+        assertTrue(Locate.repeated(t, "Das Gerät MUSS"))
+        assertFalse(Locate.repeated(t, "MUSS A tun"))
+        assertTrue(Locate.repeated(t, "ein konnektor ist da"), "auch mit Silbentrennung am Zeilenende")
+        assertFalse(Locate.repeated(t, "steht nirgends"))
+        assertFalse(Locate.repeated(t, "   "))
+        assertFalse(Locate.repeated("aaa", "aa"), "überlappende Treffer zählen nicht")
+    }
+
+    @Test
+    fun `mehrere verschiedene Schlüsselwörter im Satz warnen, dasselbe Schlüsselwort in Schreibvarianten nicht`() {
+        fun kws(
+            t: String,
+            q: String,
+        ) = Locate.keywords(t, Locate.find(t, q)!!)
+        assertEquals(setOf("KANN", "MUSS"), kws("Das Gerät KANN A tun und MUSS B tun.", "A tun"))
+        assertEquals(setOf("MUSS"), kws("Das Gerät MUSS A tun und MÜSSEN B tun.", "A tun"))
+        assertEquals(setOf("DARF NICHT"), kws("Es DARF NICHT und DÜRFEN NICHT sein.", "sein"))
+        assertEquals(emptySet(), kws("Nichts hier.", "Nichts"))
+    }
+
+    @Test
+    fun `positionWarnings nennt Mehrfachtreffer und mehrere Schlüsselwörter, sonst nichts`() {
+        val t = "Das Gerät KANN Alpha liefern und MUSS Beta liefern. Das Gerät SOLL Gamma liefern. Das Gerät SOLL Delta liefern."
+        assertEquals(listOf("mehrere Schlüsselwörter im Satz"), Locate.positionWarnings(t, "Alpha liefern"))
+        assertEquals(listOf("Zitat mehrfach im Abschnitt"), Locate.positionWarnings(t, "Das Gerät SOLL"))
+        assertEquals(emptyList(), Locate.positionWarnings(t, "Gamma liefern"))
+        assertEquals(emptyList(), Locate.positionWarnings(t, "steht nirgends"))
+    }
+
+    @Test
+    fun `run senkt confidence auf mittel und schreibt die Warnung bei Mehrfachtreffer`() {
+        setup(
+            """
+            - {id: K-001, source: gemSpec_KT, section: "4.2.1", quote: "muss", statement: "A; B"}
+            - {id: K-002, source: gemSpec_KT, section: "4.2.1", quote: "genau einem Konnektor gepairt", statement: "Eine Aussage."}
+            """.trimIndent() + "\n",
+        )
+        val results = Locate.run(root, "r1")
+        assertEquals("mittel", results[0].confidence)
+        assertEquals(listOf("mehrere Aussagen?", "Zitat mehrfach im Abschnitt"), results[0].warnings)
+        assertEquals("hoch", results[1].confidence)
+        assertNull(results[1].warnings)
+    }
+
+    @Test
     fun `candidates yaml darf auch eine Map mit candidates sein, Fehler schreiben nichts`() {
         setup("candidates:\n  - {id: K-001, source: gemSpec_KT, section: \"4.2.1\", quote: \"MUSS mit genau\"}\n")
         assertNotNull(Locate.run(root, "r1").single().locator)

@@ -109,12 +109,25 @@ object Report {
     private fun confidenceChecks(d: Inputs): List<String> {
         val medium = d.accepted.filter { confidenceOf(it.candidate, d.located) == "mittel" }.map { it.candidate.str("id") }
         val multi = d.accepted.filter { d.located[it.candidate.str("id")].list("warnings").any { w -> w.asText() == MULTI_WARNING } }
+        val position =
+            d.accepted
+                .flatMap { a ->
+                    d.located[a.candidate.str("id")].list("warnings").map { it.asText() }.filter { it != MULTI_WARNING }.map {
+                        it to
+                            a
+                    }
+                }.groupBy({ it.first }, {
+                    it.second.candidate
+                        .str("id")
+                        .orEmpty()
+                })
+                .map { (warning, ids) -> "Warnung „$warning“ bei ${ids.joinToString(", ")}" }
         return listOfNotNull(
             medium.takeIf { it.isNotEmpty() }?.let { "Vertrauen „mittel“ (${it.size}): ${it.joinToString(", ")}" },
             multi.takeIf { it.isNotEmpty() }?.let { m ->
                 "Mögliche Mehrfachaussage bei ${m.joinToString(", ") { it.candidate.str("id").orEmpty() }}"
             },
-        )
+        ) + position
     }
 
     /** Je geändertem Eintrag ein Block mit seinen Fakten, Gegenprüfungen und Fragen. */

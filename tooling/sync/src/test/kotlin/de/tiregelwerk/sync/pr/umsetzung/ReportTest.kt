@@ -87,7 +87,8 @@ class ReportTest {
         run.resolve("located.yaml").writeText(
             """
             results:
-              - {candidate: K-2, status: gefunden, confidence: mittel, warnings: ["mehrere Aussagen?"]}
+              - {candidate: K-2, status: gefunden, confidence: mittel, warnings: ["mehrere Aussagen?", "Zitat mehrfach im Abschnitt"]}
+              - {candidate: K-5, status: gefunden, warnings: ["Zitat mehrfach im Abschnitt"]}
               - {candidate: K-4, status: nicht_auffindbar, reason: "Abschnitt 9.9 nicht im Inhaltsverzeichnis von gemSpec_Demo"}
             """.trimIndent() + "\n",
         )
@@ -193,6 +194,7 @@ class ReportTest {
         // K-2: located.yaml sagt mittel (gewinnt gegen `hoch` im Kandidaten); K-5: Rückfall auf den Kandidaten.
         assertTrue(check.contains("Vertrauen „mittel“ (2): K-2, K-5"))
         assertTrue(check.contains("Mögliche Mehrfachaussage bei K-2\n"))
+        assertTrue(check.contains("Warnung „Zitat mehrfach im Abschnitt“ bei K-2, K-5\n"), check)
         assertTrue(check.indexOf("F-DEMO-003") < check.indexOf("K-2"), "Fakt ohne Beleg zuerst")
     }
 

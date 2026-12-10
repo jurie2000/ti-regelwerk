@@ -77,6 +77,21 @@ object Locate {
         return null
     }
 
+    /** Kommt das Zitat nach dem ersten Treffer noch einmal im [text] vor? Gleiche Normalisierung wie [find]. */
+    internal fun repeated(
+        text: String,
+        quote: String,
+    ): Boolean {
+        for (dropHyphens in listOf(false, true)) {
+            val t = Normalized(text, dropHyphens)
+            val q = Normalized(quote, dropHyphens).text.trim()
+            if (q.isEmpty()) return false
+            val i = t.text.indexOf(q)
+            if (i >= 0) return t.text.indexOf(q, i + q.length) >= 0
+        }
+        return false
+    }
+
     private class Normalized(
         raw: String,
         dropHyphens: Boolean,
@@ -161,6 +176,15 @@ object Locate {
         return CANONICAL[found] ?: found
     }
 
+    /** Verschiedene Schlüsselwörter (kanonisch) im Satz des Zitats; mehr als eines macht die Fundstelle unsicher. */
+    internal fun keywords(
+        text: String,
+        range: IntRange,
+    ): Set<String> {
+        val sentence = text.substring(sentenceStart(text, range.first), sentenceEnd(text, range.last + 1))
+        return KEYWORD.findAll(sentence).map { CANONICAL[it.value] ?: it.value }.toSet()
+    }
+
     private fun isTerminator(
         text: String,
         i: Int,
@@ -195,6 +219,18 @@ object Locate {
     /** Warnungen zur Aussage; `null`, wenn keine. */
     internal fun warnings(statement: String?): List<String>? =
         if (statement != null && MULTI_STATEMENT.containsMatchIn(statement)) listOf("mehrere Aussagen?") else null
+
+    /** Warnungen zur Fundstelle, die das Vertrauen senken; leer ohne Treffer oder ohne Auffälligkeit. */
+    internal fun positionWarnings(
+        text: String,
+        quote: String,
+    ): List<String> {
+        val range = find(text, quote) ?: return emptyList()
+        return listOfNotNull(
+            "Zitat mehrfach im Abschnitt".takeIf { repeated(text, quote) },
+            "mehrere Schlüsselwörter im Satz".takeIf { keywords(text, range).size > 1 },
+        )
+    }
 
     /** Fundstelle für ein Zitat in einem Abschnitt; `null`, wenn das Zitat nicht vorkommt. */
     fun locator(
@@ -265,6 +301,18 @@ object Locate {
         if (!Toc.FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
         val text = Files.readString(dir.resolve("text/${c.source}/${entry.file}"))
         val locator = locator(entry, text, c.quote, source.resolvedUrl) ?: return missing("Zitat nicht im Abschnitt ${c.section} gefunden")
-        return LocateResult(c.id, "gefunden", locator = locator, confidence = confidence(locator), warnings = warnings)
+        val position = positionWarnings(text, c.quote)
+        val confidence = if (position.isEmpty()) confidence(locator) else "mittel"
+        return LocateResult(
+            c.id,
+            "gefunden",
+            locator = locator,
+            confidence = confidence,
+            warnings =
+                (warnings.orEmpty() + position)
+                    .ifEmpty {
+                        null
+                    },
+        )
     }
 }
