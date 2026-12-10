@@ -1,22 +1,34 @@
 # Hooks
 
-Verzeichnis der Hooks dieses Repos. Die Rechte je Profil stehen nur in `.claude/rechte.md`, nicht hier.
+Es gibt einen Hook: `agent-guard.py` (`PreToolUse` auf Bash, Write, Edit, NotebookEdit, Read, Grep, Glob). Ein Skript
+enthält alle Regeln, aufgeteilt in Profile. Jeder Agent ruft es mit seinem Profil auf (`agent-guard.py <profil>`, im
+Frontmatter der Agent-Datei in `.claude/agents/`). Die vollständigen Rechte stehen nur in `.claude/rechte.md`.
 
-| Hook | Ereignis | Eingehängt in | Aufruf |
-|---|---|---|---|
-| `agent-guard.py` | `PreToolUse` (Bash, Write, Edit, NotebookEdit, Read, Grep, Glob) | `hooks:` im Frontmatter von `.claude/agents/{extractor,gegenpruefer,lueckenpruefer,bearbeiter,pruefer,abnahme}.md` | `agent-guard.py <profil>`, Profil = Name des Agents |
-| `agent-guard.py` | `PreToolUse` (wie oben) | `.claude/settings.json` | `agent-guard.py --nach-agent`: Profil `reviewer` für Agents aus `REVIEW_AGENTS` (`agent-guard.py:52`), sonst erlaubt. Die Repo-Agents der Zeile darüber prüft ihr eigener Hook. |
+Für alle Profile: kein Netz, kein `git push`, kein `gh`, kein `curl`, kein Zugriff auf `.git/` und `archive/`.
 
-`agent-guard.py` liest das Hook-JSON von stdin. Exit 0 erlaubt, Exit 2 blockiert (Meldung auf stderr geht an den Agent).
-Fehler beim Auswerten der Eingabe oder der Prüfung blockieren ebenfalls (Exit 2). Startet der Hook gar nicht (Python
-fehlt, Syntaxfehler, nicht lesbare stdin), endet er mit einem anderen Exit-Code als 2, und der Aufruf läuft weiter;
-`preflight` fängt das vor dem Lauf ab.
+| Agent | Profil | Gesperrt (Kurzfassung) |
+|---|---|---|
+| `extractor` | `extractor` | Schreiben außer `runs/<id>/candidates.yaml` und `coverage.yaml`; Bash |
+| `gegenpruefer` | `gegenpruefer` | Lesen außer `runs/<id>/text/` und `verify-input.yaml`; Schreiben außer `verified.yaml`; Bash |
+| `lueckenpruefer` | `lueckenpruefer` | Lesen außer vier Dateien in `runs/<id>/`; Schreiben außer `selection-review.yaml`; Bash |
+| `bearbeiter` | `bearbeiter` | Schreiben außer `data/` und `runs/<id>/proposal.md`; Bash außer `./gradlew` offline und Suche; `git` |
+| `pruefer` | `pruefer` | Schreiben; Bash |
+| `abnahme` | `abnahme` | Schreiben; Bash |
+| mitgebrachte Review-Agents (`test-reviewer`, `architecture-reviewer`, `instructions-reviewer`) | `reviewer` | Schreiben; Bash außer Suche, `./gradlew` offline und lesendem `git` |
 
-- Profile und Rechte: nur in `.claude/rechte.md`.
+Die Review-Agents liegen außerhalb des Repos und tragen den Hook nicht selbst. Darum ruft `.claude/settings.json` ihn
+mit `agent-guard.py --nach-agent` für alle Agents auf: Steht der Agent in `REVIEW_AGENTS` (`agent-guard.py:52`), gilt
+Profil `reviewer`, sonst wird nichts geprüft. Die Repo-Agents prüft ihr eigener Aufruf.
+
+Exit 0 erlaubt, Exit 2 blockiert (Meldung auf stderr geht an den Agent). Fehler beim Auswerten der Eingabe oder der
+Prüfung blockieren ebenfalls (Exit 2). Startet der Hook gar nicht (Python fehlt, Syntaxfehler, nicht lesbare stdin),
+endet er mit einem anderen Exit-Code als 2, und der Aufruf läuft weiter; `preflight` fängt das vor dem Lauf ab.
+
 - Tests: `AgentsTest.kt` (Verhalten des Hooks, Spalten Schreiben/Bash gegen `rechte.md`), `AgentFilesTest.kt`
   (Frontmatter der Agents und `settings.json` rufen den Hook mit dem richtigen Profil auf, Profile in `rechte.md` = Profile
   im Hook), `PreflightTest.kt` (`preflight`: Hook vorhanden, Agent-Aufrufe richtig).
 - `preflight` (Befehl von `:tooling:sync:run`, kein Hook) läuft in `prepare` und vor `propose`. Es prüft, dass der Hook
   mit den erwarteten Profilen antwortet und `disableAllHooks` nirgends gesetzt ist (Absatz **preflight** in `README.md`).
 
-Neuer Hook: Zeile in die Tabelle eintragen, Test ergänzen.
+Die Kurzfassung oben ist eine Übersicht. Weicht sie von `rechte.md` ab, gilt `rechte.md`. Neuer Agent oder Profil: Zeile
+hier ergänzen.
