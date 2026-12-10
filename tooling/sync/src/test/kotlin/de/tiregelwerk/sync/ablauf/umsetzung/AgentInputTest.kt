@@ -288,6 +288,34 @@ class AgentInputTest {
     }
 
     @Test
+    fun `der extractor bekommt die erste freie Kandidaten-ID aus den abgeschlossenen Paketen`() {
+        manySections(17)
+        assertContains(prompt(Agent.EXTRACTOR), "Erste Kandidaten-ID: K-001")
+        file("pakete/1/candidates.yaml", "- {id: K-007, source: s, section: \"1\", quote: q, statement: a}")
+        assertContains(AgentInput.run(root, "r1", Agent.EXTRACTOR, paket = 2), "Erste Kandidaten-ID: K-008")
+    }
+
+    @Test
+    fun `ohne --paket nimmt der extractor das erste offene Paket`() {
+        manySections(17)
+        assertContains(prompt(Agent.EXTRACTOR), "Paket: 1 von 2")
+        file("pakete/1/candidates.yaml", "[]")
+        assertContains(prompt(Agent.EXTRACTOR), "Paket: 2 von 2")
+        file("pakete/2/candidates.yaml", "[]")
+        assertEquals("Paket 1 ist schon abgeschlossen", failure(Agent.EXTRACTOR))
+    }
+
+    @Test
+    fun `ein abgeschlossenes Paket und ein unfertiges Paket auf Laufebene werden abgelehnt`() {
+        manySections(17)
+        prompt(Agent.EXTRACTOR)
+        file("pakete/1/candidates.yaml", "[]")
+        assertEquals("Paket 1 ist schon abgeschlossen", failure(Agent.EXTRACTOR, paket = 1))
+        file("candidates.yaml", "- {id: K-001, source: s, section: \"1\", quote: q, statement: a}")
+        assertContains(failure(Agent.EXTRACTOR, paket = 2), "package-reset")
+    }
+
+    @Test
     fun `--paket gilt nur für den extractor`() {
         val e = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.PRUEFER, paket = 2) }
         assertEquals("--paket gilt nur für den extractor", e.message)

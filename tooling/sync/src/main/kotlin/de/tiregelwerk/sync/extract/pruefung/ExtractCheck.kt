@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.extract.pruefung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
@@ -14,7 +15,18 @@ private val SECTION = Regex("""\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*""")
 private const val MAX_REASON = 120
 
 internal fun CheckContext.extract() {
-    candidates().forEach { (id, c) -> lint("candidates.yaml: ${show(id)}", c.textAt("statement")) }
+    val used = if (PackageState.merged(dir)) emptySet() else PackageState.usedIds(dir)
+    candidates().forEach { (id, c) ->
+        lint("candidates.yaml: ${show(id)}", c.textAt("statement"))
+        if (id in
+            used
+        ) {
+            out +=
+                "candidates.yaml: ${show(
+                    id,
+                )} ist in einem abgeschlossenen Paket schon vergeben (erste freie ID ${PackageState.nextId(dir)})"
+        }
+    }
     coverage()
 }
 
@@ -23,10 +35,11 @@ private fun CheckContext.coverage() {
     val read = entries("coverage.yaml", "read")
     read.forEachIndexed { i, r -> fields("coverage.yaml: read ${i + 1}", r, "source", "section") }
     val distinct = read.map { it.textAt("source") to it.textAt("section") }.distinct().size
-    if (distinct > Packages.MAX_SECTIONS) {
+    val merged = PackageState.merged(dir)
+    if (!merged && distinct > Packages.MAX_SECTIONS) {
         out += "coverage.yaml: $distinct Abschnitte gelesen, höchstens ${Packages.MAX_SECTIONS} je Paket"
     }
-    otherPackageReads(read)
+    if (!merged) otherPackageReads(read)
     // `rejected` darf leer sein; ohne Grund meldet `coverage`.
     if (coverage.hasNonNull("rejected") && !coverage["rejected"].isArray) out += "coverage.yaml: rejected muss eine Liste sein"
     coverage.list("rejected").forEachIndexed { i, r -> fields("coverage.yaml: rejected ${i + 1}", r, "id") }

@@ -5,6 +5,7 @@ import de.tiregelwerk.sync.ablauf.pruefung.RunCheck
 import de.tiregelwerk.sync.ablauf.umsetzung.Agent
 import de.tiregelwerk.sync.ablauf.umsetzung.AgentInput
 import de.tiregelwerk.sync.ablauf.umsetzung.CheckUpdates
+import de.tiregelwerk.sync.ablauf.umsetzung.PackageLoop
 import de.tiregelwerk.sync.ablauf.umsetzung.Pipeline
 import de.tiregelwerk.sync.ablauf.umsetzung.Split
 import de.tiregelwerk.sync.discover.umsetzung.Discover
@@ -49,6 +50,10 @@ private const val USAGE =
   prepare [--auftrag-datei <pfad>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
+  package-status --run <id> [--root <worktree>]
+  package-close --run <id> --paket <n> [--root <worktree>]
+  package-collect --run <id> [--root <worktree>]
+  package-reset --run <id> [--root <worktree>]
   check-updates [--known <issues.json>] [--root <pfad>] [--fixtures <verzeichnis>]"""
 
 internal class Command(
@@ -154,6 +159,24 @@ internal val COMMANDS =
         "preflight" to
             Command(emptyList(), listOf("root", "session")) { o, out ->
                 out.println("preflight ok: ${Preflight().run(root(o), session(o))}")
+            },
+        "package-status" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                out.println(PackageLoop.status(RunFiles.runDir(root(o), o.getValue("run"))))
+            },
+        "package-close" to
+            Command(listOf("run", "paket"), listOf("root")) { o, out ->
+                val paket = requireNotNull(o.getValue("paket").toIntOrNull()) { "--paket muss eine Zahl sein" }
+                out.println("Paket $paket abgeschlossen: ${PackageLoop.close(root(o), o.getValue("run"), paket)} Kandidaten")
+            },
+        "package-collect" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                val r = PackageLoop.collect(root(o), o.getValue("run"))
+                out.println("${r.packages} Pakete zusammengeführt: ${r.candidates} Kandidaten")
+            },
+        "package-reset" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                out.println("verworfen: ${PackageLoop.reset(root(o), o.getValue("run")).joinToString().ifEmpty { "nichts" }}")
             },
         "agent-input" to
             Command(listOf("run", "agent"), listOf("paket", "root")) { o, out ->

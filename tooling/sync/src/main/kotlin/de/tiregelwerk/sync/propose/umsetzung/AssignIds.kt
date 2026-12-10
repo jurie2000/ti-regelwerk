@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.propose.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
@@ -74,6 +75,7 @@ object AssignIds {
         runId: String,
     ): FactIds {
         val dir = RunFiles.runDir(root, runId)
+        PackageState.requireComplete(dir)
         requireCheck(root, runId) { verify(complete = false) }
         val result = compute(root, dir)
         RunFiles.writeYaml(dir.resolve(OUTPUT), result)

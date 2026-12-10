@@ -11,6 +11,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 1. Script `locate` (`umsetzung/Locate.kt`): findet das Prüfzitat im Abschnitt.
 2. Agent `gegenpruefer` (Skill `spec-sync-verify`): urteilt und stellt Gegenfragen.
+3. Script `package-close`: legt die Dateien des Pakets unter `pakete/<n>/` ab.
 
 ## Prüfung
 

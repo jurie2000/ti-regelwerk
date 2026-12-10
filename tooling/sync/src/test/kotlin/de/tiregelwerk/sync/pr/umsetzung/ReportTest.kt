@@ -345,6 +345,35 @@ class ReportTest {
     }
 
     @Test
+    fun `nach der Paket-Schleife nennt der Bericht die bearbeiteten und offenen Pakete`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("extract-input.yaml").writeText("package: 2\npackages: 3\nsections: []\n")
+        run.resolve("packages.yaml").writeText(
+            "packages:\n  - {number: 1, sections: []}\n  - {number: 2, sections: []}\n  - {number: 3, sections: [{source: s, section: \"9\"}]}\n",
+        )
+        run.resolve("pakete/1").createDirectories()
+        run.resolve("pakete/2").createDirectories()
+        val r = report()
+        assertTrue(r.contains("2 von 3 Paketen bearbeitet."), r)
+        assertTrue(r.contains("- offen: Paket 3: s 9\n"), r)
+        assertTrue(!r.contains("- offen: Paket 1"), r)
+    }
+
+    @Test
+    fun `im Schleifenlauf zählen nur abgeschlossene Pakete, extract-input yaml wird nicht gebraucht`() {
+        val run = repo.resolve("runs/r1")
+        run.resolve("packages.yaml").writeText(
+            "packages:\n  - {number: 1, sections: []}\n  - {number: 2, sections: [{source: s, section: \"4\"}]}\n  - {number: 3, sections: []}\n",
+        )
+        run.resolve("pakete").createDirectories()
+        assertTrue(report().contains("0 von 3 Paketen bearbeitet."), report())
+        run.resolve("pakete/1").createDirectories()
+        val r = report()
+        assertTrue(r.contains("1 von 3 Paketen bearbeitet."), r)
+        assertTrue(r.contains("- offen: Paket 2: s 4\n") && r.contains("- offen: Paket 3"), r)
+    }
+
+    @Test
     fun `übersprungene Abschnitte stehen im Bericht, Abschnitte ohne skip nicht`() {
         val run = repo.resolve("runs/r1")
         run.resolve("text/gemSpec_X").also { it.createDirectories() }.resolve("toc.yaml").writeText(
