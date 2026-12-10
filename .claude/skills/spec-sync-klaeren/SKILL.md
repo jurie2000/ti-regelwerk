@@ -41,7 +41,7 @@ Dokumentnamen legst du deshalb hier fest und lässt sie mit bestätigen.
    unsicheren Treffern oder ohne Treffer. Höchstens zwei Fragerunden, danach anhalten und den Stand nennen.
 7. Ende A: Auskunft im Aufbau von „Auskunft“ (vier Teile), kein Lauf. Ende B: den bestätigten Auftrag nach `runs/auftrag-entwurf.yaml` im Haupt-Checkout schreiben (überschreibt eine ältere, `runs/` ist ignoriert), danach startet `prepare --auftrag-datei runs/auftrag-entwurf.yaml` den Lauf. Bei Ende A eine ältere Datei nennen.
 
-## Zuordnung
+### Zuordnung
 
 | Belege aus `find` | Absicht | Vorschlag |
 |---|---|---|
@@ -57,7 +57,15 @@ Dokumentnamen legst du deshalb hier fest und lässt sie mit bestätigen.
 
 Zwei Komponenten ohne Verbindung (`unlinkedPairs`) heißt nur: In `data/` steht keine. Ob es eine gibt, sagt erst die Quelle.
 
-## Auskunft
+### Fragen mit Modellwissen
+
+Du darfst Fragen und Vermutungen aus deinem Wissen stellen („In der TI heißt das Gerät eHealth-Kartenterminal, meinst du
+das?“). Jede solche Vermutung trägt den Zusatz „Vermutung aus Modellwissen, nicht belegt“. Modellwissen ist nie ein Beleg und
+kommt nie als Tatsache in den Auftrag. Belegt wird es erst durch `discover` und `extract` aus gematik-Quellen.
+
+## Ausgabeformat
+
+### Auskunft
 
 Eine Auskunft ohne Lauf hat immer diese vier Teile in dieser Reihenfolge:
 
@@ -72,13 +80,7 @@ Eine Auskunft ohne Lauf hat immer diese vier Teile in dieser Reihenfolge:
 Bei `teilweise` und `nein` das Angebot, daraus einen Auftrag zu machen (`korrektur` nur für fehlende Fakten zu einem vorhandenen
 Eintrag, `neu` für ein neues Thema).
 
-## Fragen mit Modellwissen
-
-Du darfst Fragen und Vermutungen aus deinem Wissen stellen („In der TI heißt das Gerät eHealth-Kartenterminal, meinst du
-das?“). Jede solche Vermutung trägt den Zusatz „Vermutung aus Modellwissen, nicht belegt“. Modellwissen ist nie ein Beleg und
-kommt nie als Tatsache in den Auftrag. Belegt wird es erst durch `discover` und `extract` aus gematik-Quellen.
-
-## Auftrag schreiben
+### Auftrag schreiben
 
 Der Auftrag ist eine YAML-Datei. `prepare` prüft sie gegen `data/` und lehnt Abweichungen mit allen Meldungen ab:
 

@@ -33,6 +33,8 @@ Nur Modus `neu`, nach dem Tool `discover`: aus `runs/<id>/catalog.yaml` Dokument
    beantwortet. `selection-review.yaml` bleibt unverändert. Eine zweite inhaltliche Lückenprüfung gibt es nicht; nur bei ungültiger
    Ausgabe (URL außerhalb des Katalogs) startet die Hauptsitzung den `lueckenpruefer` einmal neu, siehe Playbook.
 
+## Ausgabeformat
+
 ```yaml
 selected:
   - url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/

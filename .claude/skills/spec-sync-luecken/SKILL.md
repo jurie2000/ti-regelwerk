@@ -32,6 +32,8 @@ Prüft die Quellenauswahl im Modus `neu`. Der Agent `lueckenpruefer` sucht, was 
    (höchstens 200 Zeichen). Auch ein Ausschluss, dessen Grund nicht trägt, ist eine Lücke.
 5. Nichts unter `selected` erneut melden. Keine URLs außerhalb des Katalogs.
 
+## Ausgabeformat
+
 ```yaml
 checked: 174            # Zahl der Katalogeinträge, die du angesehen hast
 gaps:
