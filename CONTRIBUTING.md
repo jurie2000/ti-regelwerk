@@ -22,7 +22,7 @@ höchstens 125 Zeilen.
 ````markdown
 ---
 name: <name wie der Ordner>
-description: <Wofür der Skill da ist und wann er läuft, ein bis zwei Sätze>
+description: <Wofür der Skill da ist und wann er läuft, ein bis drei Sätze>
 ---
 
 # <name wie der Ordner>
@@ -58,8 +58,9 @@ Schlecht: <Beispiel.>
 ````
 
 - Die Reihenfolge der sechs Abschnitte ist fest. Ein Abschnitt ohne Inhalt bekommt „Keine.“.
-- Das Ausgabeformat steht als Codeblock unter `## Ausgabeformat`, nicht in den Arbeitsschritten.
-- Skills, die Quellen lesen, beginnen mit dem Satz oben (`SkillsTest` prüft das für die `spec-sync-*`-Skills).
+- Das Ausgabeformat steht als ```` ```yaml ````-Codeblock unter `## Ausgabeformat`, nicht in den Arbeitsschritten.
+- Skills, die Quellen lesen, beginnen innerhalb der ersten sechs Zeilen nach dem Frontmatter mit dem Satz oben
+  (`SkillsTest` prüft das für die `spec-sync-*`-Skills).
   Ablauf-Skills wie `review-ablauf` nennen stattdessen ihren eigenen Daten-Grundsatz.
 - Namen von Abschnitten ändern nur, wer alle Verweise darauf prüft (Agents, Playbook, Tests).
 

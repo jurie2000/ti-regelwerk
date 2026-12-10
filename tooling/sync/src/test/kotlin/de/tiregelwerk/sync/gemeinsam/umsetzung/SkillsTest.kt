@@ -16,7 +16,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * P-006: fünf Skills, je höchstens 125 Zeilen; das Playbook verweist nur auf vorhandene. Geprüft werden Struktur und
+ * P-006: sechs spec-sync-Skills, je höchstens [MAX_LINES] Zeilen; das Playbook verweist nur auf vorhandene. Alle Skills,
+ * auch der Ablauf-Skill `review-ablauf` (ohne Zeilengrenze), haben denselben Aufbau. Geprüft werden Struktur und
  * Werte, die der Code auswertet, nicht Formulierungen im Prompt (Issue #41).
  */
 class SkillsTest {
@@ -36,40 +37,86 @@ class SkillsTest {
     }
 
     @Test
-    fun `jeder Skill hat gültiges Frontmatter und höchstens 125 Zeilen`() {
+    fun `jeder spec-sync-Skill hat gültiges Frontmatter und bleibt kurz`() {
         for (name in names) {
             val lines = skills.resolve("$name/SKILL.md").readLines()
+            frontmatterEnd(name, lines)
             assertTrue(lines.size <= MAX_LINES, "$name hat ${lines.size} Zeilen")
-            assertEquals("name: $name", lines[1], "$name: Frontmatter")
         }
     }
 
-    /** Einheitlicher Aufbau zum Lesen (docs/001-pflege.md §6): gleiche Abschnitte in gleicher Reihenfolge, Zusätze als Ebene 3. */
     @Test
-    fun `alle sieben Skills haben denselben Aufbau, das Ausgabeformat steht als Codeblock`() {
+    fun `es gibt keinen Skill, dessen Aufbau nicht geprüft wird`() {
+        val present =
+            skills
+                .listDirectoryEntries()
+                .filter { it.isDirectory() }
+                .map { it.name }
+                .sorted()
+        assertEquals((names + "review-ablauf").sorted(), present)
+    }
+
+    /** Einheitlicher Aufbau zum Lesen (CONTRIBUTING.md, „Skills schreiben“): gleiche Abschnitte in gleicher Reihenfolge, Zusätze als Ebene 3. */
+    @Test
+    fun `alle Skills haben denselben Aufbau, das Ausgabeformat steht als Codeblock`() {
         val sections = listOf("Zweck", "Eingabe", "Arbeitsschritte", "Ausgabeformat", "Beispiele", "Abbruchregeln")
         for (name in names + "review-ablauf") {
             val lines = skills.resolve("$name/SKILL.md").readLines()
-            assertEquals("name: $name", lines[1], "$name: Frontmatter")
-            val headings = outsideCodeBlocks(lines).filter { it.startsWith("#") }
-            assertEquals(listOf("# $name"), headings.filter { it.startsWith("# ") }, "$name: Überschrift")
-            assertEquals(sections, headings.filter { it.startsWith("## ") }.map { it.removePrefix("## ") }, "$name: Abschnitte")
-            assertTrue(headings.none { it.startsWith("####") }, "$name: Zusätze nur als Ebene 3")
-            val format = lines.joinToString("\n").substringAfter("\n## Ausgabeformat\n").substringBefore("\n## Beispiele\n")
-            assertTrue("```yaml" in format, "$name: Ausgabeformat ohne Codeblock")
+            val body = lines.drop(frontmatterEnd(name, lines) + 1)
+            val headings = outsideCodeBlocks(name, body).filter { it.startsWith("#") }
+            val bad = headings.filterNot { HEADING.matches(it) }
+            assertTrue(
+                bad.isEmpty(),
+                "$name: ungültige Überschriften (Ebene 1 bis 3, ein Leerzeichen nach #, kein Leerzeichen am Ende): $bad",
+            )
+            assertEquals(listOf("# $name"), headings.filter { it.startsWith("# ") }, "$name: genau eine Überschrift der Ebene 1")
+            assertEquals(
+                sections,
+                headings.filter { it.startsWith("## ") }.map { it.removePrefix("## ") },
+                "$name: Abschnitte in fester Reihenfolge",
+            )
+            var current = ""
+            for (heading in headings) {
+                if (heading.startsWith("## ")) current = heading.removePrefix("## ")
+                if (heading.startsWith("### ")) {
+                    assertTrue(current in setOf("Arbeitsschritte", "Ausgabeformat"), "$name: Zusatz „$heading“ unter „$current“")
+                }
+            }
+            val format = body.subList(body.indexOf("## Ausgabeformat"), body.indexOf("## Beispiele"))
+            assertTrue(format.any { it.startsWith("```yaml") }, "$name: Ausgabeformat ohne yaml-Codeblock")
         }
     }
 
-    private fun outsideCodeBlocks(lines: List<String>): List<String> {
+    /** Das Frontmatter beginnt mit `---`, `name` (wie der Ordner) und `description` und endet mit `---`. Gibt den Index der schließenden Zeile zurück. */
+    private fun frontmatterEnd(
+        name: String,
+        lines: List<String>,
+    ): Int {
+        assertTrue(lines.size > 3 && lines[0] == "---", "$name: Frontmatter beginnt nicht mit ---")
+        assertEquals("name: $name", lines[1], "$name: Frontmatter")
+        assertTrue(lines[2].startsWith("description: "), "$name: description fehlt in Zeile 3")
+        val end = lines.drop(1).indexOf("---") + 1
+        assertTrue(end > 2, "$name: Frontmatter nicht geschlossen")
+        return end
+    }
+
+    /** Zeilen ohne Codeblöcke (Fence am Zeilenanfang, auch eingerückt); ein nicht geschlossener Block ist ein Fehler. */
+    private fun outsideCodeBlocks(
+        name: String,
+        lines: List<String>,
+    ): List<String> {
         var inBlock = false
-        return lines.filter { line ->
-            if (line.startsWith("```")) {
-                inBlock = !inBlock
-                false
-            } else {
-                !inBlock
+        val outside =
+            lines.filter { line ->
+                if (line.trimStart().startsWith("```")) {
+                    inBlock = !inBlock
+                    false
+                } else {
+                    !inBlock
+                }
             }
-        }
+        assertFalse(inBlock, "$name: Codeblock nicht geschlossen")
+        return outside
     }
 
     @Test
@@ -106,7 +153,8 @@ class SkillsTest {
 
     @Test
     fun `die Auskunft des Klärens hat vier feste Teile in fester Reihenfolge`() {
-        val section = skill("spec-sync-klaeren").substringAfter("\n### Auskunft\n").substringBefore("\n### ")
+        val section = skill("spec-sync-klaeren").substringAfter("\n### Auskunft\n", "").substringBefore("\n#")
+        assertTrue(section.isNotEmpty(), "### Auskunft fehlt in spec-sync-klaeren")
         val marks = listOf("**Antwort:**", "**Fundstellen:**", "**Lücken:**", "**Unsicher:**")
         marks.forEach { assertTrue(it in section, "$it fehlt im Abschnitt Auskunft") }
         assertEquals(marks.map { section.indexOf(it) }.sorted(), marks.map { section.indexOf(it) }, "Reihenfolge")
@@ -141,6 +189,7 @@ class SkillsTest {
     private companion object {
         val AGENT_SKILL = Regex("""(?m)^  - (spec-sync-[a-z-]+)$""")
         const val MAX_LINES = 125
+        val HEADING = Regex("""^#{1,3} \S(.*\S)?$""")
     }
 
     /** `Report` wertet diese Überschriften und `effect`-Werte aus; stehen sie nicht im Skill, liefert das LLM sie nicht. */
