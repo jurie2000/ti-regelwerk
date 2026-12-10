@@ -13,6 +13,7 @@ import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Entry
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Inputs
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Link
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.load
+import de.tiregelwerk.sync.verify.umsetzung.Locate
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -106,21 +107,18 @@ object Report {
             }
         }
 
+    private fun warningsOf(
+        d: Inputs,
+        a: Link,
+    ): List<String> = d.located[a.candidate.str("id")].list("warnings").map { it.asText() }
+
     private fun confidenceChecks(d: Inputs): List<String> {
         val medium = d.accepted.filter { confidenceOf(it.candidate, d.located) == "mittel" }.map { it.candidate.str("id") }
-        val multi = d.accepted.filter { d.located[it.candidate.str("id")].list("warnings").any { w -> w.asText() == MULTI_WARNING } }
+        val multi = d.accepted.filter { MULTI_WARNING in warningsOf(d, it) }
         val position =
             d.accepted
-                .flatMap { a ->
-                    d.located[a.candidate.str("id")].list("warnings").map { it.asText() }.filter { it != MULTI_WARNING }.map {
-                        it to
-                            a
-                    }
-                }.groupBy({ it.first }, {
-                    it.second.candidate
-                        .str("id")
-                        .orEmpty()
-                })
+                .flatMap { a -> warningsOf(d, a).filter { it in Locate.POSITION_WARNINGS }.map { it to a.candidate.str("id").orEmpty() } }
+                .groupBy({ it.first }, { it.second })
                 .map { (warning, ids) -> "Warnung „$warning“ bei ${ids.joinToString(", ")}" }
         return listOfNotNull(
             medium.takeIf { it.isNotEmpty() }?.let { "Vertrauen „mittel“ (${it.size}): ${it.joinToString(", ")}" },

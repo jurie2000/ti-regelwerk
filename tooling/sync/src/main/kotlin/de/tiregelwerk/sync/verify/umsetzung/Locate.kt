@@ -52,6 +52,11 @@ object Locate {
     private val CANDIDATE_ID = Regex("K-[0-9]{3,6}")
     private val REQ_ANY = Regex("""\b${Requirements.REQ}\b""")
     private val KEYWORD = Regex("""\b(DARF NICHT|DÜRFEN NICHT|SOLL NICHT|SOLLEN NICHT|MUSS|MÜSSEN|SOLL|SOLLEN|KANN|KÖNNEN)\b""")
+    internal const val WARN_REPEATED = "Zitat mehrfach im Abschnitt"
+    internal const val WARN_KEYWORDS = "mehrere Schlüsselwörter im Satz"
+
+    /** Warnungen zur Fundstelle; sie senken `confidence` auf `mittel`. */
+    val POSITION_WARNINGS = listOf(WARN_REPEATED, WARN_KEYWORDS)
     private val MULTI_STATEMENT = Regex(""";|\bsowie\b""", RegexOption.IGNORE_CASE)
     private val CANONICAL =
         mapOf(
@@ -77,20 +82,30 @@ object Locate {
         return null
     }
 
-    /** Kommt das Zitat nach dem ersten Treffer noch einmal im [text] vor? Gleiche Normalisierung wie [find]. */
-    internal fun repeated(
+    /** Erster Treffer wie [find] und ob das Zitat in einer der Normalisierungen noch ein zweites Mal vorkommt. */
+    private fun hits(
         text: String,
         quote: String,
-    ): Boolean {
+    ): Pair<IntRange?, Boolean> {
+        var first: IntRange? = null
+        var repeated = false
         for (dropHyphens in listOf(false, true)) {
             val t = Normalized(text, dropHyphens)
             val q = Normalized(quote, dropHyphens).text.trim()
-            if (q.isEmpty()) return false
+            if (q.isEmpty()) return null to false
             val i = t.text.indexOf(q)
-            if (i >= 0) return t.text.indexOf(q, i + q.length) >= 0
+            if (i < 0) continue
+            if (first == null) first = t.map[i] until (t.map[i + q.length - 1] + 1)
+            if (t.text.indexOf(q, i + q.length) >= 0) repeated = true
         }
-        return false
+        return first to repeated
     }
+
+    /** Kommt das Zitat mehr als einmal im [text] vor? Gleiche Normalisierung wie [find], beide Fassungen. */
+    internal fun repeated(
+        text: String,
+        quote: String,
+    ): Boolean = hits(text, quote).second
 
     private class Normalized(
         raw: String,
@@ -225,11 +240,9 @@ object Locate {
         text: String,
         quote: String,
     ): List<String> {
-        val range = find(text, quote) ?: return emptyList()
-        return listOfNotNull(
-            "Zitat mehrfach im Abschnitt".takeIf { repeated(text, quote) },
-            "mehrere Schlüsselwörter im Satz".takeIf { keywords(text, range).size > 1 },
-        )
+        val (range, repeated) = hits(text, quote)
+        if (range == null) return emptyList()
+        return listOfNotNull(WARN_REPEATED.takeIf { repeated }, WARN_KEYWORDS.takeIf { keywords(text, range).size > 1 })
     }
 
     /** Fundstelle für ein Zitat in einem Abschnitt; `null`, wenn das Zitat nicht vorkommt. */

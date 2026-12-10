@@ -196,6 +196,8 @@ class LocateTest {
         assertFalse(Locate.repeated(t, "steht nirgends"))
         assertFalse(Locate.repeated(t, "   "))
         assertFalse(Locate.repeated("aaa", "aa"), "überlappende Treffer zählen nicht")
+        assertTrue(Locate.repeated("Ein E-Health-Dienst. Ein EHealth-Dienst.", "ehealthdienst"), "zweites Vorkommen nur ohne Bindestriche")
+        assertFalse(Locate.repeated("Ein E-Health-Dienst. Ein anderer Dienst.", "ehealthdienst"))
     }
 
     @Test
@@ -217,6 +219,8 @@ class LocateTest {
         assertEquals(listOf("Zitat mehrfach im Abschnitt"), Locate.positionWarnings(t, "Das Gerät SOLL"))
         assertEquals(emptyList(), Locate.positionWarnings(t, "Gamma liefern"))
         assertEquals(emptyList(), Locate.positionWarnings(t, "steht nirgends"))
+        val both = "A KANN x liefern und MUSS y liefern. A KANN x liefern und MUSS y liefern."
+        assertEquals(listOf(Locate.WARN_REPEATED, Locate.WARN_KEYWORDS), Locate.positionWarnings(both, "x liefern"))
     }
 
     @Test

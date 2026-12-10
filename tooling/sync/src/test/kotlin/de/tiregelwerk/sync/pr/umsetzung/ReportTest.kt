@@ -16,6 +16,7 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -87,7 +88,7 @@ class ReportTest {
         run.resolve("located.yaml").writeText(
             """
             results:
-              - {candidate: K-2, status: gefunden, confidence: mittel, warnings: ["mehrere Aussagen?", "Zitat mehrfach im Abschnitt"]}
+              - {candidate: K-2, status: gefunden, confidence: mittel, warnings: ["mehrere Aussagen?", "Zitat mehrfach im Abschnitt", "mehrere Schlüsselwörter im Satz"]}
               - {candidate: K-5, status: gefunden, warnings: ["Zitat mehrfach im Abschnitt"]}
               - {candidate: K-4, status: nicht_auffindbar, reason: "Abschnitt 9.9 nicht im Inhaltsverzeichnis von gemSpec_Demo"}
             """.trimIndent() + "\n",
@@ -195,6 +196,8 @@ class ReportTest {
         assertTrue(check.contains("Vertrauen „mittel“ (2): K-2, K-5"))
         assertTrue(check.contains("Mögliche Mehrfachaussage bei K-2\n"))
         assertTrue(check.contains("Warnung „Zitat mehrfach im Abschnitt“ bei K-2, K-5\n"), check)
+        assertTrue(check.contains("Warnung „mehrere Schlüsselwörter im Satz“ bei K-2\n"), check)
+        assertFalse(check.contains("Warnung „mehrere Aussagen?“"), check)
         assertTrue(check.indexOf("F-DEMO-003") < check.indexOf("K-2"), "Fakt ohne Beleg zuerst")
     }
 
