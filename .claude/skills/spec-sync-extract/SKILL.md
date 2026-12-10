@@ -30,15 +30,20 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
    `area` genannte Fehlende behandeln, und neue Aussagen als Kandidaten schreiben.
 2. Je gelesener Aussage ein Kandidat. Eine Aussage je Kandidat: kein Semikolon, kein „sowie“ in `statement`.
    Sagt die Stelle zwei Dinge, werden es zwei Kandidaten (je eigenes `quote`). Gilt eine Tabellenzeile für mehrere
-   Parameter, gibt es je Parameter einen Kandidaten mit eigenem `quote`.
+   Parameter, gibt es je Parameter einen Kandidaten. Jedes `quote` nennt Parameter und Wert, soweit der Text das
+   wörtlich hergibt; steht die Zeile nur einmal im Text, darf das `quote` bei allen Kandidaten dieselbe Zeile sein.
 3. `statement`: eigene Worte, höchstens 300 Zeichen, Subjekt ausgeschrieben, ohne „dieser“ oder „siehe“,
    ohne Kontext verständlich. Der Datenlint gilt (Begriffe aus `rules/vocabulary.yaml`, keine Abkürzungen wie „KT“,
    Punkt am Ende); Werte mit Doppelpunkt in Anführungszeichen. Das Schlüsselwort der Stelle bleibt erhalten, nie abschwächen oder verstärken:
    MUSS bleibt „muss“, SOLL bleibt „soll“, KANN bleibt „kann“, DARF NICHT bleibt „darf nicht“.
-   Bedingung, Auslöser und Ausnahme der Stelle gehören in die Aussage („nur wenn …“, „bei …“, „außer …“). Was die Stelle
-   nur an anderer Stelle einschränkt (Variante, Folgeschritt), kommt als `note`.
-   Zeichen mit festgelegter Bedeutung in der Quelle (z. B. `•` oder `0x0B` in Anzeigetabellen) deutest du nur, wenn die
-   Festlegung in einem gelesenen Abschnitt steht; sonst gibst du sie wörtlich wieder und meldest sie unter `note`.
+   Bedingung, Auslöser und Ausnahme der Stelle gehören in die Aussage („nur wenn …“, „bei …“, „außer …“). Mehrere
+   Auslöser derselben Pflicht stehen mit „oder“ in einer Aussage. Passt die Aussage samt Bedingung nicht in 300 Zeichen,
+   wird Nebensächliches gekürzt, nie die Bedingung; bleibt sie zu lang, unter `auffaelligkeiten` melden.
+   Was dieselbe Anforderung einschränkt, steht in der Aussage. Was erst eine andere Anforderung oder ein anderer
+   Abschnitt einschränkt (Variante, Folgeschritt), kommt als `note` mit Fundstelle.
+   Zeichen mit festgelegter Bedeutung in der Quelle (z. B. `•` oder `0x0B` in Anzeigetabellen) werden nur gedeutet, wenn
+   die Festlegung in einem gelesenen Abschnitt steht. Sonst bleibt das Zeichen aus dem `statement` heraus (den Sachverhalt
+   ohne Deutung beschreiben) und steht in der `note` als Text, z. B. „Zeichen 0x0B, Bedeutung nicht festgelegt“.
 4. `quote`: höchstens 15 Wörter, **wörtlich aus dem Abschnittstext**. `locate` sucht es dort (tolerant bei
    Leerzeichen und Silbentrennung). Kein Umschreiben, keine Auslassungspunkte.
 5. `section` ist die Nummer aus `toc.yaml` (z. B. `2.3.12`), `source` die Quellen-ID.
@@ -87,9 +92,10 @@ Schlecht: eine Anforderung weder als Kandidat noch unter `rejected` (sie bleibt 
 Schlecht: `rejected` ohne Grund oder mit einer ID, die nicht in `requirements.yaml` der gelesenen Abschnitte steht.
 Schlecht: nur Anforderungen erfassen und den Fließtext daneben weder als Kandidat noch unter `rejectedText` nennen.
 Schlecht: aus „MUSS“ ein „kann“ oder aus „KANN“ ein „muss“ machen. Das Schlüsselwort bleibt, wie es ist.
-Schlecht: „Der Konnektor trennt die Verbindung zum Kartenterminal.“, wenn die Stelle das nur bei Zeitüberschreitung, Beendigung oder Zurücksetzen und nur bei bestehender Verbindung verlangt. Auslöser und Bedingung fehlen.
+Gut: „Der Konnektor trennt die Verbindung zum Kartenterminal bei Zeitüberschreitung, Beendigung oder Zurücksetzen, aber nur bei bestehender Verbindung.“
+Schlecht: „Der Konnektor trennt die Verbindung zum Kartenterminal.“ (Auslöser und Bedingung der Stelle fehlen)
 Schlecht: ein Sonderzeichen einer Anzeigetabelle als Trennzeichen deuten, ohne dass ein gelesener Abschnitt es so festlegt.
-Schlecht: eine Tabellenzeile, die für zwei Parameter gilt, in einem Kandidaten zusammenfassen.
+Schlecht: eine Tabellenzeile, die für mehrere Parameter gilt, in einem Kandidaten zusammenfassen.
 Schlecht: „A tut X; B tut Y.“ oder „A tut X sowie Y.“ in einem Kandidaten. Zwei Kandidaten daraus machen.
 
 ## Abbruchregeln
