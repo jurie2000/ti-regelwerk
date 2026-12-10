@@ -217,6 +217,21 @@ class SkillsTest {
         }
     }
 
+    /** Der Validator-Aufruf mit PR-Modus steht an allen Stellen gleich, sonst prüft ein Schritt weniger als die CI. */
+    @Test
+    fun `der Validator-Aufruf mit PR-Modus steht in Playbook, Skill, Agent und review-ablauf`() {
+        val call = "validate:run --args=. --base origin/main"
+        listOf(
+            "playbooks/spec-sync.yaml",
+            ".claude/skills/spec-sync-propose/SKILL.md",
+            ".claude/agents/bearbeiter.md",
+            ".claude/skills/review-ablauf/SKILL.md",
+        ).forEach {
+            val text = Files.readString(Path.of("../../$it")).replace("\\", "").replace("\"", "")
+            assertTrue(call in text, "$it: $call fehlt")
+        }
+    }
+
     /** `Report` wertet diese Fragen-Klassen und `followUp` aus, `AssignIds` schreibt die Datei; ohne sie im Prompt liefert das LLM sie nicht. */
     @Test
     fun `Fragen-Klassen, followUp und die Datei von assign-ids stehen in Skills und Agent`() {

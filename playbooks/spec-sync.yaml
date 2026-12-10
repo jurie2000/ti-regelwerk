@@ -194,7 +194,7 @@ schritte:
     art: tool
     befehl: "./gradlew check"
     ablauf:
-      - "Die Hauptsitzung führt selbst im Worktree aus: `./gradlew check` und den Validator auf `data/`."
+      - "Die Hauptsitzung führt selbst im Worktree aus: `./gradlew check` und `./gradlew :tooling:validate:run --args=\". --base origin/main\"` (Validator mit PR-Modus, prüft auch neue, noch nicht committete Dateien)."
     haltepunkt:
       - "Rot -> `bearbeiter` einmal nachbessern lassen, sonst failed"
 

@@ -28,7 +28,7 @@ import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.validate.Review
 import de.tiregelwerk.validate.Severity
-import de.tiregelwerk.validate.Validator
+import de.tiregelwerk.validate.findings
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -48,6 +48,8 @@ class Pipeline(
     private val fixtures: Path,
     private val schemaDir: Path = root.resolve("schema"),
     private val today: LocalDate = LocalDate.now(),
+    /** Git-Stand für den PR-Modus des Validators in `validate`; `null` (Standard, auch im CLI `dry-run`) lässt ihn aus. Den echten Lauf macht die Hauptsitzung mit `--base origin/main`. */
+    private val base: String? = null,
 ) {
     internal sealed interface Outcome {
         data class Done(
@@ -207,9 +209,18 @@ class Pipeline(
     }
 
     private fun validate(): Outcome {
-        val errors = Validator.validate(root, schemaDir, today).filter { it.severity == Severity.ERROR }
+        // Ein unbekannter Git-Stand ist ein Fehler des Schritts, kein Absturz.
+        val all =
+            try {
+                findings(root, base, schemaDir, today)
+            } catch (e: IllegalStateException) {
+                throw IOException(e.message, e)
+            }
+        val errors = all.filter { it.severity == Severity.ERROR }
         require(errors.isEmpty()) { "Validator: ${errors.size} Fehler, erster: ${errors.first()}" }
-        return Outcome.Done("Validator ohne Fehler (./gradlew check läuft im Trockenlauf nicht)")
+        return Outcome.Done(
+            "Validator ohne Fehler${if (base == null) "" else ", PR-Modus gegen $base"} (./gradlew check läuft im Trockenlauf nicht)",
+        )
     }
 
     private fun pr(): Outcome {

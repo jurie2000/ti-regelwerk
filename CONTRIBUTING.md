@@ -7,7 +7,7 @@ deine eigene Review-Pipeline einbindest.
 
 Skill `review-ablauf` (`.claude/skills/review-ablauf/SKILL.md`):
 
-1. **Gates:** `./gradlew check koverXmlReport`, Abdeckung, Benchmark, Validator.
+1. **Gates:** `./gradlew check koverXmlReport`, Abdeckung, Benchmark, Validator (`--base origin/main`).
 2. **Review, eine Runde:** Daten-PRs prüft der Agent `pruefer` gegen `rules/daten.md`. Code-PRs prüfst du mit deiner
    eigenen Pipeline (siehe unten).
 3. **Fix** aller Befunde, oder `widerlegt` mit Beleg.

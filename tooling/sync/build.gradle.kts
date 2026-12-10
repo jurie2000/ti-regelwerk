@@ -17,11 +17,14 @@ application {
 // `./gradlew :tooling:sync:run --args="run-state ..."` arbeitet im Repo (Wurzel), nicht im Modulverzeichnis.
 tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 
-// Die Tests lesen Playbook und .claude: ohne diese Eingaben bliebe `test` nach einer Änderung dort UP-TO-DATE.
+// Die Tests lesen Playbook, .claude, `data/` und den Wortschatz (SearchRealDataTest): ohne diese Eingaben bliebe `test`
+// nach einer Änderung dort UP-TO-DATE. `archive/` fehlt mit Absicht: Die Tests lesen es nicht.
 tasks.named<Test>("test") {
     inputs
         .files(
             rootProject.file("playbooks/spec-sync.yaml"),
             rootProject.fileTree(".claude") { exclude("worktrees/**", "settings.local.json") },
+            rootProject.fileTree("data"),
+            rootProject.file("rules/vocabulary.yaml"),
         ).withPathSensitivity(PathSensitivity.RELATIVE)
 }

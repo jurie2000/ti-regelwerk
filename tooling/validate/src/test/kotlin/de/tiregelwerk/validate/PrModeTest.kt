@@ -9,6 +9,7 @@ import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class PrModeTest {
@@ -150,6 +151,43 @@ class PrModeTest {
                 "$it: $findings",
             )
         }
+    }
+
+    @Test
+    fun `a new untracked file is checked like a changed one`() {
+        val dir = repo()
+        edit(
+            dir,
+            zugang,
+            "basedOn: [F-BSP-002]\nstatus: bestätigt\nvalidFrom: 2020-01-01\nrevision: 1\nlastChange: { type: neu, date: 2026-11-28 }",
+            "basedOn: [F-BSP-002]\nstatus: bestätigt\nvalidFrom: 2020-01-01\n$bumpedZugang",
+        )
+        val fresh = "data/facts/gemSpec_Neu.yaml"
+        dir.resolve(fresh).writeText(
+            "- id: F-BSP-004\n  source: gemSpec_Beispiel\n  section: \"4.4\"\n" +
+                "  statement: Das Terminal meldet seinen Status an den Zugang.\n" +
+                "  revision: 1\n  lastChange: { type: neu, date: 2026-12-02 }\n",
+        )
+        val findings = PrMode.check(dir, "main")
+        assertTrue(
+            findings.any { it.file == fresh && "Neuer Fakt F-BSP-004 hat den Typ neu" in it.message && it.severity == Severity.ERROR },
+            "$findings",
+        )
+    }
+
+    @Test
+    fun `a deleted file and an ignored new file are not checked`() {
+        val dir = repo()
+        Files.delete(dir.resolve(terminal))
+        dir.resolve(".gitignore").writeText("data/facts/ignored.yaml\n")
+        dir.resolve("data/facts/ignored.yaml").writeText("- id: F-X-1\n  lastChange: { type: neu }\n")
+        assertEquals(emptyList(), PrMode.check(dir, "main"))
+    }
+
+    @Test
+    fun `an unknown base fails with the git message`() {
+        val e = assertFailsWith<IllegalStateException> { PrMode.check(repo(), "gibt-es-nicht") }
+        assertTrue("merge-base" in e.message!!, e.message)
     }
 
     @Test

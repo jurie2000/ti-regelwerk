@@ -8,17 +8,19 @@ import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.relativeTo
 
-/** Prüfung 9 mit Git (5.4): geänderte Dateien gegen den Stand von `base` (`git show <ref>:<pfad>`). */
+/** Prüfung 9 mit Git (5.4): geänderte und neue Dateien gegen den Stand von `base` (`git show <ref>:<pfad>`). */
 object PrMode {
     fun check(
         root: Path,
         base: String,
     ): List<Finding> {
         val mergeBase = git(root, "merge-base", base, "HEAD").trim()
+        // Neue, noch nicht angelegte Dateien (Entwurf vor dem Commit) zeigt `git diff` nicht, `ls-files --others` schon.
         val changed =
-            git(root, "diff", "--name-only", "--diff-filter=AM", mergeBase, "--", "data", "archive")
-                .lines()
-                .filter { it.endsWith(".yaml") && !it.endsWith("meta.yaml") }
+            (
+                git(root, "diff", "--name-only", "--diff-filter=AM", mergeBase, "--", "data", "archive").lines() +
+                    git(root, "ls-files", "--others", "--exclude-standard", "--full-name", "--", "data", "archive").lines()
+            ).filter { it.endsWith(".yaml") && !it.endsWith("meta.yaml") }.distinct()
         val out = mutableListOf<Finding>()
         val bumped = mutableSetOf<String>()
         val types = mutableMapOf<String, String>()
