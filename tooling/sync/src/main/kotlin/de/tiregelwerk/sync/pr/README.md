@@ -1,6 +1,9 @@
 # 8 pr
 
-Legt Branch und Pull Request mit Prüfbericht an.
+Dieser Schritt macht aus dem Entwurf einen Pull Request. Ein Script legt einen Branch an, pusht ihn (nie auf `main`, nie
+mit `--force`) und eröffnet den Pull Request gegen `main`. Der PR-Text beginnt mit dem Änderungsentwurf aus
+`proposal.md`. Dazu erzeugt das Script einen Prüfbericht aus den Dateien des Laufs: Was wurde gelesen, wie vollständig,
+was war offen.
 
 **Eingabe:** `data/`, `proposal.md`, Ergebnisse des Laufs
 **Ausgabe:** Pull Request, `pruefbericht.md`

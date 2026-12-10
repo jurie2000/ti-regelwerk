@@ -1,6 +1,9 @@
 # 3 sections
 
-Zerlegt die Dokumente in Abschnitte und Anforderungen.
+Dieser Schritt macht aus den geladenen Dokumenten (HTML oder PDF) handliche Teile. Ein Script schneidet sie in
+Abschnitte nach den Überschriften und erkennt darin jede Anforderung an ihrer Kopfzeile (ID und Titel). Jeder Abschnitt wird
+eine eigene Textdatei, dazu kommen ein Inhaltsverzeichnis und eine Liste aller Anforderungen. Die späteren Schritte lesen nur
+noch diese Teile und nie ein ganzes Dokument.
 
 **Eingabe:** `sources.yaml`, `scope.yaml` (Modus), `raw/` (von `fetch` geladene Quellen)
 **Ausgabe:** `text/<quelle>/` mit `toc.yaml`

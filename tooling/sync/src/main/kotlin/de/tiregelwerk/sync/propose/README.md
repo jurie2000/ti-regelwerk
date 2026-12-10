@@ -1,6 +1,9 @@
 # 6 propose
 
-Arbeitet die belegten Aussagen als Entwurf in `data/` ein.
+Dieser Schritt macht aus den geprüften Aussagen den Entwurf für `data/`. Zuerst vergibt ein Script jedem neuen Fakt
+eine feste ID. Dann gleicht ein Agent die belegten Aussagen mit dem Bestand ab. Neues kommt hinzu, Geändertes wird
+berichtigt, und der alte Stand wandert nach `previous`. Was er geändert hat und warum, steht in `proposal.md`. In `data/`
+entsteht nur ein Entwurf, erst der Pull Request bringt ihn in den Bestand.
 
 **Eingabe:** `candidates.yaml`, `verified.yaml`, `located.yaml`, `text/`, `auftrag.yaml`, `sources.yaml`, `scope.yaml`, `data/`
 **Ausgabe:** `fact-ids.yaml`, `data/`, `proposal.md`

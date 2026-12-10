@@ -1,6 +1,9 @@
 # 5 verify
 
-Prüft jede Aussage unabhängig gegen die Fundstelle.
+Dieser Schritt kontrolliert, ob jede Aussage wirklich im Dokument steht. Zuerst sucht ein Script das wörtliche Zitat im
+Abschnitt und hält die Fundstelle fest. Dann liest ein zweiter Agent, der die Aussage nicht geschrieben hat, die Stelle
+und urteilt unabhängig. Er sucht Ausnahmen und stellt Gegenfragen. Das Urteil lautet „belegt“, „teilweise“ oder
+„verworfen“, jeweils mit Grund. Nur Belegtes geht weiter.
 
 **Eingabe:** `candidates.yaml`, `text/`
 **Ausgabe:** `located.yaml`, `verified.yaml`

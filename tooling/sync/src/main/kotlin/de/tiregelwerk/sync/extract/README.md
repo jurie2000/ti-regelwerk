@@ -1,11 +1,10 @@
 # 4 extract
 
-Liest Abschnitte und schreibt Fakt-Kandidaten mit Prüfzitat.
-
-In einfachen Worten: Ein Agent liest einen Stapel Abschnitte (ein Arbeitspaket) und hält jede Aussage einzeln fest, in
-eigenen Worten und mit einem wörtlichen Zitat als Beleg. Danach rechnet ein Werkzeug nach, ob jede Anforderung und jeder
-längere Text entweder zu einer Aussage geworden ist oder mit Grund weggelassen wurde. Ob die Aussage zum Zitat passt,
-prüft erst der nächste Schritt, `verify`.
+Dieser Schritt liest die Abschnitte und hält jede Aussage einzeln fest. Ein Agent bekommt einen Stapel Abschnitte (ein
+Arbeitspaket) und schreibt daraus Kandidaten: je eine Aussage in eigenen Worten, mit Bedingung und Auslöser, und mit
+einem wörtlichen Zitat als Beleg. Danach rechnet ein Werkzeug nach, ob jede Anforderung und jeder längere Text entweder zu
+einer Aussage geworden ist oder mit Grund weggelassen wurde. Ob eine Aussage zum Zitat passt, prüft erst der nächste
+Schritt, `verify`.
 
 **Eingabe:** `text/`, ein Arbeitspaket
 **Ausgabe:** `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` (je Paket, nach `package-close` unter `pakete/<n>/`, nach `package-collect` wieder zusammen)
