@@ -119,7 +119,7 @@ schritte:
     art: tool
     befehl: sections
     ablauf:
-      - "Tool `sections`: Dokument in Abschnitte mit Inhaltsverzeichnis zerlegen."
+      - "Tool `sections`: die von `fetch` geladene Quelle (`raw/`) in Abschnitte mit Inhaltsverzeichnis zerlegen."
     haltepunkt:
       - "Exit ungleich 0 -> failed"
 
@@ -130,7 +130,7 @@ schritte:
     skill: spec-sync-extract
     befehl: coverage
     ablauf:
-      - "`agent-input` für ein Arbeitspaket: bildet Pakete zu höchstens 15 Abschnitten (`packages.yaml`) und gibt nur Paket `<n>` weiter."
+      - "`agent-input` für ein Arbeitspaket: bildet Pakete zu höchstens 15 Abschnitten und 60.000 Zeichen (`packages.yaml`, ein übergroßer Abschnitt allein; `sections` übersprungene Verzeichnisse fehlen) und gibt nur Paket `<n>` weiter."
       - "Subagent `extractor`: Fakt-Kandidaten mit Prüfzitat."
       - "`check --step extract`."
       - "Tool `coverage`: Abdeckung der gelesenen Abschnitte (`coverage.yaml`, `coverage-result.yaml`)."

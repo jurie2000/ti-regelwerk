@@ -8,6 +8,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.describe
 import de.tiregelwerk.sync.gemeinsam.umsetzung.sha256Hex
 import java.io.IOException
 import java.net.URI
+import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
 import java.time.LocalDate
@@ -48,12 +49,19 @@ class SourcesChecker(
 ) {
     private val fetcher = Fetcher(allowedHosts, allowedSchemes, timeout, maxBytes, fixtures, retryPause)
 
-    fun check(sources: List<ScopeSource>): List<SourceResult> {
+    /** [onPage] bekommt jede abgerufene Seite mit auflösbarer Version, damit `sections` sie nicht noch einmal abruft. */
+    fun check(
+        sources: List<ScopeSource>,
+        onPage: (ScopeSource, Page) -> Unit = { _, _ -> },
+    ): List<SourceResult> {
         sources.forEach { fetcher.requireAllowed(URI.create(it.url), "Quelle ${it.id}") }
-        return sources.map(::checkOne)
+        return sources.map { checkOne(it, onPage) }
     }
 
-    private fun checkOne(source: ScopeSource): SourceResult {
+    private fun checkOne(
+        source: ScopeSource,
+        onPage: (ScopeSource, Page) -> Unit,
+    ): SourceResult {
         val retrieved = today().toString()
 
         fun result(
@@ -66,7 +74,8 @@ class SourcesChecker(
         return try {
             val page = fetcher.fetch(URI.create(source.url), "Quelle ${source.id}")
             val version = resolveVersion(page)
-            val hash = sha256(page)
+            val hash = hashOf(page.body, page.isHtml)
+            if (version != null) onPage(source, page)
             when {
                 version == null -> result("unklar", page.finalUri.toString(), null, hash, "Version nicht auflösbar")
                 source.version == null -> result("neu", page.finalUri.toString(), version, hash)
@@ -98,18 +107,19 @@ class SourcesChecker(
             ?.get(1)
     }
 
-    /** HTML ohne Navigation, Kopf, Fuß, Skripte und Stile (ändert sich ohne inhaltliche Änderung); PDF: rohe Bytes. */
-    private fun sha256(page: Page): String {
-        val bytes =
-            if (page.isHtml) {
-                NOISE.replace(page.text(), "").toByteArray(Charsets.UTF_8)
-            } else {
-                page.body
-            }
-        return sha256Hex(bytes)
-    }
-
     companion object {
+        /** HTML ohne Navigation, Kopf, Fuß, Skripte und Stile (ändert sich ohne inhaltliche Änderung); PDF: rohe Bytes. */
+        fun hashOf(
+            body: ByteArray,
+            html: Boolean,
+        ): String = sha256Hex(if (html) NOISE.replace(String(body, Charsets.UTF_8), "").toByteArray(Charsets.UTF_8) else body)
+
+        /** Dateiname der geladenen Quelle unter `runs/<id>/raw/`. */
+        fun rawName(
+            id: String,
+            html: Boolean,
+        ) = if (html) "$id.html" else "$id.pdf"
+
         private val VERSION = Regex("""[_/]V?(\d+\.\d+\.\d+(?:-\d+)?)(?![\d.])""")
         private val TITLE_VERSION = Regex("""(?<![\d.])(\d+\.\d+\.\d+(?:-\d+)?)(?![\d.])""")
         private val TITLE = Regex("""<title[^>]*>(.*?)</title>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
@@ -121,8 +131,11 @@ class SourcesChecker(
     }
 }
 
-/** Liest `runs/<id>/scope.yaml`, schreibt `runs/<id>/sources.yaml` (atomar). */
+/** Liest `runs/<id>/scope.yaml`, schreibt `runs/<id>/sources.yaml` (atomar) und die geladenen Quellen nach `runs/<id>/raw/`. */
 object SourcesCheck {
+    /** Ordner unter `runs/<id>/` mit den abgerufenen Quellen. */
+    const val RAW = "raw"
+
     fun run(
         root: Path,
         runId: String,
@@ -132,7 +145,16 @@ object SourcesCheck {
         val node =
             RunFiles.yaml.readTree(dir.resolve("scope.yaml").toFile())["sources"]
                 ?: throw IllegalArgumentException("scope.yaml: sources fehlt")
-        val results = checker.check(RunFiles.yaml.convertValue<List<ScopeSource>>(node))
+        val raw = dir.resolve(RAW)
+        raw.toFile().deleteRecursively()
+        // Schreibfehler gehören nicht in den Abruf: `checkOne` würde sie als „Abruf fehlgeschlagen“ melden.
+        val pages = mutableListOf<Pair<ScopeSource, Page>>()
+        val results = checker.check(RunFiles.yaml.convertValue<List<ScopeSource>>(node)) { source, page -> pages += source to page }
+        pages.filter { (_, page) -> page.isHtml || page.isPdf }.forEach { (source, page) ->
+            require(RunFiles.SOURCE_ID.matches(source.id)) { "Ungültige Quellen-ID: ${source.id}" }
+            Files.createDirectories(raw)
+            Files.write(raw.resolve(SourcesChecker.rawName(source.id, page.isHtml)), page.body)
+        }
         RunFiles.writeYaml(dir.resolve("sources.yaml"), mapOf("sources" to results))
         return results
     }

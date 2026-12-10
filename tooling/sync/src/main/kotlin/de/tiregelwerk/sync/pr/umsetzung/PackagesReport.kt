@@ -19,6 +19,9 @@ internal object PackagesReport {
         val otherPackages = packages.filterIndexed { i, _ -> numbers[i] != current }
         val md = StringBuilder("### Arbeitspakete\n\nPaket $current von ${packages.size}.\n")
         otherPackages.forEach { p -> md.append("- offen: Paket ${p.str("number")?.toIntOrNull() ?: "?"}: ${sections(p)}\n") }
+        Packages.skipped(dir).forEach { (source, number, reason) ->
+            md.append("- übersprungen: ${Markdown.inline("$source $number")} ($reason)\n")
+        }
         val checks =
             if (otherPackages.isEmpty()) {
                 emptyList()

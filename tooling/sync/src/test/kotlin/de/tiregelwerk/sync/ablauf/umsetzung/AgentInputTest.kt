@@ -27,7 +27,10 @@ class AgentInputTest {
 
     private fun prompt(agent: Agent) = AgentInput.run(root, "r1", agent)
 
-    private fun failure(agent: Agent) = assertThrows<IllegalArgumentException> { prompt(agent) }.message!!
+    private fun failure(
+        agent: Agent,
+        paket: Int? = null,
+    ) = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", agent, paket) }.message!!
 
     private fun source(
         name: String,
@@ -189,6 +192,99 @@ class AgentInputTest {
     fun `Packages teilt in volle Pakete und liefert ohne Abschnitte ein leeres Paket`() {
         assertEquals(listOf(15, 15), Packages.of((1..30).toList()).map { it.size })
         assertEquals(listOf(emptyList()), Packages.of(emptyList<Int>()))
+    }
+
+    @Test
+    fun `Pakete teilen nach Zeichenbudget, ein übergroßer Abschnitt bildet allein ein Paket`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        val chars = listOf(30_000, 30_000, 1, 70_000, 5)
+        file(
+            "text/s/toc.yaml",
+            "sections:\n" +
+                chars.mapIndexed { i, c -> "  - {number: \"${i + 1}\", title: Pairing, chars: $c, file: ${i + 1}.txt}" }.joinToString("\n"),
+        )
+        file("text/s/requirements.yaml", "requirements: []")
+        prompt(Agent.EXTRACTOR)
+        val packages = RunFiles.yaml.readTree(read(Packages.FILE))["packages"]
+        assertEquals(
+            listOf(listOf("1", "2"), listOf("3"), listOf("4"), listOf("5")),
+            packages.map { p -> p["sections"].map { it["section"].asText() } },
+        )
+    }
+
+    @Test
+    fun `übersprungene Abschnitte kommen in kein Paket`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        file(
+            "text/s/toc.yaml",
+            "sections:\n  - {number: \"1\", title: Pairing, chars: 1, file: 1.txt}\n" +
+                "  - {number: \"2\", title: Pairing, chars: 1, file: 2.txt, skip: Verzeichnis}",
+        )
+        file("text/s/requirements.yaml", "requirements: []")
+        assertEquals(listOf("1.txt"), listed(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `ein vorhandener Paketplan gilt weiter, weicht der Text ab ist es ein Fehler`() {
+        manySections(17)
+        prompt(Agent.EXTRACTOR)
+        assertEquals(listOf("16.txt", "17.txt"), listed(AgentInput.run(root, "r1", Agent.EXTRACTOR, paket = 2)))
+        file(
+            "text/s/toc.yaml",
+            "sections:\n" + (1..16).joinToString("\n") { "  - {number: \"$it\", title: Pairing 1, chars: 1, file: $it.txt}" },
+        )
+        assertContains(failure(Agent.EXTRACTOR, paket = 2), "packages.yaml weicht")
+    }
+
+    @Test
+    fun `Packages teilt nach Zeichen und Abschnittszahl gemeinsam`() {
+        assertEquals(listOf(1, 2, 1), Packages.of(listOf(60_000, 1, 59_999, 1)) { it }.map { it.size })
+        assertEquals(listOf(15, 1), Packages.of((1..16).toList()) { 1 }.map { it.size })
+        assertEquals(listOf(2), Packages.of(listOf(30_000, 30_000)) { it }.map { it.size }, "genau 60.000 passen")
+    }
+
+    @Test
+    fun `Packages skipped ohne text oder toc ist leer`() {
+        assertEquals(emptyList(), Packages.skipped(root.resolve("runs/r1")))
+        file("text/s/requirements.yaml", "requirements: []")
+        assertEquals(emptyList(), Packages.skipped(root.resolve("runs/r1")))
+    }
+
+    @Test
+    fun `übersprungen heißt übersprungen, auch wenn Titel und Anforderung zum Stichwort passen`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        file(
+            "text/s/toc.yaml",
+            "sections:\n  - {number: \"1\", title: Pairing, chars: 1, file: 1.txt, skip: Verzeichnis}\n" +
+                "  - {number: \"2\", title: Sonst, chars: 1, file: 2.txt}",
+        )
+        file("text/s/requirements.yaml", "requirements: [{id: A_1, section: \"2\", title: Pairing}]")
+        assertEquals(listOf("2.txt"), listed(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `wiederholter Aufruf mit gleichem Stand lässt packages yaml unverändert`() {
+        manySections(17)
+        prompt(Agent.EXTRACTOR)
+        val before = read(Packages.FILE)
+        prompt(Agent.EXTRACTOR)
+        assertEquals(before, read(Packages.FILE))
+    }
+
+    @Test
+    fun `eine geänderte Zeichenzahl, die die Paketgrenze verschiebt, ist ein Fehler`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        file("text/s/requirements.yaml", "requirements: []")
+
+        fun toc(a: Int) =
+            file(
+                "text/s/toc.yaml",
+                "sections:\n  - {number: \"1\", title: Pairing, chars: $a, file: 1.txt}\n  - {number: \"2\", title: Pairing, chars: 30000, file: 2.txt}",
+            )
+        toc(30_000)
+        prompt(Agent.EXTRACTOR)
+        toc(40_000)
+        assertContains(failure(Agent.EXTRACTOR), "packages.yaml weicht")
     }
 
     @Test
