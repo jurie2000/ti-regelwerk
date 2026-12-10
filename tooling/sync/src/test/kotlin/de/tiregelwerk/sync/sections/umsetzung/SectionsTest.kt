@@ -4,6 +4,7 @@ import com.fasterxml.jackson.module.kotlin.readValue
 import com.sun.net.httpserver.HttpServer
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
@@ -224,6 +225,42 @@ class SectionsTest {
         val pdfToc = RunFiles.yaml.readValue<Map<String, Any?>>(root.resolve("runs/r1/text/gemSpec_PDF/toc.yaml").toFile())
         assertEquals(listOf(2, 2, 3, 3), (pdfToc["sections"] as List<*>).map { (it as Map<*, *>)["page"] })
         assertFalse(root.resolve("runs/r1/text/gemSpec_X").exists())
+    }
+
+    private fun raw(
+        name: String,
+        body: String,
+    ) = root
+        .resolve("runs/r1/raw")
+        .also { it.createDirectories() }
+        .resolve(name)
+        .also { it.writeText(body) }
+
+    @Test
+    fun `run liest die geladene Quelle aus raw statt sie erneut abzurufen`() {
+        sources(Triple("gemSpec_KT", "/kt/", "neu"))
+        val sha = SourcesChecker.hashOf(html.toByteArray(), true)
+        root.resolve("runs/r1/sources.yaml").let { it.writeText(it.readText().replace("status: neu", "sha256: $sha, status: neu")) }
+        raw("gemSpec_KT.html", html)
+        server.stop(0)
+        assertEquals(mapOf("gemSpec_KT" to 5), SectionsRunner.run(root, "r1", fetcher()))
+    }
+
+    @Test
+    fun `raw mit abweichendem Hash wird abgelehnt`() {
+        sources(Triple("gemSpec_KT", "/kt/", "neu"))
+        root.resolve("runs/r1/sources.yaml").let { it.writeText(it.readText().replace("status: neu", "sha256: abc, status: neu")) }
+        raw("gemSpec_KT.html", html)
+        assertThrows<java.io.IOException> { SectionsRunner.run(root, "r1", fetcher()) }
+    }
+
+    @Test
+    fun `Verzeichnisse ohne Anforderungen werden in toc als übersprungen markiert`() {
+        assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Abbildungsverzeichnis", 0))
+        assertEquals("Verzeichnis ohne Anforderungen", Sectioner.skipReason("Referenzierte Dokumente", 0))
+        assertNull(Sectioner.skipReason("Abbildungsverzeichnis", 2))
+        assertNull(Sectioner.skipReason("Glossar", 0))
+        assertNull(Sectioner.skipReason("Abkürzungen", 0))
     }
 
     @Test

@@ -12,7 +12,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 Script `fetch` (`umsetzung/Fetch.kt`) führt nacheinander zwei Bausteine aus:
 
 1. `scope` ([`../scope/umsetzung/Scope.kt`](../scope/umsetzung/Scope.kt)): Treffer in `data/`, alle Einträge, die über `basedOn` daran hängen, bei `neu` die gewählten Dokumente. Ergebnis: `scope.yaml`.
-2. `sources-check` ([`../sourcescheck/umsetzung/SourcesCheck.kt`](../sourcescheck/umsetzung/SourcesCheck.kt)): abrufen, Version auflösen, Hash vergleichen. Ergebnis: `sources.yaml`. Ohne betroffene Quelle entfällt dieser Teil.
+2. `sources-check` ([`../sourcescheck/umsetzung/SourcesCheck.kt`](../sourcescheck/umsetzung/SourcesCheck.kt)): abrufen, Version auflösen, Hash vergleichen. Ergebnis: `sources.yaml` und die geladenen Quellen unter `raw/` (für `sections`). Ohne betroffene Quelle entfällt dieser Teil.
 
 Der Befehl `scope` läuft zusätzlich allein: `propose` führt ihn nach dem Nachziehen von `origin/main` erneut aus, um zu sehen, ob sich `scope.yaml` ändert. Das braucht keinen Abruf.
 

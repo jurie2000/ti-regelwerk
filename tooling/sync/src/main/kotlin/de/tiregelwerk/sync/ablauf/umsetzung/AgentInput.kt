@@ -108,9 +108,10 @@ object AgentInput {
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
         // Der Name selbst steht nicht in der Meldung: Sie geht an die Hauptsitzung.
         require(sources.all { RunFiles.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
-        val packages = Packages.of(sources.flatMap { matching(it, keywords) })
+        val packages = Packages.of(sources.flatMap { matching(it, keywords) }, SectionInput::chars)
         require(paket in 1..packages.size) { "Paket $paket gibt es nicht (${packages.size} Pakete)" }
         val sections = packages[paket - 1]
+        Packages.requireSame(dir, packages)
         RunFiles.writeYaml(dir.resolve(Packages.FILE), Packages.plan(packages, keywords))
         val file = dir.resolve(Packages.INPUT)
         RunFiles.writeYaml(file, mapOf(Packages.KEY_PACKAGE to paket, Packages.KEY_PACKAGES to packages.size, "sections" to sections))
@@ -142,10 +143,11 @@ object AgentInput {
         val toc = RunFiles.reading(tocName) { RunFiles.yaml.readValue<Toc>(tocFile.toFile()) }
         require(toc.sections.all { Toc.FILE.matches(it.file) }) { "$tocName: sections.file mit unzulässigem Namen" }
         return toc.sections
+            .filter { it.skip == null }
             .filter { entry ->
                 val titles = (listOf(entry.title) + requirements[entry.number].orEmpty()).map { it.lowercase() }
                 keywords.any { k -> titles.any { k in it } }
-            }.map { SectionInput(source.name, it.number, it.file, it.title, requirements[it.number]?.size ?: 0) }
+            }.map { SectionInput(source.name, it.number, it.file, it.title, requirements[it.number]?.size ?: 0, it.chars) }
     }
 
     /** Anforderungstitel je Abschnittsnummer aus `requirements.yaml`. */

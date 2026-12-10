@@ -23,6 +23,8 @@ class Page(
 ) {
     val isHtml get() = contentType.contains("html", ignoreCase = true)
 
+    val isPdf get() = !isHtml && body.size > 4 && String(body, 0, 5, Charsets.ISO_8859_1).startsWith("%PDF-")
+
     fun text() = String(body, Charsets.UTF_8)
 }
 

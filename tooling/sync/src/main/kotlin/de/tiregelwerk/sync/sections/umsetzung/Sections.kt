@@ -3,8 +3,11 @@ package de.tiregelwerk.sync.sections.umsetzung
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Page
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourceResult
+import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesCheck
+import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
 import org.jsoup.Jsoup
@@ -45,6 +48,8 @@ data class TocEntry(
     val pageStarts: List<PageStart>? = null,
     /** Zahl der Anforderungs-Kopfzeilen im Abschnitt; nur gesetzt, wenn > 0. */
     val requirements: Int? = null,
+    /** Grund, warum der Abschnitt in keinem Arbeitspaket liegt (Verzeichnis ohne Anforderung); sonst nicht gesetzt. */
+    val skip: String? = null,
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -62,6 +67,20 @@ object Sectioner {
     private val HTML_HEADING = Regex("""^(\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*)\.?\s+(\S.*)$""")
     private val PDF_HEADING = Regex("""^(\d{1,2}(?:\.\d{1,2}){0,5})\s+([A-ZÄÖÜ0-9].{1,118})$""")
     private val DOT_LEADER = Regex("""\.{4,}|…""")
+
+    /** Verzeichnisse und Literaturlisten tragen keine eigenen Fakten. Glossar und Abkürzungen bleiben: Definitionen können Fakten sein. */
+    private val SKIP_TITLE =
+        Regex(
+            """^(Abbildungsverzeichnis|Tabellenverzeichnis|Referenzierte Dokumente|Literaturverzeichnis|Dokumentenhistorie)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+
+    /** Grund fürs Überspringen oder `null`; Abschnitte mit Anforderungen werden nie übersprungen. */
+    fun skipReason(
+        title: String,
+        requirements: Int,
+    ): String? = "Verzeichnis ohne Anforderungen".takeIf { requirements == 0 && SKIP_TITLE.containsMatchIn(title.trim()) }
+
     private val HEADING_TAGS = setOf("h1", "h2", "h3", "h4", "h5", "h6")
     private val BLOCK_TAGS =
         setOf(
@@ -202,16 +221,38 @@ object SectionsRunner {
         return sources.filter { it.status in processed }.associate { it.id to write(dir, it, fetcher) }
     }
 
+    /**
+     * Die von `sources-check` geladene Quelle aus `raw/`, damit zerlegt wird, was gehasht wurde. Nur wenn die Datei fehlt
+     * (früherer Lauf), wird abgerufen. Weicht der Hash von `sources.yaml` ab, ist die Datei nicht die geprüfte Quelle.
+     */
+    private fun load(
+        dir: Path,
+        source: SourceResult,
+        fetcher: Fetcher,
+    ): Page {
+        val uri = URI.create(source.resolvedUrl)
+        for ((html, type) in listOf(true to "text/html", false to "application/pdf")) {
+            val file = dir.resolve(SourcesCheck.RAW).resolve(SourcesChecker.rawName(source.id, html))
+            if (!Files.exists(file)) continue
+            val body = Files.readAllBytes(file)
+            if (SourcesChecker.hashOf(body, html) != source.sha256) {
+                throw IOException("Quelle ${source.id}: raw/${file.fileName} passt nicht zum Hash in sources.yaml (fetch erneut ausführen)")
+            }
+            return Page(uri, body, type)
+        }
+        return fetcher.fetch(uri, "Quelle ${source.id}")
+    }
+
     private fun write(
         dir: Path,
         source: SourceResult,
         fetcher: Fetcher,
     ): Int {
-        val page = fetcher.fetch(URI.create(source.resolvedUrl), "Quelle ${source.id}")
+        val page = load(dir, source, fetcher)
         val sections =
             when {
                 page.isHtml -> Sectioner.fromHtml(page.text())
-                page.body.size > 4 && String(page.body, 0, 5, Charsets.ISO_8859_1).startsWith("%PDF-") -> Sectioner.fromPdf(page.body)
+                page.isPdf -> Sectioner.fromPdf(page.body)
                 else -> throw IOException("Quelle ${source.id}: weder HTML noch PDF (${page.contentType})")
             }
         require(sections.isNotEmpty()) { "Quelle ${source.id}: keine nummerierten Abschnitte gefunden" }
@@ -226,7 +267,17 @@ object SectionsRunner {
                 val base = s.number.replace(' ', '_')
                 val file = used.merge(base, 1, Int::plus).let { n -> if (n == 1) "$base.txt" else "$base-$n.txt" }
                 Files.writeString(out.resolve(file), s.text + "\n")
-                TocEntry(s.number, s.title, s.text.length, file, s.anchor, s.page, s.pageStarts, found.size.takeIf { it > 0 })
+                TocEntry(
+                    s.number,
+                    s.title,
+                    s.text.length,
+                    file,
+                    s.anchor,
+                    s.page,
+                    s.pageStarts,
+                    found.size.takeIf { it > 0 },
+                    Sectioner.skipReason(s.title, found.size),
+                )
             }
         RunFiles.writeYaml(out.resolve("toc.yaml"), mapOf("source" to source.id, "version" to source.newVersion, "sections" to toc))
         RunFiles.writeYaml(

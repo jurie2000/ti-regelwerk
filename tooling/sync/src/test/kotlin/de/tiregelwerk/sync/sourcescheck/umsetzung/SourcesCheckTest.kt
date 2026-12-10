@@ -14,6 +14,7 @@ import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
@@ -250,6 +251,8 @@ class SourcesCheckTest {
         val text = dir.resolve("sources.yaml").readText()
         assertTrue(text.contains("status: neu") && text.contains("newVersion: 3.1.0"))
         assertFalse(text.contains("oldVersion"))
+        val raw = dir.resolve("raw/gemSpec_KT.html")
+        assertEquals(results.single().sha256, SourcesChecker.hashOf(raw.readBytes(), true))
 
         val dir2 = root.resolve("runs/r2").also { it.createDirectories() }
         dir2.resolve("scope.yaml").writeText("sources:\n  - {id: x, url: \"http://127.0.0.1:1/x\"}\n")
