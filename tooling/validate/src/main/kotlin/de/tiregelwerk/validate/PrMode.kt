@@ -8,6 +8,11 @@ import kotlin.io.path.extension
 import kotlin.io.path.isDirectory
 import kotlin.io.path.relativeTo
 
+/** Ein `git`-Aufruf des PR-Modus ist fehlgeschlagen (unbekannter Stand, kein Repo). */
+class GitException(
+    message: String,
+) : IllegalStateException(message)
+
 /** Prüfung 9 mit Git (5.4): geänderte und neue Dateien gegen den Stand von `base` (`git show <ref>:<pfad>`). */
 object PrMode {
     fun check(
@@ -100,7 +105,11 @@ object PrMode {
     ): String {
         val p = ProcessBuilder("git", "-C", root.toString(), *args).redirectErrorStream(false).start()
         val text = p.inputStream.bufferedReader().readText()
-        check(p.waitFor() == 0) { "git ${args.joinToString(" ")} schlug fehl: ${p.errorStream.bufferedReader().readText().trim()}" }
+        if (p.waitFor() !=
+            0
+        ) {
+            throw GitException("git ${args.joinToString(" ")} schlug fehl: ${p.errorStream.bufferedReader().readText().trim()}")
+        }
         return text
     }
 }

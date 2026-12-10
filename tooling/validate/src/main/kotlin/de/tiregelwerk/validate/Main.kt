@@ -28,7 +28,7 @@ fun run(
     val findings =
         try {
             findings(root, base)
-        } catch (e: IllegalStateException) {
+        } catch (e: GitException) {
             // `git` im PR-Modus schlug fehl (unbekannter Stand, kein Repo): eine Meldung statt eines Stacktrace.
             listOf(Finding(root.toString(), "--base", e.message ?: "git fehlgeschlagen"))
         }
