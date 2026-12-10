@@ -41,6 +41,11 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
    wird Nebensächliches gekürzt, nie die Bedingung; bleibt sie zu lang, unter `auffaelligkeiten` melden.
    Was dieselbe Anforderung einschränkt, steht in der Aussage. Was erst eine andere Anforderung oder ein anderer
    Abschnitt einschränkt (Variante, Folgeschritt), kommt als `note` mit Fundstelle.
+   Gibt es zu einer Anforderung weitere Fassungen (`A_1` und `A_1-02` in `requirements.yaml`, auch in nicht gelesenen
+   Abschnitten), wird jede Fassung der gelesenen Abschnitte einzeln aufgenommen oder unter `rejected` begründet. Die Geltung
+   aus dem Titel (z. B. „ab PTV4“) steht in der Aussage; nennen weder Titel noch Text eine Geltung, wird keine ergänzt.
+   Die `note` jedes dieser Kandidaten nennt die ID jeder anderen Fassung wörtlich, z. B. „Weitere Fassung: A_1-02“. Fehlt
+   eine ID, meldet `coverage` einen Verstoß und der Lauf hält an. Mehrere Hinweise stehen in einer `note`, durch „; “ getrennt.
    Zeichen mit festgelegter Bedeutung in der Quelle (z. B. `•` oder `0x0B` in Anzeigetabellen) werden nur gedeutet, wenn
    die Festlegung in einem gelesenen Abschnitt steht. Sonst bleibt das Zeichen aus dem `statement` heraus (den Sachverhalt
    ohne Deutung beschreiben) und steht in der `note` als Text, z. B. „Zeichen 0x0B, Bedeutung nicht festgelegt“.
@@ -96,6 +101,7 @@ Gut: „Der Konnektor trennt die Verbindung zum Kartenterminal bei Zeitüberschr
 Schlecht: „Der Konnektor trennt die Verbindung zum Kartenterminal.“ (Auslöser und Bedingung der Stelle fehlen)
 Schlecht: ein Sonderzeichen einer Anzeigetabelle als Trennzeichen deuten, ohne dass ein gelesener Abschnitt es so festlegt.
 Schlecht: eine Tabellenzeile, die für mehrere Parameter gilt, in einem Kandidaten zusammenfassen.
+Schlecht: zwei Fassungen `A_1` und `A_1-02` als Kandidaten mit `note: null`.
 Schlecht: „A tut X; B tut Y.“ oder „A tut X sowie Y.“ in einem Kandidaten. Zwei Kandidaten daraus machen.
 
 ## Abbruchregeln

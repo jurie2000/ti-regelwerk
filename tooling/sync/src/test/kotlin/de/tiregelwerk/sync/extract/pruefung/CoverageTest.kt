@@ -182,6 +182,77 @@ class CoverageTest {
         assertTrue(text.contains("A_3") && text.contains("section: \"2.2\"") && text.contains("violations: []"), text)
     }
 
+    /** Fixture mit Fassung A_1-02 (und optional A_1-03 im ungelesenen Abschnitt 3); K-001 trägt [note]. */
+    private fun withVariant(
+        note: String,
+        third: Boolean = false,
+    ) {
+        fixture(
+            """
+            read:
+              - {source: gemSpec_KT, section: "2.1"}
+            rejected:
+              - {id: A_3, reason: Tabelle}
+              - {id: A_1-02, reason: "andere Fassung, nur als note"}
+            """,
+        )
+        val req = runDir.resolve("text/gemSpec_KT/requirements.yaml")
+        val extra = if (third) "  - {id: A_1-03, section: \"3\", title: Dritte}\n" else ""
+        req.writeText(req.readText() + "  - {id: A_1-02, section: \"2.1\", title: Fassung}\n" + extra)
+        val cand = runDir.resolve("candidates.yaml")
+        cand.writeText(cand.readText().replaceFirst("note: null", "note: $note"))
+    }
+
+    private fun violations() = Coverage.run(root, "r1").violations
+
+    @Test
+    fun `Fassung ohne note ist ein Verstoß mit genauer Meldung`() {
+        withVariant("null")
+        assertEquals(listOf("Kandidat K-001: A_1 hat weitere Fassungen, die note nennt A_1-02 nicht"), violations())
+    }
+
+    @Test
+    fun `leere note zählt wie keine`() {
+        withVariant("\"  \"")
+        assertEquals(1, violations().size)
+    }
+
+    @Test
+    fun `note mit der ID der Fassung genügt`() {
+        withVariant("\"Gilt laut A_1-02 erst ab V2.\"")
+        assertEquals(emptyList(), violations())
+    }
+
+    @Test
+    fun `note mit längerer ID nennt die Fassung nicht`() {
+        withVariant("\"siehe A_1-020\"")
+        assertEquals(1, violations().size)
+    }
+
+    @Test
+    fun `fehlende Fassung aus ungelesenem Abschnitt wird gemeldet, genannte nicht`() {
+        withVariant("\"Weitere Fassung: A_1-02\"", third = true)
+        assertEquals(listOf("Kandidat K-001: A_1 hat weitere Fassungen, die note nennt A_1-03 nicht"), violations())
+    }
+
+    @Test
+    fun `variants kennt nur gleiche Basis, nicht Präfix oder andere Nummer`() {
+        val ids = listOf("TIP1-A_4538", "TIP1-A_4538-02", "TIP1-A_45", "A_4538", "TIP1-A_4538-03")
+        assertEquals(listOf("TIP1-A_4538", "TIP1-A_4538-03"), Requirements.variants(ids, "TIP1-A_4538-02"))
+        assertEquals(emptyList(), Requirements.variants(ids, "TIP1-A_45"))
+        assertEquals(emptyList(), Requirements.variants(listOf("A_1-02"), "A_1-02"))
+        assertEquals(emptyList(), Requirements.variants(listOf("AF-1", "AF-2"), "AF-1"))
+    }
+
+    @Test
+    fun `mentions nimmt nur ganze IDs`() {
+        assertTrue(Requirements.mentions("Weitere Fassung: A_1-02.", "A_1-02"))
+        assertTrue(Requirements.mentions("siehe A_1, A_1-02", "A_1"))
+        assertTrue(!Requirements.mentions("siehe A_1-02", "A_1"))
+        assertTrue(!Requirements.mentions("siehe A_1-020", "A_1-02"))
+        assertTrue(!Requirements.mentions("siehe XA_1", "A_1"))
+    }
+
     @Test
     fun `offene Anforderung ist ein Verstoß`() {
         fixture(

@@ -126,6 +126,8 @@ object Coverage {
 
     /** Fundstelle eines gefundenen Kandidaten; [requirement] wie in `located.yaml`. */
     private class CandidateLocation(
+        val id: String,
+        val note: String?,
         val source: String,
         val section: String,
         val requirement: String?,
@@ -168,6 +170,7 @@ object Coverage {
             )
         val result = texts.requirements.map { (source, all) -> sourceCoverage(source, all, inputs) }
         unknownRejected(inputs)
+        variantNotes(inputs)
 
         val out = CoverageResult(result, violations)
         RunFiles.writeYaml(dir.resolve("coverage-result.yaml"), out)
@@ -322,6 +325,22 @@ object Coverage {
         return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread, text)
     }
 
+    /** Zu einer Anforderung mit anderen Fassungen (`A_1`, `A_1-02`) muss die `note` des Kandidaten jede andere Fassung als ganze ID nennen. */
+    private fun variantNotes(inputs: Inputs) {
+        val ids = inputs.texts.requirements.mapValues { (_, all) -> all.map { it.id } }
+        inputs.locations.forEach { l ->
+            val req = l.requirement ?: return@forEach
+            val missing =
+                Requirements.variants(ids[l.source].orEmpty(), req).filterNot {
+                    l.note != null &&
+                        Requirements.mentions(l.note, it)
+                }
+            if (missing.isNotEmpty()) {
+                inputs.violations += "Kandidat ${l.id}: $req hat weitere Fassungen, die note nennt ${missing.joinToString()} nicht"
+            }
+        }
+    }
+
     private fun unknownRejected(inputs: Inputs) {
         val known =
             inputs.texts.requirements
@@ -339,10 +358,22 @@ object Coverage {
     ): List<CandidateLocation> {
         val located = Locate.run(root, runId)
         val tree = RunFiles.yaml.readTree(RunFiles.runDir(root, runId).resolve("candidates.yaml").toFile())
-        val sourceOf = tree.listAt("candidates").orEmpty().associate { it.str("id").orEmpty() to it.str("source").orEmpty() }
+        val byId = tree.listAt("candidates").orEmpty().associateBy { it.str("id").orEmpty() }
         return located
             .filter { it.status == "gefunden" }
-            .mapNotNull { r -> r.locator?.let { l -> sourceOf[r.candidate]?.let { CandidateLocation(it, l.section, l.requirement) } } }
+            .mapNotNull { r ->
+                r.locator?.let { l ->
+                    byId[r.candidate]?.let {
+                        CandidateLocation(
+                            r.candidate,
+                            it.str("note"),
+                            it.str("source").orEmpty(),
+                            l.section,
+                            l.requirement,
+                        )
+                    }
+                }
+            }
     }
 }
 
