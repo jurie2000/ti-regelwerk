@@ -230,7 +230,7 @@ class CoverageTest {
     }
 
     @Test
-    fun `nur genannte Fassungen fehlen nicht, auch aus ungelesenem Abschnitt, K-002 ohne note wird getrennt gemeldet`() {
+    fun `fehlende Fassung aus ungelesenem Abschnitt wird gemeldet, genannte nicht`() {
         withVariant("\"Weitere Fassung: A_1-02\"", third = true)
         assertEquals(listOf("Kandidat K-001: A_1 hat weitere Fassungen, die note nennt A_1-03 nicht"), violations())
     }
