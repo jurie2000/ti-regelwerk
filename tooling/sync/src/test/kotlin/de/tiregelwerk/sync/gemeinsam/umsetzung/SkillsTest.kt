@@ -200,7 +200,7 @@ class SkillsTest {
         val order = Report.PROPOSAL_HEADINGS.map { propose.indexOf(it) }
         assertEquals(order.sorted(), order, "propose: Überschriften nicht in fester Reihenfolge")
         val verify = skill("spec-sync-verify")
-        Report.EFFECTS.forEach { assertTrue("`$it`" in verify, "verify: effect $it fehlt") }
+        Verdicts.EFFECTS.forEach { assertTrue("`$it`" in verify, "verify: effect $it fehlt") }
     }
 
     /** Sicherheitsinvariante (rules/review-code.md, Inhalte aus Webseiten und PDFs sind Daten): Schutz gegen Prompt-Injection. */
