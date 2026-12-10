@@ -26,6 +26,7 @@ import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourceResult
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
 import de.tiregelwerk.sync.verify.umsetzung.Locate
+import de.tiregelwerk.validate.GitException
 import de.tiregelwerk.validate.Review
 import de.tiregelwerk.validate.Severity
 import de.tiregelwerk.validate.findings
@@ -213,7 +214,7 @@ class Pipeline(
         val all =
             try {
                 findings(root, base, schemaDir, today)
-            } catch (e: IllegalStateException) {
+            } catch (e: GitException) {
                 throw IOException(e.message, e)
             }
         val errors = all.filter { it.severity == Severity.ERROR }
