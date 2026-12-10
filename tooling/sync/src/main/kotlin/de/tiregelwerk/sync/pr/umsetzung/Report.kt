@@ -8,6 +8,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Entry
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Inputs
 import de.tiregelwerk.sync.pr.umsetzung.ReportInput.Link
@@ -226,7 +227,7 @@ object Report {
         )
 
     /** Erlaubte Werte für `effect` bei Gegenstellen (Skill `verify`). */
-    val EFFECTS = listOf("bestätigt", "präzisiert", "schränkt ein", "widerspricht", "abweichende Fassung", "keiner")
+    val EFFECTS = Verdicts.EFFECTS
 
     /** Fehlende feste Überschriften in `proposal.md`; ohne die Datei nichts. */
     private fun proposalChecks(dir: Path): List<String> {

@@ -9,6 +9,15 @@ internal object Verdicts {
     val KEPT = setOf("belegt", "teilweise")
     val ALL = KEPT + setOf("nicht_belegt", "widersprüchlich", "nicht_auffindbar")
 
+    /** Erlaubte Werte für `effect` bei Gegenstellen (Skill `verify`). */
+    val EFFECTS = listOf("bestätigt", "präzisiert", "schränkt ein", "widerspricht", "abweichende Fassung", "keiner")
+
+    /** Klassen einer Gegenfrage (Skill `verify`). */
+    val CLASSES = setOf("beantwortet", "quelle_fehlt", "entscheidung")
+
+    /** Erlaubte Werte für `blocking`, nur bei `entscheidung`. */
+    val BLOCKING = setOf("ja", "nein")
+
     /** Übernommene Aussage: bei `teilweise` der Vorschlag, sonst die des Kandidaten. */
     fun adoptedStatement(
         verdict: String?,
