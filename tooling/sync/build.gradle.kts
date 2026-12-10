@@ -18,7 +18,7 @@ application {
 tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
 
 // Die Tests lesen Playbook, .claude, `data/` und den Wortschatz (SearchRealDataTest): ohne diese Eingaben bliebe `test`
-// nach einer Änderung dort UP-TO-DATE.
+// nach einer Änderung dort UP-TO-DATE. `archive/` fehlt mit Absicht: Die Tests lesen es nicht.
 tasks.named<Test>("test") {
     inputs
         .files(

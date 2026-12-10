@@ -48,7 +48,7 @@ class Pipeline(
     private val fixtures: Path,
     private val schemaDir: Path = root.resolve("schema"),
     private val today: LocalDate = LocalDate.now(),
-    /** Git-Stand für den PR-Modus des Validators in `validate` (echter Lauf: `origin/main`); `null` ohne Git. */
+    /** Git-Stand für den PR-Modus des Validators in `validate`; `null` (Standard, auch im CLI `dry-run`) lässt ihn aus. Den echten Lauf macht die Hauptsitzung mit `--base origin/main`. */
     private val base: String? = null,
 ) {
     internal sealed interface Outcome {
@@ -209,7 +209,14 @@ class Pipeline(
     }
 
     private fun validate(): Outcome {
-        val errors = findings(root, base, schemaDir, today).filter { it.severity == Severity.ERROR }
+        // Ein unbekannter Git-Stand ist ein Fehler des Schritts, kein Absturz.
+        val all =
+            try {
+                findings(root, base, schemaDir, today)
+            } catch (e: IllegalStateException) {
+                throw IOException(e.message, e)
+            }
+        val errors = all.filter { it.severity == Severity.ERROR }
         require(errors.isEmpty()) { "Validator: ${errors.size} Fehler, erster: ${errors.first()}" }
         return Outcome.Done(
             "Validator ohne Fehler${if (base == null) "" else ", PR-Modus gegen $base"} (./gradlew check läuft im Trockenlauf nicht)",

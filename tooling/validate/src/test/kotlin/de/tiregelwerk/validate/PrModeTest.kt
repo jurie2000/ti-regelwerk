@@ -9,6 +9,7 @@ import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class PrModeTest {
@@ -172,6 +173,21 @@ class PrModeTest {
             findings.any { it.file == fresh && "Neuer Fakt F-BSP-004 hat den Typ neu" in it.message && it.severity == Severity.ERROR },
             "$findings",
         )
+    }
+
+    @Test
+    fun `a deleted file and an ignored new file are not checked`() {
+        val dir = repo()
+        Files.delete(dir.resolve(terminal))
+        dir.resolve(".gitignore").writeText("data/facts/ignored.yaml\n")
+        dir.resolve("data/facts/ignored.yaml").writeText("- id: F-X-1\n  lastChange: { type: neu }\n")
+        assertEquals(emptyList(), PrMode.check(dir, "main"))
+    }
+
+    @Test
+    fun `an unknown base fails with the git message`() {
+        val e = assertFailsWith<IllegalStateException> { PrMode.check(repo(), "gibt-es-nicht") }
+        assertTrue("merge-base" in e.message!!, e.message)
     }
 
     @Test

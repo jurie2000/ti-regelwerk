@@ -295,6 +295,18 @@ class PipelineTest {
         assertEquals("pending", status(state, "pr"))
     }
 
+    @Test
+    fun `unbekannte base lässt validate mit Meldung scheitern`() {
+        val state = Pipeline(repo, "r1", fx, schema, today, base = "gibt-es-nicht").run()
+        assertEquals("failed", status(state, "validate"))
+        assertTrue(
+            state.steps
+                .first { it.id == "validate" }
+                .note!!
+                .contains("merge-base"),
+        )
+    }
+
     /** Legt `gemSpec_Demo` mit dem aktuellen Hash in `data/` ab, sodass `fetch` `unverändert` meldet. */
     private fun unchangedSource() {
         val first = pipeline("r0").run(stopAfter = "fetch")

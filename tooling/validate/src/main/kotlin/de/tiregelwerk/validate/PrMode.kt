@@ -19,7 +19,7 @@ object PrMode {
         val changed =
             (
                 git(root, "diff", "--name-only", "--diff-filter=AM", mergeBase, "--", "data", "archive").lines() +
-                    git(root, "ls-files", "--others", "--exclude-standard", "--", "data", "archive").lines()
+                    git(root, "ls-files", "--others", "--exclude-standard", "--full-name", "--", "data", "archive").lines()
             ).filter { it.endsWith(".yaml") && !it.endsWith("meta.yaml") }.distinct()
         val out = mutableListOf<Finding>()
         val bumped = mutableSetOf<String>()
