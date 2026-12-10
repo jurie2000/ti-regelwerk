@@ -3,7 +3,6 @@ package de.tiregelwerk.sync.verify.pruefung
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
-import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import java.nio.file.Files
@@ -14,14 +13,18 @@ internal fun CheckContext.verify(complete: Boolean) {
     // Ohne lesbare Eingaben wäre jede weitere Meldung nur eine Folge davon.
     if (read("candidates.yaml") == null || read("verified.yaml") == null) return
     val candidates = candidates()
-    val judged = judgements(candidates)
-    if (complete) unjudged(candidates.keys - judged)
+    val located = located()
+    val judged = judgements(candidates, located)
+    if (complete) unjudged(candidates.keys - judged, located)
 }
 
 /** Prüft jedes Urteil und liefert die beurteilten Kandidaten. */
-private fun CheckContext.judgements(candidates: Map<String, JsonNode>): Set<String> {
+private fun CheckContext.judgements(
+    candidates: Map<String, JsonNode>,
+    located: List<JsonNode>?,
+): Set<String> {
     val judged = mutableSetOf<String>()
-    val locators = locators()
+    val locators = locators(located)
     for (v in entries("verified.yaml", "verified")) {
         val id = v.textAt("candidate")
         if (id == null) {
@@ -31,14 +34,17 @@ private fun CheckContext.judgements(candidates: Map<String, JsonNode>): Set<Stri
         val at = "verified.yaml: ${show(id)}"
         if (!judged.add(id)) out += "$at doppelt"
         if (id !in candidates) out += "$at steht nicht in candidates.yaml"
-        judgement(at, v, candidates[id], locators[id])
+        judgement(at, v, candidates[id], located != null, locators[id])
     }
     return judged
 }
 
-private fun CheckContext.unjudged(open: Set<String>) {
+private fun CheckContext.unjudged(
+    open: Set<String>,
+    located: List<JsonNode>?,
+) {
     if (open.isEmpty()) return
-    val missing = open - notLocated()
+    val missing = open - notLocated(located)
     if (missing.isNotEmpty()) out += "verified.yaml: ohne Urteil: ${missing.joinToString { show(it) }}"
 }
 
@@ -46,10 +52,11 @@ private fun CheckContext.judgement(
     at: String,
     v: JsonNode,
     candidate: JsonNode?,
+    hasLocated: Boolean,
     located: JsonNode?,
 ) {
     fields(at, v, "verdict", "reason")
-    locator(at, v, located)
+    locator(at, v, hasLocated, located)
     counterChecks(at, v)
     questions(at, v)
     followUp(at, v)
@@ -65,20 +72,43 @@ private fun CheckContext.judgement(
 private fun CheckContext.locator(
     at: String,
     v: JsonNode,
+    hasLocated: Boolean,
     located: JsonNode?,
 ) {
-    val given = v["locator"]?.takeIf { it.isObject } ?: return
-    if (located == null) return
+    val given = v["locator"]?.takeIf { !it.isNull } ?: return
+    if (!given.isObject) {
+        out += "$at: locator muss ein Objekt sein"
+        return
+    }
+    if (located == null) {
+        if (hasLocated) out += "$at: locator ohne Eintrag in located.yaml"
+        return
+    }
     val differing = LOCATOR_FIELDS.filter { given.str(it) != located.str(it) }
     if (differing.isNotEmpty()) out += "$at: locator weicht von located.yaml ab (${differing.joinToString()})"
+}
+
+/** Die Objekte der Liste [key] im Urteil; Nicht-Listen und Nicht-Objekte werden gemeldet und übergangen. */
+private fun CheckContext.items(
+    at: String,
+    v: JsonNode,
+    key: String,
+): List<JsonNode> {
+    val node = v[key]?.takeIf { !it.isNull } ?: return emptyList()
+    if (!node.isArray) {
+        out += "$at: $key muss eine Liste sein"
+        return emptyList()
+    }
+    val (objects, others) = node.partition { it.isObject }
+    if (others.isNotEmpty()) out += "$at: $key: Eintrag muss ein Objekt sein"
+    return objects
 }
 
 private fun CheckContext.counterChecks(
     at: String,
     v: JsonNode,
 ) {
-    if (v.hasNonNull("counterChecks") && !v["counterChecks"].isArray) out += "$at: counterChecks muss eine Liste sein"
-    v.list("counterChecks").forEach {
+    items(at, v, "counterChecks").forEach {
         fields("$at: counterChecks", it, "where", "finding")
         if (it.str("effect") !in Verdicts.EFFECTS) {
             out += "$at: counterChecks.effect muss ${Verdicts.EFFECTS.joinToString()} sein (ist: ${show(it.str("effect"))})"
@@ -90,12 +120,12 @@ private fun CheckContext.questions(
     at: String,
     v: JsonNode,
 ) {
-    if (v.hasNonNull("questions") && !v["questions"].isArray) out += "$at: questions muss eine Liste sein"
-    v.list("questions").forEach { q ->
+    items(at, v, "questions").forEach { q ->
         fields("$at: questions", q, "q")
         val kind = q.textAt("class")
         if (kind !in Verdicts.CLASSES) {
             out += "$at: questions.class muss ${Verdicts.CLASSES.joinToString()} sein (ist: ${show(kind)})"
+            return@forEach
         }
         if (kind == "beantwortet" || kind == "quelle_fehlt") fields("$at: questions ($kind)", q, "answer")
         val blocking = q.str("blocking")
@@ -111,22 +141,26 @@ private fun CheckContext.followUp(
     at: String,
     v: JsonNode,
 ) {
-    if (v.hasNonNull("followUp") && !v["followUp"].isArray) out += "$at: followUp muss eine Liste sein"
-    v.list("followUp").forEach {
+    items(at, v, "followUp").forEach {
         fields("$at: followUp", it, "source", "section", "quote", "statement")
         lint("$at: followUp", it.textAt("statement"))
     }
 }
 
-private fun CheckContext.located(): List<JsonNode> =
-    if (Files.exists(dir.resolve("located.yaml"))) entries("located.yaml", "results") else emptyList()
+/** Die Ergebnisse aus `located.yaml`; `null`, wenn die Datei fehlt. */
+private fun CheckContext.located(): List<JsonNode>? =
+    if (Files.exists(dir.resolve("located.yaml"))) entries("located.yaml", "results") else null
 
-private fun CheckContext.notLocated(): Set<String> =
-    located().filter { it.textAt("status") == "nicht_auffindbar" }.mapNotNull { it.textAt("candidate") }.toSet()
+private fun notLocated(located: List<JsonNode>?): Set<String> =
+    located
+        .orEmpty()
+        .filter { it.textAt("status") == "nicht_auffindbar" }
+        .mapNotNull { it.textAt("candidate") }
+        .toSet()
 
-private fun CheckContext.locators(): Map<String, JsonNode> {
+private fun locators(located: List<JsonNode>?): Map<String, JsonNode> {
     val result = mutableMapOf<String, JsonNode>()
-    for (r in located()) {
+    for (r in located.orEmpty()) {
         val id = r.textAt("candidate") ?: continue
         r["locator"]?.takeIf { it.isObject }?.let { result[id] = it }
     }

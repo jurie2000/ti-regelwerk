@@ -4,6 +4,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -600,7 +601,7 @@ class ReportTest {
 
     @Test
     fun `alle erlaubten effect-Werte erzeugen keine Sammelzeile`() {
-        Report.EFFECTS.forEach {
+        Verdicts.EFFECTS.forEach {
             editVerified("effect: präzisiert", "effect: $it")
             assertTrue("Vokabular" !in checkPart(), it)
             editVerified("effect: $it", "effect: präzisiert")

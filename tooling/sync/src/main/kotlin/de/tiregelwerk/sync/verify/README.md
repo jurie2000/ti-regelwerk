@@ -21,7 +21,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 Script `check --step verify` (`pruefung/VerifyCheck.kt`): jeder auffindbare Kandidat hat ein gültiges Urteil mit Grund.
 Außerdem gilt:
 
-- Ein `locator` im Urteil stimmt mit `located.yaml` überein.
+- Ein `locator` im Urteil ist ein Objekt und stimmt mit `located.yaml` überein; ohne Eintrag dort ist er ein Fehler.
 - `counterChecks` haben `where`, `finding` und ein erlaubtes `effect`.
 - Fragen haben `q` und eine erlaubte `class`; `beantwortet` und `quelle_fehlt` haben `answer`, `entscheidung` hat
   `blocking` (`ja` oder `nein`), andere Klassen haben keins.

@@ -226,9 +226,6 @@ object Report {
             "## Offene Punkte",
         )
 
-    /** Erlaubte Werte für `effect` bei Gegenstellen (Skill `verify`). */
-    val EFFECTS = Verdicts.EFFECTS
-
     /** Fehlende feste Überschriften in `proposal.md`; ohne die Datei nichts. */
     private fun proposalChecks(dir: Path): List<String> {
         val file = dir.resolve("proposal.md")
@@ -240,10 +237,10 @@ object Report {
 
     /** Sammelzeile für Gegenstellen mit `effect` außerhalb des festen Vokabulars. */
     private fun effectChecks(links: List<Link>): List<String> {
-        val bad = links.filter { l -> l.verified.list("counterChecks").any { it.str("effect") !in EFFECTS } }
+        val bad = links.filter { l -> l.verified.list("counterChecks").any { it.str("effect") !in Verdicts.EFFECTS } }
         if (bad.isEmpty()) return emptyList()
         val values =
-            bad.flatMap { l -> l.verified.list("counterChecks").map { it.str("effect") } }.filter { it !in EFFECTS }.distinct()
+            bad.flatMap { l -> l.verified.list("counterChecks").map { it.str("effect") } }.filter { it !in Verdicts.EFFECTS }.distinct()
         val ids = bad.joinToString(", ") { it.candidate.str("id").orEmpty() }
         return listOf(
             "Gegenstellen mit `effect` außerhalb des festen Vokabulars (${bad.size}: $ids): " +
