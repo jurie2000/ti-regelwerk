@@ -99,9 +99,8 @@ private fun CheckContext.items(
         out += "$at: $key muss eine Liste sein"
         return emptyList()
     }
-    val (objects, others) = node.partition { it.isObject }
-    if (others.isNotEmpty()) out += "$at: $key: Eintrag muss ein Objekt sein"
-    return objects
+    node.forEachIndexed { i, item -> if (!item.isObject) out += "$at: $key: Eintrag ${i + 1} muss ein Objekt sein" }
+    return node.filter { it.isObject }
 }
 
 private fun CheckContext.counterChecks(

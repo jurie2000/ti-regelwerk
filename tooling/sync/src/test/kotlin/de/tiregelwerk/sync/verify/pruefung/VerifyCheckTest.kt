@@ -105,7 +105,12 @@ class VerifyCheckTest : CheckTestBase() {
         verified("counterChecks: [{where: \"4.2\", finding: F}]")
         assertTrue("(ist: null)" in problems("verify"))
         verified("counterChecks: [x]")
-        assertEquals("verified.yaml: K-1: counterChecks: Eintrag muss ein Objekt sein", problems("verify"))
+        assertEquals("verified.yaml: K-1: counterChecks: Eintrag 1 muss ein Objekt sein", problems("verify"))
+        verified("counterChecks: [{where: \"4.2\", finding: F, effect: keiner}, x, 7]")
+        assertEquals(
+            "verified.yaml: K-1: counterChecks: Eintrag 2 muss ein Objekt sein\nverified.yaml: K-1: counterChecks: Eintrag 3 muss ein Objekt sein",
+            problems("verify"),
+        )
         verified("counterChecks: ja")
         assertEquals("verified.yaml: K-1: counterChecks muss eine Liste sein", problems("verify"))
     }
@@ -137,7 +142,7 @@ class VerifyCheckTest : CheckTestBase() {
         verified("questions: [{q: A, class: entscheidng, blocking: ja}]")
         assertEquals(1, problems("verify").lines().size, problems("verify"))
         verified("questions: [x]")
-        assertEquals("verified.yaml: K-1: questions: Eintrag muss ein Objekt sein", problems("verify"))
+        assertEquals("verified.yaml: K-1: questions: Eintrag 1 muss ein Objekt sein", problems("verify"))
     }
 
     @Test
@@ -154,8 +159,10 @@ class VerifyCheckTest : CheckTestBase() {
             problems("verify").lines(),
         )
         verified("followUp: [{source: gemSpec_KT, section: \"2\", quote: Q, statement: \"Das KT tut beta.\"}]")
-        val p = problems("verify")
-        assertTrue(p.startsWith("verified.yaml: K-1: followUp: statement ") && "KT" in p, p)
+        assertEquals(
+            "verified.yaml: K-1: followUp: statement Abkürzung 'KT' nur in aliases, im Text den name verwenden",
+            problems("verify"),
+        )
         verified("followUp: [{source: s, section: \"1\", quote: Q, statement: \"Ein Terminal tut ${"alpha ".repeat(60)}.\"}]")
         assertTrue("followUp: statement länger als 300 Zeichen" in problems("verify"), problems("verify"))
         verified("followUp: x")
