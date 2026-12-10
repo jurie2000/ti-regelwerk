@@ -60,6 +60,9 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    zeigt auf dieselbe Quellversion wie `source.url`.
 7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --offline`). Arbeitet der Lauf in einem Worktree, hängst du `-p <absoluter Worktree-Pfad>` an beide Aufrufe, den Pfad nennt die Hauptsitzung. Rot: einmal nachbessern, sonst melden.
 
+Nur im Schritt `propose`: Die Hauptsitzung prüft danach mit `check --step propose` und gibt Meldungen einmal an dich zurück; behebe sie wörtlich.
+Im Schritt `fix` läuft diese Prüfung nicht. Weicht kein Kandidat ab und du änderst nichts, schreibst du keine `proposal.md` und die Prüfung entfällt.
+
 ### IDs der Einträge
 
 Die `id` ist dauerhaft und kommt aus dem `name`, nie aus einem Alias:
@@ -97,6 +100,7 @@ Feste Überschriften (Ebene 2), in dieser Reihenfolge, keine anderen, keine fehl
 `## Quellen` (Version, Art, Bereich) · `## Fakten` · `## Modell-Einträge` (Tabelle „Eintrag · Änderung · Beleg“, Beleg = Fakt-ID, Fundstelle
 mit Link) · `## Geprüft, unverändert:` · `## Geklärt` (mit Fundstelle) · `## Folgelauf` · `## Offene Punkte`.
 - `followUp` aus `verified.yaml` nimmst du **nicht** auf und bewertest es nicht; es steht unter `## Folgelauf` (Quelle, Abschnitt, Aussage).
+- Jeder belegte Kandidat, der nicht als Fakt in `data/` steht (weggelassene Dopplung, nicht aufgenommene Lücke, nicht berichtigte Abweichung), wird in `proposal.md` mit Kandidaten-ID oder Fakt-ID genannt, unter `## Folgelauf` oder `### Entscheidung` (eine Dopplung in einer Zeile mit „Weggelassen“). Sonst meldet `check --step propose` ihn als fehlend. Nur bei `abweichend` im Modus `spec` genügt die Nennung nicht: neuer Fakt mit `newId` und alter Fakt `entfallen` stehen immer in `data/`.
 - `## Offene Punkte` hat genau drei Unterüberschriften (Ebene 3): `### Entscheidung` (Auslegung), `### Quelle fehlt` (Dokument fehlt im Lauf),
   `### Datenmodell` (Lücken wie fehlendes `kind`, „Teil von“, Rollen; neue Werte gehören in einen eigenen PR mit Beleg).
 Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst entscheiden.

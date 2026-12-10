@@ -79,7 +79,7 @@ regeln:
     ausgabe: "Unverändert in den Prompt geben. Eingabedateien und Abschnittslisten nie von Hand bauen."
     fehler: "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
   check:
-    befehl: "check --run <Lauf-ID> --step <discover|extract|verify>"
+    befehl: "check --run <Lauf-ID> --step <discover|extract|verify|propose>"
     exit:
       0: "weiter"
       1: "Meldungen einmal an den Verfasser, erneut prüfen, danach `failed`"
@@ -89,6 +89,7 @@ regeln:
       discover: "Hauptsitzung"
       extract: "`extractor` (per `SendMessage`)"
       verify: "`gegenpruefer` (per `SendMessage`)"
+      propose: "`bearbeiter` (per `SendMessage`)"
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: Hauptträger des Schritts: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). befehl, skill und agent nennen, was beteiligt ist; die Reihenfolge steht in ablauf.
@@ -180,9 +181,11 @@ schritte:
       - "Tool `assign-ids`: vergibt Fakt-IDs und `factPrefix` (`fact-ids.yaml`)."
       - "`agent-input`."
       - "Subagent `bearbeiter`: belegte Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten, IDs unverändert übernehmen."
+      - "`check --step propose`; entfällt, wenn der `bearbeiter` meldet, dass kein Kandidat vom Bestand abweicht (keine `proposal.md`)."
     haltepunkt:
       - "`preflight` meldet etwas anderes als den veralteten Stand -> keinen Agent starten, waiting_for_human"
       - "`scope.yaml` ändert sich nach dem Nachziehen -> waiting_for_human"
+      - "`check --step propose` meldet etwas -> Regel `check` (`verfasser.propose`)"
       - "Offene Punkte erst aus den Quellen beantworten (`klaerungsrunde`)"
       - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human). Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
 

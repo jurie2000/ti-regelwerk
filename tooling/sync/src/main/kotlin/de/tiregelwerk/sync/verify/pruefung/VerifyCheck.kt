@@ -7,7 +7,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Verdicts
 import java.nio.file.Files
 
-private val LOCATOR_FIELDS = listOf("section", "page", "anchor", "requirement", "keyword", "link")
+internal val LOCATOR_FIELDS = listOf("section", "page", "anchor", "requirement", "keyword", "link")
 
 internal fun CheckContext.verify(complete: Boolean) {
     // Ohne lesbare Eingaben wäre jede weitere Meldung nur eine Folge davon.
