@@ -25,7 +25,13 @@ fun run(
     val list = args.toList()
     val base = list.indexOf("--base").takeIf { it >= 0 }?.let { list.getOrNull(it + 1) }
     val root = Path.of(list.filterIndexed { i, a -> !a.startsWith("--") && (i == 0 || list[i - 1] != "--base") }.firstOrNull() ?: ".")
-    val findings = findings(root, base)
+    val findings =
+        try {
+            findings(root, base)
+        } catch (e: IllegalStateException) {
+            // `git` im PR-Modus schlug fehl (unbekannter Stand, kein Repo): eine Meldung statt eines Stacktrace.
+            listOf(Finding(root.toString(), "--base", e.message ?: "git fehlgeschlagen"))
+        }
     findings.forEach { out.println(it) }
     return if (findings.any { it.severity == Severity.ERROR }) 1 else 0
 }
