@@ -181,11 +181,11 @@ schritte:
       - "Tool `assign-ids`: vergibt Fakt-IDs und `factPrefix` (`fact-ids.yaml`)."
       - "`agent-input`."
       - "Subagent `bearbeiter`: belegte Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten, IDs unverändert übernehmen."
-      - "`check --step propose`."
+      - "`check --step propose`; entfällt, wenn der `bearbeiter` meldet, dass kein Kandidat vom Bestand abweicht (keine `proposal.md`)."
     haltepunkt:
       - "`preflight` meldet etwas anderes als den veralteten Stand -> keinen Agent starten, waiting_for_human"
       - "`scope.yaml` ändert sich nach dem Nachziehen -> waiting_for_human"
-      - "`check --step propose` meldet etwas -> wie bei `check` (Regeln): Meldungen einmal an den `bearbeiter`, erneut prüfen, danach failed"
+      - "`check --step propose` meldet etwas -> Regel `check` (`verfasser.propose`)"
       - "Offene Punkte erst aus den Quellen beantworten (`klaerungsrunde`)"
       - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human). Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
 

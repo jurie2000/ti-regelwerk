@@ -9,6 +9,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.propose.umsetzung.KeptCandidate
 import de.tiregelwerk.sync.propose.umsetzung.KeptCandidates
 import de.tiregelwerk.sync.verify.pruefung.LOCATOR_FIELDS
+import java.io.IOException
 import java.nio.file.Files
 
 private val HEADINGS =
@@ -28,7 +29,7 @@ private class Assigned(
 /**
  * `check --step propose`: gleicht den Entwurf in `data/facts/` und `proposal.md` mit dem Lauf ab. Jeder belegte Kandidat
  * muss als Fakt mit der vergebenen ID, der übernommenen Aussage und dem `locator` aus `verified.yaml` dastehen oder in
- * `proposal.md` genannt sein (Modus `korrektur`). Schema, Reihenfolge und Textregeln prüft der Validator auf `data/`.
+ * `proposal.md` genannt sein (unter Folgelauf, Offene Punkte, Geprüft unverändert oder in einer Zeile mit „Weggelassen“; nicht bei `abweichend` im Modus `spec`). Schema, Reihenfolge und Textregeln prüft der Validator auf `data/`.
  */
 internal fun CheckContext.propose() {
     val mode = read("auftrag.yaml")?.textAt("mode")
@@ -36,19 +37,22 @@ internal fun CheckContext.propose() {
         out += "auftrag.yaml: mode muss neu, spec oder korrektur sein (ist: ${show(mode)})"
         return
     }
+    // Ohne lesbare Eingaben wäre jede weitere Meldung nur eine Folge davon.
+    if (read("candidates.yaml") == null || read("verified.yaml") == null || read("fact-ids.yaml") == null) return
     val proposal = proposal()
     val assigned = assigned()
     val kept =
         try {
-            KeptCandidates.read(dir).associateBy { it.id }
+            KeptCandidates.read(dir, requireLocated = false).associateBy { it.id }
         } catch (e: IllegalArgumentException) {
             out += e.message.orEmpty()
             return
         }
+    unassigned(assigned, kept.keys)
     val facts = mutableMapOf<String, Map<String, JsonNode>>()
 
     fun factsOf(source: String) = facts.getOrPut(source) { factsIn(source) }
-    for (a in assigned) entry(mode!!, a, kept[a.candidate], ::factsOf, proposal.orEmpty())
+    for (a in assigned) entry(mode!!, a, kept[a.candidate], ::factsOf, proposal?.let(::excuses).orEmpty())
     invented(assigned, ::factsOf)
     prefixes()
     if (proposal != null) headings(proposal)
@@ -72,6 +76,29 @@ private fun CheckContext.assigned(): List<Assigned> =
         )
     }
 
+/** Jeder belegte Kandidat hat genau einen Eintrag in `fact-ids.yaml`, jede ID gehört einem Kandidaten. */
+private fun CheckContext.unassigned(
+    assigned: List<Assigned>,
+    kept: Set<String>,
+) {
+    val candidates = assigned.map { it.candidate }
+    (kept - candidates.toSet()).forEach { out += "fact-ids.yaml: $it ist belegt, hat aber keinen Eintrag (assign-ids erneut ausführen)" }
+    candidates
+        .groupingBy { it }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys
+        .forEach { out += "fact-ids.yaml: $it doppelt" }
+    assigned
+        .filter { it.change != "gleich" }
+        .flatMap { listOfNotNull(it.id.takeIf { _ -> it.change == "neu" }, it.newId) }
+        .groupingBy { it }
+        .eachCount()
+        .filterValues { it > 1 }
+        .keys
+        .forEach { out += "fact-ids.yaml: ID $it mehrfach vergeben" }
+}
+
 private fun CheckContext.entry(
     mode: String,
     a: Assigned,
@@ -84,9 +111,21 @@ private fun CheckContext.entry(
         out += "fact-ids.yaml: $at ist kein belegter Kandidat in candidates.yaml"
         return
     }
+    if (a.source != candidate.source) {
+        out += "fact-ids.yaml: $at: source ${show(a.source)} weicht von candidates.yaml ab (${show(candidate.source)})"
+        return
+    }
     val facts = factsOf(a.source)
     val mentioned = mentions(proposal, a.candidate) || mentions(proposal, a.id) || (a.newId != null && mentions(proposal, a.newId))
     when (a.change) {
+        "gleich" -> {
+            val fact = facts[a.id]
+            if (fact == null) {
+                out += "$at: Bestandsfakt ${a.id} fehlt in data/facts/${a.source}.yaml"
+            } else if (KeptCandidates.norm(fact.str("statement")) != candidate.statement) {
+                out += "$at: Bestandsfakt ${a.id} ist nicht mehr unverändert (change: gleich)"
+            }
+        }
         "neu" -> written(mode, at, a.id, candidate, facts, mentioned)
         "abweichend" ->
             when (mode) {
@@ -108,8 +147,12 @@ private fun CheckContext.entry(
                     val fact = facts[a.id]
                     val same = fact != null && KeptCandidates.norm(fact.str("statement")) == candidate.statement
                     if (!same && !mentioned) out += "$at: Aussage von ${a.id} weder berichtigt noch in proposal.md genannt"
+                    val type = fact?.get("lastChange").str("type")
+                    if (same && type != mode) out += "$at: lastChange.type von ${a.id} ist ${show(type)}, der Lauf hat den Modus $mode"
                 }
+                // Modus neu: ein abweichender Bestandsfakt gehört nicht zum Auftrag, `assign-ids` hat ihn nur erkannt; nichts zu prüfen.
             }
+        else -> out += "fact-ids.yaml: $at: change muss neu, gleich oder abweichend sein (ist: ${show(a.change)})"
     }
 }
 
@@ -156,7 +199,8 @@ private fun CheckContext.invented(
 ) {
     for ((source, list) in assigned.groupBy { it.source }) {
         val ids = list.filter { it.change == "neu" }.map { it.id } + list.mapNotNull { it.newId }
-        val prefix = ids.firstNotNullOfOrNull { FACT_NUMBER.matchEntire(it)?.groupValues?.get(1) } ?: continue
+        val prefix = read("fact-ids.yaml")?.get("prefixes").str(source)
+        if (prefix == null || ids.isEmpty()) continue
         val max =
             ids
                 .mapNotNull {
@@ -164,11 +208,11 @@ private fun CheckContext.invented(
                         .matchEntire(it)
                         ?.groupValues
                         ?.get(2)
-                        ?.toInt()
-                }.max()
+                        ?.toIntOrNull()
+                }.maxOrNull() ?: continue
         factsOf(source).keys.forEach { id ->
             val m = FACT_NUMBER.matchEntire(id) ?: return@forEach
-            if (m.groupValues[1] == prefix && m.groupValues[2].toInt() > max) {
+            if (m.groupValues[1] == prefix && (m.groupValues[2].toIntOrNull() ?: Int.MAX_VALUE) > max) {
                 out += "data/facts/$source.yaml: $id steht nicht in fact-ids.yaml (ID nicht vergeben)"
             }
         }
@@ -184,7 +228,13 @@ private fun CheckContext.prefixes() {
             return@forEach
         }
         val file = root.resolve("data/sources/$source.yaml")
-        val actual = if (Files.exists(file)) RunFiles.yaml.readTree(file.toFile()).str("factPrefix") else null
+        val actual =
+            try {
+                if (Files.exists(file)) RunFiles.yaml.readTree(file.toFile()).str("factPrefix") else null
+            } catch (e: IOException) {
+                out += "data/sources/$source.yaml: ${show(e.message?.lineSequence()?.first())}"
+                return@forEach
+            }
         if (actual !=
             prefix.asText()
         ) {
@@ -196,7 +246,15 @@ private fun CheckContext.prefixes() {
 private fun CheckContext.factsIn(source: String): Map<String, JsonNode> {
     val file = root.resolve("data/facts/$source.yaml")
     if (!Files.exists(file)) return emptyMap()
-    return KeptCandidates.list(file, "facts").mapNotNull { f -> f.str("id")?.let { it to f } }.toMap()
+    return try {
+        KeptCandidates.list(file, "facts").mapNotNull { f -> f.str("id")?.let { it to f } }.toMap()
+    } catch (e: IOException) {
+        out += "data/facts/$source.yaml: ${show(e.message?.lineSequence()?.first())}"
+        emptyMap()
+    } catch (e: IllegalArgumentException) {
+        out += "data/facts/$source.yaml: ${show(e.message)}"
+        emptyMap()
+    }
 }
 
 private fun CheckContext.proposal(): String? {
@@ -206,6 +264,23 @@ private fun CheckContext.proposal(): String? {
         return null
     }
     return Files.readString(file)
+}
+
+/** Stellen von `proposal.md`, an denen ein weggelassener Fakt genannt werden darf; Fakten- und Belegtabellen zählen nicht. */
+private fun excuses(text: String): String {
+    val sections = split(unfenced(text), "## ").filter { it.first in setOf("Folgelauf", "Offene Punkte", "Geprüft, unverändert:") }
+    return (sections.map { it.second } + unfenced(text).lines().filter { "Weggelassen" in it }).joinToString("\n")
+}
+
+/** Text ohne die Zeilen in Codeblöcken. */
+private fun unfenced(text: String): String {
+    var fenced = false
+    return text
+        .lines()
+        .filter { line ->
+            if (line.trimStart().startsWith("```")) fenced = !fenced
+            !fenced && !line.trimStart().startsWith("```")
+        }.joinToString("\n")
 }
 
 private fun mentions(

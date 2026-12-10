@@ -45,8 +45,15 @@ abstract class CheckTestBase {
         write("coverage.yaml", "read:\n  - {source: gemSpec_KT, section: \"1.1\"}\nrejected: []\n")
         write("verified.yaml", "- {candidate: K-1, verdict: belegt, reason: Steht da.}\n")
         write("auftrag.yaml", "mode: neu\narea: Test\nkeywords: [a, b, c]\n")
-        write("fact-ids.yaml", "prefixes: {}\nproposedPrefixes: {}\nids: []\n")
+        write(
+            "fact-ids.yaml",
+            "prefixes: {gemSpec_KT: KT}\nproposedPrefixes: {}\nids:\n  - {candidate: K-1, id: F-KT-001, source: gemSpec_KT, change: neu}\n",
+        )
         write("proposal.md", PROPOSAL)
         copyFixtureData(root)
+        root.resolve("data/facts/gemSpec_KT.yaml").writeText(
+            "- id: F-KT-001\n  source: gemSpec_KT\n  section: \"1.1\"\n  statement: Ein Terminal tut alpha.\n" +
+                "  revision: 1\n  lastChange: {type: neu, date: 2026-12-02}\n",
+        )
     }
 }

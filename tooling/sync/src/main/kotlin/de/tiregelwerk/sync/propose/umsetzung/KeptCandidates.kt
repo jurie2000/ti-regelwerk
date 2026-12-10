@@ -36,11 +36,23 @@ internal object KeptCandidates {
         return requireNotNull(tree.listAt(key)) { "${file.fileName}: Liste `$key` fehlt" }
     }
 
-    /** Kandidaten mit Urteil `belegt` oder `teilweise`, in der Reihenfolge von `candidates.yaml`. */
-    fun read(dir: Path): List<KeptCandidate> {
+    /** Kandidaten mit Urteil `belegt` oder `teilweise`, in der Reihenfolge von `candidates.yaml`; ohne [requireLocated] darf `located.yaml` fehlen. */
+    fun read(
+        dir: Path,
+        requireLocated: Boolean = true,
+    ): List<KeptCandidate> {
         val verified = list(dir.resolve("verified.yaml"), "verified").associateBy { it.str("candidate") }
         val locatedFile = dir.resolve("located.yaml")
-        val located = (if (Files.exists(locatedFile)) list(locatedFile, "results") else emptyList()).associateBy { it.str("candidate") }
+        val located =
+            (
+                if (requireLocated ||
+                    Files.exists(locatedFile)
+                ) {
+                    list(locatedFile, "results")
+                } else {
+                    emptyList()
+                }
+            ).associateBy { it.str("candidate") }
         val seen = mutableSetOf<String>()
         return list(dir.resolve("candidates.yaml"), "candidates").mapNotNull { n ->
             val id = n.str("id") ?: throw IllegalArgumentException("candidates.yaml: Kandidat ohne id")

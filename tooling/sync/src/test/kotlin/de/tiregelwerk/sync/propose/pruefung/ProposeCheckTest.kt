@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** `check --step propose`: der Entwurf in `data/` gleicht mit `fact-ids.yaml`, `verified.yaml` und `proposal.md`. */
@@ -118,6 +119,24 @@ class ProposeCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `Nennung in Fakten- oder Belegtabelle entschuldigt keinen fehlenden Fakt`() {
+        ids(entry("K-1", "F-KT-001", "neu"))
+        facts()
+        write("proposal.md", PROPOSAL.replace("## Modell-Einträge\n\nKeine.", "## Modell-Einträge\n\n| kt | neu | F-KT-001 |"))
+        assertTrue("Fakt F-KT-001 fehlt" in check(), check())
+    }
+
+    @Test
+    fun `unbekannter change-Wert, ungültiges YAML in data und nicht vergebene ID ohne neue IDs`() {
+        ids(entry("K-1", "F-KT-001", "neuu"))
+        assertTrue("change muss neu, gleich oder abweichend sein (ist: neuu)" in check(), check())
+        ids(entry("K-1", "F-KT-001", "neu"))
+        root.resolve("data/facts").createDirectories()
+        root.resolve("data/facts/gemSpec_KT.yaml").writeText("- id: F-KT-001\n  statement: a: b\n")
+        assertTrue(check().startsWith("data/facts/gemSpec_KT.yaml:"), check())
+    }
+
+    @Test
     fun `korrektur abweichend braucht berichtigte Aussage oder Nennung`() {
         mode("korrektur")
         ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-009"))
@@ -136,7 +155,10 @@ class ProposeCheckTest : CheckTestBase() {
 
     @Test
     fun `vorgeschlagener factPrefix steht in der Quelle`() {
-        write("fact-ids.yaml", "prefixes: {gemSpec_KT: KT}\nproposedPrefixes: {gemSpec_KT: KT}\nids: []\n")
+        write(
+            "fact-ids.yaml",
+            "prefixes: {gemSpec_KT: KT}\nproposedPrefixes: {gemSpec_KT: KT}\nids:\n  - ${entry("K-1", "F-KT-001", "gleich")}\n",
+        )
         root.resolve("data/sources").createDirectories()
         root.resolve("data/sources/gemSpec_KT.yaml").writeText("id: gemSpec_KT\nfactPrefix: XX\n")
         assertTrue("data/sources/gemSpec_KT.yaml: factPrefix ist XX, vorgeschlagen KT" in check(), check())
@@ -164,5 +186,106 @@ class ProposeCheckTest : CheckTestBase() {
         assertEquals("proposal.md fehlt", check())
         mode("alles")
         assertTrue("mode muss neu, spec oder korrektur sein" in check(), check())
+    }
+
+    @Test
+    fun `Nennung im Codeblock zählt nicht`() {
+        ids(entry("K-1", "F-KT-001", "neu"))
+        facts()
+        write("proposal.md", PROPOSAL.replace("## Folgelauf\n\nKeine.", "## Folgelauf\n\n```\nK-1 Weggelassen\n```"))
+        assertTrue("Fakt F-KT-001 fehlt" in check(), check())
+    }
+
+    @Test
+    fun `belegter Kandidat ohne Eintrag und doppelte Einträge in fact-ids`() {
+        write("candidates.yaml", candidate("K-1") + candidate("K-2"))
+        write("verified.yaml", "- {candidate: K-1, verdict: belegt, reason: R.}\n- {candidate: K-2, verdict: belegt, reason: R.}\n")
+        ids(entry("K-1", "F-KT-001", "neu"), entry("K-1", "F-KT-001", "neu"))
+        facts(fact("F-KT-001"))
+        val p = check()
+        assertTrue("K-2 ist belegt, hat aber keinen Eintrag" in p, p)
+        assertTrue("K-1 doppelt" in p, p)
+        assertTrue("ID F-KT-001 mehrfach vergeben" in p, p)
+    }
+
+    @Test
+    fun `gleich verlangt den unveränderten Bestandsfakt`() {
+        ids(entry("K-1", "F-KT-001", "gleich"))
+        facts()
+        assertTrue("Bestandsfakt F-KT-001 fehlt" in check(), check())
+        facts(fact("F-KT-001", text = "Anders."))
+        assertTrue("Bestandsfakt F-KT-001 ist nicht mehr unverändert" in check(), check())
+        facts(fact("F-KT-001"))
+        assertEquals("", check())
+    }
+
+    @Test
+    fun `Modus neu ignoriert abweichend, unbekannter change wird gemeldet`() {
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        facts(fact("F-KT-001", text = "Alt."))
+        assertEquals("", check())
+        ids(entry("K-1", "F-KT-001", "neuu"))
+        assertTrue("change muss neu, gleich oder abweichend sein (ist: neuu)" in check(), check())
+    }
+
+    @Test
+    fun `Pfad in source, in proposedPrefixes und unbelegter Kandidat`() {
+        write(
+            "fact-ids.yaml",
+            "prefixes: {}\nproposedPrefixes: {}\nids:\n  - {candidate: K-1, id: F-KT-001, source: \"../x\", change: neu}\n",
+        )
+        assertTrue("ungültige Quellen-ID ../x" in check(), check())
+        write("fact-ids.yaml", "proposedPrefixes: {\"../x\": KT}\nids: []\n")
+        assertTrue("proposedPrefixes: ungültige Quellen-ID ../x" in check(), check())
+        ids(entry("K-9", "F-KT-001", "neu"))
+        assertTrue("K-9 (F-KT-001) ist kein belegter Kandidat" in check(), check())
+        write("fact-ids.yaml", "ids:\n  - {candidate: K-1, id: F-KT-001, source: gemSpec_Kon, change: neu}\n")
+        assertTrue("source gemSpec_Kon weicht von candidates.yaml ab (gemSpec_KT)" in check(), check())
+    }
+
+    @Test
+    fun `spec abweichend ohne newId und mit fehlendem altem Fakt`() {
+        mode("spec")
+        ids(entry("K-1", "F-KT-001", "abweichend"))
+        facts(fact("F-KT-001", status = "entfallen"))
+        assertTrue("newId fehlt bei abweichend" in check(), check())
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        facts(fact("F-KT-002", type = "spec"))
+        assertTrue("alter Fakt F-KT-001 fehlt" in check(), check())
+    }
+
+    @Test
+    fun `korrektur abweichend berichtigt braucht lastChange korrektur`() {
+        mode("korrektur")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-009"))
+        facts(fact("F-KT-001", type = "neu"))
+        assertTrue("lastChange.type von F-KT-001 ist neu, der Lauf hat den Modus korrektur" in check(), check())
+    }
+
+    @Test
+    fun `locator aus located yaml, wenn verified keinen hat, und Fakt ohne locator`() {
+        ids(entry("K-1", "F-KT-001", "neu"))
+        write("located.yaml", "results:\n  - {candidate: K-1, status: gefunden, locator: $locator}\n")
+        facts(fact("F-KT-001", loc = "{section: \"1.1\", requirement: A_2, keyword: SOLL}"))
+        assertTrue("locator von F-KT-001 weicht von verified.yaml ab (requirement, keyword)" in check(), check())
+        facts("- id: F-KT-001\n  statement: \"$statement\"\n  lastChange: {type: neu, date: 2026-12-02}\n")
+        assertTrue("locator von F-KT-001 weicht von verified.yaml ab" in check(), check())
+    }
+
+    @Test
+    fun `Überschrift im Codeblock zählt nicht, vertauschte Reihenfolge schon`() {
+        write("proposal.md", PROPOSAL.replace("## Fakten\n\nKeine.", "## Fakten\n\n```\n## Fremd\n```\n"))
+        assertEquals("", check())
+        write(
+            "proposal.md",
+            PROPOSAL.replace("## Geklärt", "## TMP").replace("## Folgelauf", "## Geklärt").replace("## TMP", "## Folgelauf"),
+        )
+        assertTrue("Überschriften (##) müssen" in check(), check())
+    }
+
+    @Test
+    fun `fehlende Eingabedatei heißt Datei fehlt`() {
+        rd.resolve("verified.yaml").toFile().delete()
+        assertFailsWith<java.nio.file.NoSuchFileException> { check() }
     }
 }
