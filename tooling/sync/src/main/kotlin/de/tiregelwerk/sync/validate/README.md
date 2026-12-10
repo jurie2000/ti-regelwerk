@@ -1,6 +1,8 @@
 # 7 validate
 
-Prüft den Entwurf technisch.
+Hier wird der Entwurf in `data/` technisch geprüft, bevor er in einen Pull Request geht. Die Hauptsitzung führt
+`./gradlew check` und den Validator aus. Sie prüfen Aufbau, Pflichtfelder, Verweise, Status und Begriffe. Der Schritt
+sagt nichts darüber, ob der Inhalt fachlich stimmt. Das klärt die Review.
 
 **Eingabe:** `data/` im Worktree
 **Ausgabe:** Meldungen

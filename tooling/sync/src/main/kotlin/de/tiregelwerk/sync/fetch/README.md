@@ -1,6 +1,9 @@
 # 2 fetch
 
-Bestimmt, welche Quellen und Einträge betroffen sind, und holt die Quellen.
+Dieser Schritt klärt, was der Lauf überhaupt anfasst, und holt dann die Dokumente. Zuerst sucht er in `data/` alle
+Einträge, die zum Auftrag passen, und alle, die auf deren Fakten aufbauen. Danach lädt er die betroffenen Dokumente von
+den erlaubten gematik-Seiten, löst die genaue Version auf und vergleicht den Hash mit dem bisher bekannten Stand. So steht
+fest, welche Dokumente neu oder geändert sind. Das erledigt ein Script, kein LLM.
 
 **Eingabe:** `auftrag.yaml`, `selection.yaml`, `data/`
 **Ausgabe:** `scope.yaml`, `sources.yaml`

@@ -1,6 +1,8 @@
 # 10 fix
 
-Behebt alle Befunde.
+Hier werden die Befunde der Review abgearbeitet. Ein Agent korrigiert die Einträge in `data/`, bis jeder Befund
+behoben oder mit Nachweis widerlegt ist. In der Befundliste ändern sich dabei nur `status` und `nachweis`. Anschließend
+laufen die Gates noch einmal.
 
 **Eingabe:** Pull Request, `review/<pr>.yaml` (nur lokal)
 **Ausgabe:** berichtigte `data/`, `status` und `nachweis` in `review/<pr>.yaml`
