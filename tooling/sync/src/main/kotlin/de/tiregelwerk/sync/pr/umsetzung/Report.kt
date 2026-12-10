@@ -62,7 +62,6 @@ object Report {
     private fun whatToCheck(d: Inputs): String {
         val check =
             factChecks(d) + linkChecks(d) + entryChecks(d) + d.coverage?.checks.orEmpty() + d.packages?.checks.orEmpty() +
-                proposalChecks(d.dir) +
                 effectChecks(d.links) + confidenceChecks(d)
         val body = if (check.isEmpty()) "Nichts Auffälliges.\n\n" else check.joinToString("\n") { "- $it" } + "\n\n"
         return "### Was prüfen?\n\n$body"
@@ -224,27 +223,6 @@ object Report {
     const val ANSWERED = "beantwortet"
     const val SOURCE_MISSING = "quelle_fehlt"
     const val FOLLOW_UP = "followUp"
-
-    /** Feste Überschriften von `proposal.md` (Skill `propose`), in dieser Reihenfolge. */
-    val PROPOSAL_HEADINGS =
-        listOf(
-            "## Quellen",
-            "## Fakten",
-            "## Modell-Einträge",
-            "## Geprüft, unverändert:",
-            "## Geklärt",
-            "## Folgelauf",
-            "## Offene Punkte",
-        )
-
-    /** Fehlende feste Überschriften in `proposal.md`; ohne die Datei nichts. */
-    private fun proposalChecks(dir: Path): List<String> {
-        val file = dir.resolve("proposal.md")
-        if (!Files.exists(file)) return emptyList()
-        val lines = Files.readAllLines(file).map { it.trimEnd() }.toSet()
-        val missing = PROPOSAL_HEADINGS.filter { it !in lines }
-        return if (missing.isEmpty()) emptyList() else listOf("`proposal.md` fehlt: ${missing.joinToString(", ") { "`$it`" }}")
-    }
 
     /** Sammelzeile für Gegenstellen mit `effect` außerhalb des festen Vokabulars. */
     private fun effectChecks(links: List<Link>): List<String> {

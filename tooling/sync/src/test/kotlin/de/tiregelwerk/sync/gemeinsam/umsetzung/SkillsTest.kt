@@ -2,6 +2,7 @@ package de.tiregelwerk.sync.gemeinsam.umsetzung
 
 import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import de.tiregelwerk.sync.pr.umsetzung.Report
+import de.tiregelwerk.sync.propose.pruefung.HEADINGS
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -192,12 +193,13 @@ class SkillsTest {
         val HEADING = Regex("""^#{1,3} \S(.*\S)?$""")
     }
 
-    /** `Report` wertet diese Überschriften und `effect`-Werte aus; stehen sie nicht im Skill, liefert das LLM sie nicht. */
+    /** Die Prüfung von `propose` und `Report` werten diese Überschriften und `effect`-Werte aus; stehen sie nicht im Skill, liefert das LLM sie nicht. */
     @Test
     fun `Überschriften und effect-Werte, die Report auswertet, stehen in den Skills`() {
         val propose = skill("spec-sync-propose")
-        Report.PROPOSAL_HEADINGS.forEach { assertTrue("`$it`" in propose || it in propose, "propose: $it fehlt") }
-        val order = Report.PROPOSAL_HEADINGS.map { propose.indexOf(it) }
+        val headings = HEADINGS.map { "## $it" }
+        headings.forEach { assertTrue("`$it`" in propose || it in propose, "propose: $it fehlt") }
+        val order = headings.map { propose.indexOf(it) }
         assertEquals(order.sorted(), order, "propose: Überschriften nicht in fester Reihenfolge")
         val verify = skill("spec-sync-verify")
         Verdicts.EFFECTS.forEach { assertTrue("`$it`" in verify, "verify: effect $it fehlt") }

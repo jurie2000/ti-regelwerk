@@ -495,7 +495,7 @@ class PipelineTest {
     @Test
     fun `mit stop-after pr hält der Lauf vor dem Review-Ablauf`() {
         val state = pipeline().run(stopAfter = "pr")
-        assertEquals("done", status(state, "pr"))
+        assertEquals("done", status(state, "pr"), note(state, "pr"))
         assertEquals(
             listOf("skipped", "skipped", "skipped"),
             listOf("review", "fix", "abnahme").map {

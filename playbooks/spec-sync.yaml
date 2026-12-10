@@ -203,10 +203,10 @@ schritte:
     art: tool
     befehl: pr
     ablauf:
-      - "Tool `pr`: Branch und Pull Request mit Prüfbericht."
+      - "Tool `pr`: prüft zuerst wie `check --step propose`, dann Branch und Pull Request mit Prüfbericht."
       - "PR-Link mit `--pr <url>` an `run-state` melden, Status `done`."
     haltepunkt:
-      - "Kein PR erstellt (nur Branch lokal) -> waiting_for_human (Ausnahme: Der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter)"
+      - "Kein PR erstellt (nur Branch lokal; `gh` fehlt, nicht angemeldet oder Push/`gh` gescheitert) -> waiting_for_human mit der Meldung des Tools (Ausnahme: Der Trockenlauf geht mit der PR-Nummer aus der Fixture weiter). Nach Behebung `pr` erneut: das Tool setzt auf dem Branch auf, ohne zweiten Commit."
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/review/README.md
   - id: review

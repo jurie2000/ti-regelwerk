@@ -12,7 +12,8 @@ import de.tiregelwerk.sync.verify.pruefung.LOCATOR_FIELDS
 import java.io.IOException
 import java.nio.file.Files
 
-private val HEADINGS =
+/** Feste `##`-Überschriften von `proposal.md` in dieser Reihenfolge (Skill `spec-sync-propose`). */
+internal val HEADINGS =
     listOf("Quellen", "Fakten", "Modell-Einträge", "Geprüft, unverändert:", "Geklärt", "Folgelauf", "Offene Punkte")
 private val OPEN_POINTS = listOf("Entscheidung", "Quelle fehlt", "Datenmodell")
 private val FACT_NUMBER = Regex("F-([A-Z0-9]+)-(\\d+)")
