@@ -60,6 +60,23 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    zeigt auf dieselbe Quellversion wie `source.url`.
 7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --offline`). Arbeitet der Lauf in einem Worktree, hängst du `-p <absoluter Worktree-Pfad>` an beide Aufrufe, den Pfad nennt die Hauptsitzung. Rot: einmal nachbessern, sonst melden.
 
+### IDs der Einträge
+
+Die `id` ist dauerhaft und kommt aus dem `name`, nie aus einem Alias:
+- Komponente, Ablauf: Kebab-Case des `name`: Kleinbuchstaben, ä/ö/ü zu ae/oe/ue, ß zu ss, alles außer a-z0-9 wird `-`
+  (mehrfache zusammengezogen), keine `-` am Anfang und Ende. „Elektronisches Gesundheitskarten-Terminal“ wird
+  `elektronisches-gesundheitskarten-terminal`.
+- Verbindung: `<id-a>-<id-b>` in der Reihenfolge `a`, `b`.
+- Regel: `<id des ersten subject>-<Kurzname aus 2 bis 4 Wörtern>`.
+- Gibt es die ID schon im Bestand (grep), bleibt sie, auch wenn sie dieser Regel nicht folgt.
+
+### Offene Fragen: erst beantworten
+
+Bevor etwas unter „Offene Punkte“ landet, beantworte es aus den Quellen (`text/<quelle>/`, einzelner Aufruf `grep -rn "<Muster>" <Pfad>`). Beantwortetes
+steht unter „Geklärt“ mit Fundstelle. Offen bleiben nur Auslegung (`Entscheidung`) und Fehlendes (`Quelle fehlt`).
+
+## Ausgabeformat
+
 Beispiel `spec` (gekürzt): der alte Stand wandert nach `previous`, der neue steht oben, die ID bleibt.
 
 ```yaml
@@ -74,22 +91,7 @@ previous:
   - {validFrom: 2017-01-01, validUntil: 2026-12-31, summary: "Gepairt mit mehreren Konnektoren.", basedOn: [F-KT-003], status: bestätigt}
 ```
 
-## IDs der Einträge
-
-Die `id` ist dauerhaft und kommt aus dem `name`, nie aus einem Alias:
-- Komponente, Ablauf: Kebab-Case des `name`: Kleinbuchstaben, ä/ö/ü zu ae/oe/ue, ß zu ss, alles außer a-z0-9 wird `-`
-  (mehrfache zusammengezogen), keine `-` am Anfang und Ende. „Elektronisches Gesundheitskarten-Terminal“ wird
-  `elektronisches-gesundheitskarten-terminal`.
-- Verbindung: `<id-a>-<id-b>` in der Reihenfolge `a`, `b`.
-- Regel: `<id des ersten subject>-<Kurzname aus 2 bis 4 Wörtern>`.
-- Gibt es die ID schon im Bestand (grep), bleibt sie, auch wenn sie dieser Regel nicht folgt.
-
-## Offene Fragen: erst beantworten
-
-Bevor etwas unter „Offene Punkte“ landet, beantworte es aus den Quellen (`text/<quelle>/`, einzelner Aufruf `grep -rn "<Muster>" <Pfad>`). Beantwortetes
-steht unter „Geklärt“ mit Fundstelle. Offen bleiben nur Auslegung (`Entscheidung`) und Fehlendes (`Quelle fehlt`).
-
-## proposal.md
+### proposal.md
 
 Feste Überschriften (Ebene 2), in dieser Reihenfolge, keine anderen, keine fehlenden (leer: „Keine.“):
 `## Quellen` (Version, Art, Bereich) · `## Fakten` · `## Modell-Einträge` (Tabelle „Eintrag · Änderung · Beleg“, Beleg = Fakt-ID, Fundstelle

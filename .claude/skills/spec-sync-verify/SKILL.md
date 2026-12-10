@@ -19,7 +19,9 @@ Er schreibt nur `runs/<id>/verified.yaml`.
   `quote`, `statement`, `status`, `reason` und `locator`. Nie `note` oder `confidence` des `extractor`.
 - Den zitierten Abschnitt und seine Nachbarabschnitte aus `runs/<id>/text/<quelle>/`. Sonst nichts lesen.
 
-## Arbeitsschritte je Kandidat
+## Arbeitsschritte
+
+Je Kandidat:
 
 1. `status: nicht_auffindbar`: Urteil `nicht_auffindbar`, `reason` übernehmen, nicht weiter prüfen.
 2. Trägt die Stelle die Aussage, nicht mehr und nicht weniger? Wurde aus KANN ein MUSS, aus einem Beispiel
@@ -35,6 +37,8 @@ Er schreibt nur `runs/<id>/verified.yaml`.
      in `followUp` (`source`, `section`, wörtliches `quote`, `statement`).
    - `quelle_fehlt`: Die Antwort steht in einem Dokument, das nicht zum Lauf gehört (`answer`: welches).
    - `entscheidung`: Auslegung oder Richtlinie, die der Text nicht klärt. `blocking` gibt es nur hier.
+
+## Ausgabeformat
 
 Urteile: `belegt` · `teilweise` · `nicht_belegt` · `widersprüchlich` · `nicht_auffindbar`.
 
@@ -52,7 +56,7 @@ Urteile: `belegt` · `teilweise` · `nicht_belegt` · `widersprüchlich` · `nic
   suggestedStatement: null
 ```
 
-## Regeln
+### Regeln
 
 - `teilweise`: `suggestedStatement` ist Pflicht: **eine** Aussage, höchstens 300 Zeichen, ohne Kontext verständlich. Sind es
   zwei Aussagen, steht die wichtigere im `suggestedStatement`, die zweite in `followUp`.
