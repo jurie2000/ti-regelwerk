@@ -325,18 +325,16 @@ object Coverage {
         return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread, text)
     }
 
-    /** Zu einer Anforderung mit anderen Fassungen (`A_1`, `A_1-02`) muss die `note` des Kandidaten jede andere Fassung nennen. */
+    /** Zu einer Anforderung mit anderen Fassungen (`A_1`, `A_1-02`) muss die `note` des Kandidaten jede andere Fassung als ganze ID nennen. */
     private fun variantNotes(inputs: Inputs) {
+        val ids = inputs.texts.requirements.mapValues { (_, all) -> all.map { it.id } }
         inputs.locations.forEach { l ->
             val req = l.requirement ?: return@forEach
-            val variants =
-                Requirements.variants(
-                    inputs.texts.requirements[l.source]
-                        .orEmpty()
-                        .map { it.id },
-                    req,
-                )
-            val missing = variants.filter { l.note.isNullOrBlank() || it !in l.note }
+            val missing =
+                Requirements.variants(ids[l.source].orEmpty(), req).filterNot {
+                    l.note != null &&
+                        Requirements.mentions(l.note, it)
+                }
             if (missing.isNotEmpty()) {
                 inputs.violations += "Kandidat ${l.id}: $req hat weitere Fassungen, die note nennt ${missing.joinToString()} nicht"
             }
