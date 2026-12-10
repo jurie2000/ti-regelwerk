@@ -31,6 +31,9 @@ data class PrResult(
  */
 object Pr {
     private const val MAX_BODY = 65000
+
+    /** Zeile in der Commit-Nachricht, die den Branch an den Lauf bindet (für die Wiederaufnahme). */
+    private const val RUN_LINE = "Lauf: "
     private val UMLAUTS = mapOf('ä' to "ae", 'ö' to "oe", 'ü' to "ue", 'ß' to "ss")
 
     fun slug(text: String): String =
@@ -69,7 +72,7 @@ object Pr {
         }
         gitOk("rev-parse", "--is-inside-work-tree")
         require(git("diff", "--cached", "--quiet").exit == 0) { "Im Index liegen schon Änderungen; erst committen oder zurücksetzen" }
-        resumable(root, runner, mode, dir)?.let { return publish(root, runner, it) }
+        resumable(root, runner, mode, runId, dir, proposal)?.let { return publish(root, runner, it) }
         require(
             gitOk("status", "--porcelain", "--", "data").isNotEmpty(),
         ) { "Keine Änderungen in data/: Abbruch ohne Ergebnis (Abschnitt 4.3)" }
@@ -82,7 +85,7 @@ object Pr {
         val title = if (area.isNotBlank()) "$mode: ${area.take(80)}" else "$mode: $runId"
         gitOk("checkout", "-b", branch)
         gitOk("add", "--", "data")
-        gitOk("commit", "-m", title)
+        gitOk("commit", "-m", title, "-m", "$RUN_LINE$runId")
         val commit = gitOk("rev-parse", "HEAD")
 
         val bodyFile = dir.resolve("pr-body.md").also { Files.writeString(it, body) }
@@ -91,13 +94,17 @@ object Pr {
 
     /**
      * Ein früherer Aufruf hat Branch und Commit angelegt, aber keinen PR: wir stehen auf `sync/<modus>-*`, `data/` ist
-     * sauber, der letzte Commit ändert `data/` und `pr-body.md` liegt im Lauf. Der Name wird nicht neu berechnet (das Datum kann abweichen).
+     * sauber, der letzte Commit ändert `data/`, nennt diesen Lauf (`Lauf: <id>`) und `pr-body.md` liegt im Lauf. Der Name wird
+     * nicht neu berechnet (das Datum kann abweichen). Hat sich `proposal.md` seit dem Commit geändert, bricht es ab: Der
+     * Bericht lässt sich nach dem Commit nicht mehr neu bauen (er liest den Diff gegen HEAD).
      */
     private fun resumable(
         root: Path,
         runner: Runner,
         mode: String,
+        runId: String,
         dir: Path,
+        proposal: String,
     ): Draft? {
         val bodyFile = dir.resolve("pr-body.md")
         if (!Files.exists(bodyFile)) return null
@@ -111,8 +118,12 @@ object Pr {
         val branch = out("rev-parse", "--abbrev-ref", "HEAD")?.takeIf { it.startsWith("sync/$mode-") } ?: return null
         if (!out("status", "--porcelain", "--", "data").isNullOrEmpty()) return null
         if (out("show", "--name-only", "--format=", "HEAD", "--", "data").isNullOrEmpty()) return null
+        if (out("log", "-1", "--format=%B")?.lines()?.contains("$RUN_LINE$runId") != true) return null
         val commit = out("rev-parse", "HEAD") ?: return null
         val title = out("log", "-1", "--format=%s") ?: return null
+        require(Files.readString(bodyFile).startsWith(proposal)) {
+            "proposal.md weicht von runs/$runId/pr-body.md ab (Branch $branch): Branch verwerfen und pr neu starten"
+        }
         return Draft(branch, commit, title, mode, bodyFile)
     }
 
@@ -123,13 +134,13 @@ object Pr {
         runner: Runner,
         proposal: String,
     ): String {
-        val report = checkNotNull(Report.build(root, runId, runner)) { "verified.yaml fehlt in runs/$runId" }
+        val report = requireNotNull(Report.build(root, runId, runner)) { "verified.yaml fehlt in runs/$runId" }
         Files.writeString(RunFiles.runDir(root, runId).resolve("pruefbericht.md"), report)
 
         fun join(text: String) = proposal + "\n\n---\n\n" + text.trimEnd()
         val full = join(report)
         // Zu lang: nur der PR-Text wird kompakt, pruefbericht.md bleibt vollständig.
-        val body = if (full.length > MAX_BODY) join(checkNotNull(Report.build(root, runId, runner, compact = true))) else full
+        val body = if (full.length > MAX_BODY) join(requireNotNull(Report.build(root, runId, runner, compact = true))) else full
         requireFits(body)
         return body
     }
@@ -155,22 +166,28 @@ object Pr {
         val runId = draft.bodyFile.parent.fileName
         val retry = "Nach Behebung erneut: pr --run $runId."
 
-        fun local(reason: String) =
-            PrResult(
-                draft.branch,
-                draft.commit,
-                null,
-                "$reason Branch ${draft.branch} bleibt lokal. Pushen und PR von Hand erstellen (Text: runs/$runId/pr-body.md) oder $retry",
-            )
+        fun local(
+            reason: String,
+            pushed: Boolean = false,
+        ) = PrResult(
+            draft.branch,
+            draft.commit,
+            null,
+            if (pushed) {
+                "$reason Branch ${draft.branch} ist gepusht, der PR fehlt. PR von Hand erstellen (Text: runs/$runId/pr-body.md) oder $retry"
+            } else {
+                "$reason Branch ${draft.branch} bleibt lokal. Pushen und PR von Hand erstellen (Text: runs/$runId/pr-body.md) oder $retry"
+            },
+        )
         val auth = runCatching { runner.run(root, listOf("gh", "auth", "status")) }.getOrNull()
         if (auth == null) return local("gh nicht verfügbar.")
         if (auth.exit != 0) return local("gh nicht angemeldet (gh auth login).")
+        val push = runner.run(root, listOf("git", "push", "-u", "origin", draft.branch))
+        if (push.exit != 0) return local("git push -u origin ${draft.branch} fehlgeschlagen: ${push.err.trim()}.")
         return try {
-            val push = runner.run(root, listOf("git", "push", "-u", "origin", draft.branch))
-            if (push.exit != 0) throw IOException("git push -u origin ${draft.branch} fehlgeschlagen: ${push.err.trim()}")
             PrResult(draft.branch, draft.commit, openPr(root, runner, draft) ?: createPr(root, runner, draft), null)
         } catch (e: IOException) {
-            local("${e.message}.")
+            local("${e.message}.", pushed = true)
         }
     }
 
@@ -193,7 +210,7 @@ object Pr {
         root: Path,
         runner: Runner,
         draft: Draft,
-    ): String? {
+    ): String {
         ensureLabel(root, runner, draft.mode)
         val created =
             runner.run(
@@ -205,7 +222,7 @@ object Pr {
         return created.out
             .lines()
             .lastOrNull { it.isNotBlank() }
-            ?.trim()
+            ?.trim() ?: throw IOException("gh pr create hat keine URL ausgegeben")
     }
 
     private fun ensureLabel(

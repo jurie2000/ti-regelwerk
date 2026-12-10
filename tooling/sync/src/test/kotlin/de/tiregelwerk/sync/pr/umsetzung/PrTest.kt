@@ -7,6 +7,8 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -43,6 +45,8 @@ class PrTest {
         val ghMissing: Boolean = false,
         val loggedIn: Boolean = true,
         val openPr: String? = null,
+        val failOn: String? = null,
+        val createOutput: String = "Creating pull request\nhttps://github.com/x/y/pull/9\n",
     ) : Runner {
         val ghCalls = mutableListOf<List<String>>()
         var bodyAtCreate: String? = null
@@ -54,13 +58,14 @@ class PrTest {
             if (cmd[0] != "gh") return SystemRunner.run(dir, cmd)
             if (ghMissing) throw IOException("gh: not found")
             ghCalls += cmd
+            if (failOn != null && cmd.drop(1).take(2).joinToString(" ") == failOn) return ProcResult(1, "", "boom")
             return when {
                 cmd[1] == "auth" -> if (loggedIn) ProcResult(0, "Logged in", "") else ProcResult(1, "", "not logged in")
                 cmd[1] == "label" && cmd[2] == "list" -> ProcResult(0, labels, "")
                 cmd[1] == "pr" && cmd[2] == "list" -> ProcResult(0, if (openPr == null) "[]" else """[{"url":"$openPr"}]""", "")
                 cmd[1] == "pr" -> {
                     bodyAtCreate = Path.of(cmd[cmd.indexOf("--body-file") + 1]).readText()
-                    ProcResult(0, "Creating pull request\nhttps://github.com/x/y/pull/9\n", "")
+                    ProcResult(0, createOutput, "")
                 }
                 else -> ProcResult(0, "", "")
             }
@@ -141,7 +146,7 @@ class PrTest {
     fun `ohne gh bleibt der Branch lokal und es gibt einen Hinweis`() {
         val r = Pr.run(repo, "r1", Fake(ghMissing = true), today)
         assertNull(r.url)
-        assertTrue(r.note!!.contains("bleibt lokal"))
+        assertTrue(r.note!!.contains("gh nicht verfügbar"), r.note)
         assertTrue(repo.resolve("runs/r1/pr-body.md").readText().startsWith("# Vorschlag"), "PR-Text für den PR von Hand")
         assertEquals(r.branch, git("rev-parse", "--abbrev-ref", "HEAD"))
         assertEquals("", SystemRunner.run(remote, listOf("git", "branch", "--list")).out.trim())
@@ -173,7 +178,7 @@ class PrTest {
         assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
         repo.resolve("runs/r1/auftrag.yaml").writeText("mode: neu\n")
         repo.resolve("runs/r1/proposal.md").writeText("x".repeat(70000))
-        assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertTrue(assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }.message!!.startsWith("PR-Text zu lang"))
         assertThrows<IllegalArgumentException> { Pr.run(repo, "../r1", Fake(), today) }
     }
 
@@ -226,13 +231,17 @@ class PrTest {
         proposalFile.writeText(base + "x".repeat(65001 - base.length - sep - report))
         val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
         assertTrue(e.message!!.startsWith("PR-Text zu lang"), e.message)
+        assertEquals("main", git("rev-parse", "--abbrev-ref", "HEAD"), "kein Branch bei zu langem Text")
     }
 
     @Test
     fun `Push scheitert, ohne Absturz bleiben Branch und Commit bleiben, Hinweis nennt den Fehler`() {
         git("remote", "set-url", "origin", tmp.resolve("gibt-es-nicht.git").toString())
-        val r = Pr.run(repo, "r1", Fake(), today)
+        val gh = Fake()
+        val r = Pr.run(repo, "r1", gh, today)
         assertNull(r.url)
+        assertTrue(gh.ghCalls.none { it[1] == "pr" || it[1] == "label" }, "nach dem Push-Fehler läuft kein gh pr/label mehr")
+        assertTrue(r.note!!.contains("bleibt lokal"), r.note)
         assertTrue(r.note!!.contains("git push"), r.note)
         assertTrue(r.note!!.contains("pr --run r1"), r.note)
         assertEquals(r.branch, git("rev-parse", "--abbrev-ref", "HEAD"))
@@ -250,6 +259,10 @@ class PrTest {
         assertEquals(first.branch, second.branch, "Datum im Namen darf nicht neu berechnet werden")
         assertEquals(first.commit, second.commit)
         assertEquals("https://github.com/x/y/pull/9", second.url)
+        val create = gh.ghCalls.last()
+        assertEquals("spec: Kartenterminal und Konnektor", create[create.indexOf("--title") + 1])
+        assertEquals("spec", create[create.indexOf("--label") + 1])
+        assertEquals(repo.resolve("runs/r1/pr-body.md").readText(), gh.bodyAtCreate)
         assertEquals("2", git("rev-list", "--count", "HEAD"), "start + ein Commit des Laufs")
         assertEquals(first.commit, SystemRunner.run(remote, listOf("git", "rev-parse", first.branch)).out.trim())
     }
@@ -276,6 +289,78 @@ class PrTest {
         val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
         assertTrue(e.message!!.contains("Überschriften"), e.message)
         assertEquals("main", git("rev-parse", "--abbrev-ref", "HEAD"))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["label list", "label create", "pr list", "pr create"])
+    fun `scheitert ein gh-Aufruf nach dem Push, gibt es einen Hinweis statt einer Ausnahme`(failOn: String) {
+        val r = Pr.run(repo, "r1", Fake(failOn = failOn), today)
+        assertNull(r.url)
+        assertTrue(r.note!!.contains("gh $failOn fehlgeschlagen: boom"), r.note)
+        assertTrue(r.note!!.contains("ist gepusht"), r.note)
+        assertEquals(r.commit, SystemRunner.run(remote, listOf("git", "rev-parse", r.branch)).out.trim())
+    }
+
+    @Test
+    fun `gh pr create ohne URL in der Ausgabe ergibt einen Hinweis`() {
+        val r = Pr.run(repo, "r1", Fake(createOutput = "\n"), today)
+        assertNull(r.url)
+        assertTrue(r.note!!.contains("keine URL"), r.note)
+    }
+
+    private fun failFirstRun() {
+        val good = remote.toString()
+        git("remote", "set-url", "origin", tmp.resolve("gibt-es-nicht.git").toString())
+        Pr.run(repo, "r1", Fake(), today)
+        git("remote", "set-url", "origin", good)
+    }
+
+    @Test
+    fun `Wiederaufnahme bricht ab, wenn data seit dem Commit wieder Änderungen hat`() {
+        failFirstRun()
+        repo.resolve("data/a.yaml").writeText("a: 9\n")
+        assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertEquals("", SystemRunner.run(remote, listOf("git", "branch", "--list")).out.trim(), "nichts gepusht")
+    }
+
+    @Test
+    fun `Wiederaufnahme nur auf dem Branch des Modus und des Laufs`() {
+        failFirstRun()
+        repo.resolve("runs/r1/auftrag.yaml").writeText("mode: korrektur\narea: Kartenterminal und Konnektor\nkeywords: [a]\n")
+        assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        repo.resolve("runs/r1/auftrag.yaml").writeText("mode: spec\narea: Kartenterminal und Konnektor\nkeywords: [a]\n")
+        git("commit", "-q", "--amend", "-m", "spec: fremder Commit")
+        assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertEquals("", SystemRunner.run(remote, listOf("git", "branch", "--list")).out.trim(), "nichts gepusht")
+    }
+
+    @Test
+    fun `Wiederaufnahme ohne pr-body md oder von main aus setzt nicht auf`() {
+        failFirstRun()
+        val body = repo.resolve("runs/r1/pr-body.md")
+        val text = body.readText()
+        Files.delete(body)
+        assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        body.writeText(text)
+        git("checkout", "-q", "main")
+        assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+    }
+
+    @Test
+    fun `Wiederaufnahme mit geändertem proposal md bricht mit Hinweis ab, statt den alten Text zu veröffentlichen`() {
+        failFirstRun()
+        repo.resolve("runs/r1/proposal.md").writeText(PROPOSAL.replace("Eintrag X geändert.", "Eintrag Y geändert."))
+        val e = assertThrows<IllegalArgumentException> { Pr.run(repo, "r1", Fake(), today) }
+        assertTrue(e.message!!.contains("weicht von runs/r1/pr-body.md ab"), e.message)
+    }
+
+    @Test
+    fun `fehlt fact-ids yaml, bricht das Gate ab und legt nichts an`() {
+        Files.delete(repo.resolve("runs/r1/fact-ids.yaml"))
+        assertThrows<IOException> { Pr.run(repo, "r1", Fake(), today) }
+        assertEquals("main", git("rev-parse", "--abbrev-ref", "HEAD"))
+        assertFalse(Files.exists(repo.resolve("runs/r1/pr-body.md")))
+        assertFalse(Files.exists(repo.resolve("runs/r1/pruefbericht.md")))
     }
 
     @Test
