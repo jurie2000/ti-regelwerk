@@ -198,6 +198,10 @@ class LocateTest {
         assertFalse(Locate.repeated("aaa", "aa"), "überlappende Treffer zählen nicht")
         assertTrue(Locate.repeated("Ein E-Health-Dienst. Ein EHealth-Dienst.", "ehealthdienst"), "zweites Vorkommen nur ohne Bindestriche")
         assertFalse(Locate.repeated("Ein E-Health-Dienst. Ein anderer Dienst.", "ehealthdienst"))
+        assertTrue(
+            Locate.repeated("Ein E-Health Dienst. Ein EHealth Dienst.", "e-health dienst"),
+            "erster Treffer mit, zweiter nur ohne Bindestrich",
+        )
     }
 
     @Test
