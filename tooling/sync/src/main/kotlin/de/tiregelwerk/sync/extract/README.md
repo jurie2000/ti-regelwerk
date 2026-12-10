@@ -2,6 +2,11 @@
 
 Liest Abschnitte und schreibt Fakt-Kandidaten mit Prüfzitat.
 
+In einfachen Worten: Ein Agent liest einen Stapel Abschnitte (ein Arbeitspaket) und hält jede Aussage einzeln fest, in
+eigenen Worten und mit einem wörtlichen Zitat als Beleg. Danach rechnet ein Werkzeug nach, ob jede Anforderung und jeder
+längere Text entweder zu einer Aussage geworden ist oder mit Grund weggelassen wurde. Ob die Aussage zum Zitat passt,
+prüft erst der nächste Schritt, `verify`.
+
 **Eingabe:** `text/`, ein Arbeitspaket
 **Ausgabe:** `candidates.yaml`, `coverage.yaml`, `coverage-result.yaml` (je Paket, nach `package-close` unter `pakete/<n>/`, nach `package-collect` wieder zusammen)
 
@@ -17,6 +22,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 - Script `check --step extract` (`pruefung/ExtractCheck.kt`): Pflichtfelder, Textregeln für Aussagen, nur Abschnitte des Pakets.
 - Script `coverage` (`pruefung/Coverage.kt`): jede Anforderung und jeder längere Text ist aufgenommen oder begründet verworfen.
+  Gibt es zu einer Anforderung weitere Fassungen (`A_1` und `A_1-02`), nennt die `note` ihres Kandidaten jede andere Fassung mit ID.
 
 **Nicht geprüft:** ob eine Aussage zum Zitat passt. Das ist Aufgabe von `verify`.
 
