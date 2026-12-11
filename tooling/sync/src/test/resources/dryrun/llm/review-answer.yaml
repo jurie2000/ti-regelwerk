@@ -1,0 +1,60 @@
+# Antwort des pruefer: Checkliste zu den drei geänderten Dateien und ein Befund (Daten-PR, Skill review-ablauf).
+checkliste:
+  - eintrag: data/facts/gemSpec_Demo.yaml
+    antworten:
+      "1": ok
+      "2": ok
+      "3": ok
+      "4": ok
+      "5": ok
+      "6": ok
+      "7": ok
+      "8": ok
+      "9": ok
+      "10": ok
+      "11": ok
+      "12": ok
+      "13": ok
+      "14": ok
+  - eintrag: data/model/components/demo-kartenterminal.yaml
+    antworten:
+      "1": ok
+      "2": ok
+      "3": ok
+      "4": befund B-01
+      "5": ok
+      "6": ok
+      "7": ok
+      "8": ok
+      "9": ok
+      "10": ok
+      "11": ok
+      "12": ok
+      "13": ok
+      "14": ok
+  - eintrag: data/sources/gemSpec_Demo.yaml
+    antworten:
+      "1": ok
+      "2": ok
+      "3": ok
+      "4": ok
+      "5": ok
+      "6": ok
+      "7": ok
+      "8": ok
+      "9": ok
+      "10": ok
+      "11": ok
+      "12": ok
+      "13": ok
+      "14": ok
+befunde:
+  - id: B-01
+    sicht: einheitlichkeit
+    schwere: niedrig
+    ort: data/model/components/demo-kartenterminal.yaml:summary
+    regel: rules/daten.md#summary-komponente
+    befund: Summary beginnt mit Subjekt statt mit Verb.
+    fix: "Ersetzen durch: Liest Karten und ist mit höchstens einem Demo-Konnektor gepairt"
+    status: offen
+    nachweis: null
