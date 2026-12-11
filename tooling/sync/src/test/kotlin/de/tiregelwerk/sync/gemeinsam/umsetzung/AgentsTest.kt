@@ -565,6 +565,14 @@ class AgentsTest {
     }
 
     @Test
+    fun `abnahme liest die Eingabe aus agent-input unter runs, schreibt dort aber nichts`() {
+        listOf("abnahme/full.diff", "abnahme/fix.diff", "abnahme/step4.diff", "abnahme/pr-text.md", "review-stand.yaml").forEach {
+            allowed("abnahme", "Read", file("runs/r1/$it"))
+            blocked("abnahme", "Write", file("runs/r1/$it"))
+        }
+    }
+
+    @Test
     fun `reviewer darf Tests offline, Suche und lesendes git ausführen`() {
         listOf(
             "./gradlew test koverXmlReport --offline",

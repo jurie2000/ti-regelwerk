@@ -3,9 +3,12 @@ package de.tiregelwerk.sync.review.umsetzung
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.review.pruefung.review
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,7 +23,7 @@ internal data class ReviewListResult(
 
 /**
  * Ergebnis des Schritts `review`: macht aus der geprüften Antwort des `pruefer` die Befundliste `review/<pr>.yaml`
- * und legt die Kopie `runs/<id>/review-stand.yaml` an. Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag eine
+ * und legt die Kopie `runs/<id>/review-stand.yaml` und den geprüften Commit `runs/<id>/review-commit.txt` an. Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag eine
  * ihrer Zeilen nicht `nicht betroffen` ist oder ein Befund zu ihr gehört, sonst `nicht-betroffen` mit festem Grund.
  */
 internal object ReviewList {
@@ -29,6 +32,7 @@ internal object ReviewList {
     fun list(
         root: Path,
         runId: String,
+        runner: Runner = SystemRunner,
     ): ReviewListResult {
         requireCheck(root, runId) { review() }
         val dir = RunFiles.runDir(root, runId)
@@ -44,6 +48,7 @@ internal object ReviewList {
             "review/$pr.yaml oder ${ReviewFiles.STAND} gibt es schon: nicht überschreiben, die Liste hält den Stand von fix"
         }
         val findings = answer.list("befunde")
+        val commit = Git(runner, "review-list").ok(root, "rev-parse", "HEAD")
         val list =
             mapOf(
                 "pr" to pr,
@@ -59,6 +64,7 @@ internal object ReviewList {
             .setSerializationInclusion(JsonInclude.Include.ALWAYS)
             .writeValue(target.toFile(), list)
         Files.copy(target, copy, StandardCopyOption.REPLACE_EXISTING)
+        Files.writeString(dir.resolve(ReviewFiles.COMMIT), "$commit\n")
         return ReviewListResult(target, copy, findings.size)
     }
 

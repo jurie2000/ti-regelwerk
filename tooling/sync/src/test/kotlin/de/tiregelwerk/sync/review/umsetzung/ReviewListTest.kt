@@ -21,6 +21,7 @@ import kotlin.test.assertFalse
 /** `agent-input --agent pruefer` und `review-list`. */
 class ReviewListTest : CheckTestBase() {
     private val file = "data/model/components/a.yaml"
+    private val sha = "a".repeat(40)
     private val calls = mutableListOf<List<String>>()
 
     private fun git(
@@ -70,8 +71,8 @@ class ReviewListTest : CheckTestBase() {
             assertContains(e.message!!, "--base ist kein einfacher Git-Ref")
         }
         assertEquals(1, calls.size, "ein ungültiger Ref erreicht git nicht")
-        val other = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.ABNAHME, base = "origin/dev") }
-        assertEquals("--base gilt nur für den pruefer", other.message)
+        val other = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.EXTRACTOR, base = "origin/dev") }
+        assertEquals("--base gilt nur für pruefer und abnahme", other.message)
     }
 
     @Test
@@ -122,7 +123,7 @@ class ReviewListTest : CheckTestBase() {
     @Test
     fun `review-list erzeugt eine schemagültige Liste mit abgeleiteten Sichten und die Kopie`() {
         prepare(rows = mapOf(3 to "befund B-01") + (8..9).associateWith { "nicht betroffen" }, findings = oneFinding)
-        val r = ReviewList.list(root, "r1")
+        val r = ReviewList.list(root, "r1", git("$sha\n"))
         assertEquals(1, r.findings)
         val tree = RunFiles.yaml.readTree(root.resolve("review/7.yaml").toFile())
         assertEquals("daten", tree["typ"].asText())
@@ -140,7 +141,18 @@ class ReviewListTest : CheckTestBase() {
         assertEquals("$file:summary", finding["ort"].asText())
         assertContains(root.resolve("review/7.yaml").readText(), "nachweis: null")
         assertEquals(root.resolve("review/7.yaml").readText(), rd.resolve("review-stand.yaml").readText())
+        assertEquals("$sha\n", rd.resolve("review-commit.txt").readText())
         assertEquals(emptyList(), reviewCheck())
+    }
+
+    @Test
+    fun `review-list schreibt nichts, wenn git den Commit nicht liefert`() {
+        prepare()
+        val e = assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1", git("", exit = 128)) }
+        assertContains(e.message!!, "review-list: git rev-parse HEAD")
+        assertFalse(root.resolve("review").exists())
+        assertFalse(rd.resolve("review-stand.yaml").exists())
+        assertFalse(rd.resolve("review-commit.txt").exists())
     }
 
     @Test
@@ -154,7 +166,7 @@ class ReviewListTest : CheckTestBase() {
             "review-answer.yaml",
             "checkliste:\n  - eintrag: $file\n    antworten: {$partly}\n  - eintrag: $other\n    antworten: {$all}\nbefunde: []\n",
         )
-        ReviewList.list(root, "r1")
+        ReviewList.list(root, "r1", git("$sha\n"))
         val tree = RunFiles.yaml.readTree(root.resolve("review/7.yaml").toFile())
         assertEquals(0, tree["befunde"].size())
         assertEquals(setOf("geprueft"), tree["sichten"].map { it["ergebnis"].asText() }.toSet())
@@ -164,9 +176,9 @@ class ReviewListTest : CheckTestBase() {
     @Test
     fun `review-list überschreibt keine vorhandene Liste`() {
         prepare()
-        ReviewList.list(root, "r1")
+        ReviewList.list(root, "r1", git("$sha\n"))
         val before = root.resolve("review/7.yaml").readText()
-        val e = assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1") }
+        val e = assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1", git("$sha\n")) }
         assertContains(e.message!!, "gibt es schon")
         assertEquals(before, root.resolve("review/7.yaml").readText())
     }
@@ -174,7 +186,7 @@ class ReviewListTest : CheckTestBase() {
     @Test
     fun `review-list verlangt dieselbe PR-Nummer wie state-json`() {
         prepare(pr = 8)
-        val e = assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1") }
+        val e = assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1", git("$sha\n")) }
         assertContains(e.message!!, "pr 8 weicht von state.json ab (7)")
         assertFalse(root.resolve("review").exists())
     }
@@ -185,7 +197,7 @@ class ReviewListTest : CheckTestBase() {
         root.resolve(file).parent.createDirectories()
         write("review-input.yaml", "pr: 7\nart: spec\nchanged: [$file]\n")
         write("review-answer.yaml", "checkliste: []\nbefunde: []\n")
-        assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1") }
+        assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1", git("$sha\n")) }
         assertFalse(root.resolve("review").exists())
     }
 
@@ -193,7 +205,12 @@ class ReviewListTest : CheckTestBase() {
     fun `review-list ohne pr in der Eingabe meldet statt abzustürzen`() {
         prepare()
         write("review-input.yaml", "art: spec\nchanged: [$file]\n")
-        assertContains(assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1") }.message!!, "pr fehlt oder ist keine Zahl")
+        assertContains(
+            assertThrows<IllegalArgumentException> {
+                ReviewList.list(root, "r1", git("$sha\n"))
+            }.message!!,
+            "pr fehlt oder ist keine Zahl",
+        )
         assertFalse(root.resolve("review").exists())
     }
 }

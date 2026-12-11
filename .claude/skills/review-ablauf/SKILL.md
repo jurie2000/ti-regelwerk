@@ -28,7 +28,7 @@ Im Pflege-Lauf (`/spec-sync`) bilden die Schritte 1 und 2 den Lauf-Schritt `revi
 per `run-state` (`playbooks/spec-sync.yaml`, `regeln`).
 
 Subagents lesen das Scratchpad nicht: Braucht ein Subagent etwas von dort, gibt die Hauptsitzung es im Auftrag
-als Text mit. Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
+als Text mit (große Eingaben wie Diffs liegen als Dateien unter `runs/`, siehe Schritt 5). Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
 nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
 und verlässt sich nicht auf den Bericht eines Agents.
 
@@ -72,7 +72,7 @@ weiteren Meldungen den Schritt `review` auf `failed` setzen (Playbook `regeln.ch
 
 **Daten ohne Pflege-Lauf** (Daten-PR von Hand, etwa `archiv`): Es gibt keine Lauf-ID. Den `pruefer` mit PR-Nummer, `art`,
 geänderten Dateien, Diff und Gate-Meldungen im Auftrag starten, seine Antwort selbst nach `review/<pr>.yaml` übertragen
-und die Kopie `<review-stand>` ins Scratchpad legen.
+und die Kopie `<review-stand>` ablegen (siehe unten, Code).
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
 mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, den Rest von der Hauptsitzung.
@@ -82,11 +82,11 @@ Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, is
   `<review-stand>` nach `runs/<Lauf-ID>/review-stand.yaml`. Eine Sicht ohne Befund und mit lauter `nicht betroffen` wird
   `nicht-betroffen` mit festem Grund. Das Tool überschreibt keine vorhandene Liste.
 - **Code (und Daten ohne Lauf):** Die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen
-  nach `rules/review-code.md`, Abschnitt „Befunde“. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml`
-  legen (`<review-stand>`).
+  nach `rules/review-code.md`, Abschnitt „Befunde“. Als Fixpunkt die Kopie als `runs/review-<pr>/review-stand.yaml` ablegen
+  (`<review-stand>`; Lauf-ID `review-<pr>`, die Hauptsitzung legt das Verzeichnis an, `runs/` ist ignoriert).
 
 Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Den geprüften Commit merken
-(`git rev-parse HEAD`, `<review-commit>`).
+(`git rev-parse HEAD`, `<review-commit>`): `review-list` schreibt ihn nach `runs/<Lauf-ID>/review-commit.txt`, sonst die Hauptsitzung (nur der Hash, eine Zeile).
 
 ### 3. Fix
 
@@ -101,11 +101,14 @@ hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freiga
 ### 5. PR-Text und Abnahme
 
 1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`).
-2. Agent `abnahme` mit PR-Nummer, PR-Text, den Gate-Ergebnissen, `review/<pr>.yaml`, dem Diff aus Schritt 4, dem
-   Diff der Fix-Commits (`git diff --no-ext-diff --no-textconv <review-commit>..HEAD`) und dem gesamten Diff des PR (`git diff --no-ext-diff --no-textconv origin/main...HEAD`),
-   alles als Text im Auftrag.
+2. Die Hauptsitzung legt PR-Text und Gate-Ergebnisse als `pr-text.md` und `gates.txt` nach `runs/<Lauf-ID>/abnahme/`
+   (kein Netz im Werkzeug). Dann `agent-input --run <Lauf-ID> --agent abnahme [--base <ref>]`: Es schreibt dort
+   `step4.diff` (Vergleich aus Schritt 4), `fix.diff` (`<review-commit>..HEAD`) und `full.diff` (`<base>...HEAD`, Standard
+   `origin/main`; bei gestapelten PRs `--base` auf den Branch darunter) und gibt alle Pfade aus. Es bricht ab, wenn
+   `review-stand.yaml`, `review-commit.txt`, `review/<pr>.yaml`, `pr-text.md` oder `gates.txt` fehlen. Agent `abnahme` mit dieser Ausgabe
+   als Auftrag starten; er liest die Dateien selbst, die Hauptsitzung gibt keine Diffs als Text weiter.
 3. `abgelehnt`: nur die genannten Punkte beheben, erneut Abnahme. Nach der zweiten Ablehnung entscheidet die menschliche Freigabe.
-4. `abgenommen`: `review/<pr>.yaml` und die Kopie `<review-stand>` lokal löschen. CI abwarten. Gemergt wird nach menschlicher Freigabe.
+4. `abgenommen`: `review/<pr>.yaml`, die Kopie `<review-stand>` und `runs/<Lauf-ID>/abnahme/` lokal löschen. CI abwarten. Gemergt wird nach menschlicher Freigabe.
 
 ## Ausgabeformat
 

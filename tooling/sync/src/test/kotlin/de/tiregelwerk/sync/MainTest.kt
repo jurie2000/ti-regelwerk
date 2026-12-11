@@ -7,6 +7,7 @@ import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -78,14 +79,15 @@ class MainTest {
     @Test
     fun `agent-input gibt den Auftrag aus, Fehler enden mit 1 bzw 2`() {
         cli(*base())
-        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme")
+        root.resolve("runs/r1/auftrag.yaml").writeText("mode: neu")
+        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "bearbeiter")
         assertEquals(0, code)
         assertContains(out, "Lauf-ID: r1")
         val (unknown, _, err) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "nix")
         assertEquals(1, unknown)
         assertContains(err, "Unbekannter Agent")
         assertEquals(2, cli("agent-input", "--root", "$root", "--run", "r1").first)
-        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme", "--paket", "zwei")
+        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "bearbeiter", "--paket", "zwei")
         assertEquals(1, notNumber)
         assertContains(numberErr, "--paket muss eine Zahl sein")
         val text = root.resolve("runs/r1/text/s").also { it.createDirectories() }
@@ -215,9 +217,17 @@ class MainTest {
                 "review-answer.yaml",
             ).writeText("checkliste:\n  - eintrag: ${root.relativize(entry)}\n    antworten: {$rows}\nbefunde: []\n")
         assertEquals(0, cli("check", "--root", "$root", "--run", "r1", "--step", "review").first)
+        // `review-list` merkt sich den geprüften Commit: dafür braucht es ein echtes Repo mit einem Commit.
+        listOf(
+            listOf("init", "-q"),
+            listOf("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"),
+        ).forEach {
+            assertEquals(0, ProcessBuilder(listOf("git") + it).directory(root.toFile()).start().waitFor())
+        }
         val (ok, out, _) = cli("review-list", "--root", "$root", "--run", "r1")
         assertEquals(0, ok)
         assertContains(out, "0 Befunde")
         assertTrue(root.resolve("review/4.yaml").exists())
+        assertTrue(rd.resolve("review-commit.txt").readText().matches(Regex("[0-9a-f]{40}\\n")))
     }
 }

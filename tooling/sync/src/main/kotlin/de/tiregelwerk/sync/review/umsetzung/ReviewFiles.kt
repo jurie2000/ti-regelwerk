@@ -11,6 +11,9 @@ internal object ReviewFiles {
     /** Kopie der Befundliste im Lauf, Fixpunkt für den Vergleich nach `fix`. */
     const val STAND = "review-stand.yaml"
 
+    /** Der bei `review-list` geprüfte Commit (`git rev-parse HEAD`), Anfang des Diffs der Fix-Commits für die Abnahme. */
+    const val COMMIT = "review-commit.txt"
+
     val ROWS_BY_SIGHT =
         linkedMapOf(
             "belege" to 1..3,

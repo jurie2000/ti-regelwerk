@@ -107,6 +107,11 @@ internal class HookCheck(
             ) +
                 listOf("pruefer", "abnahme").flatMap {
                     listOf(Probe(it, "Read", "data/preflight.yaml", true), Probe(it, "Write", "data/preflight.yaml", false))
-                }
+                } +
+                // Eingabe der `abnahme` aus `agent-input`: lesbar, aber nicht beschreibbar.
+                listOf(
+                    Probe("abnahme", "Read", "runs/preflight/abnahme/full.diff", true),
+                    Probe("abnahme", "Write", "runs/preflight/abnahme/full.diff", false),
+                )
     }
 }

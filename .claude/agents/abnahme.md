@@ -12,13 +12,15 @@ hooks:
           command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" abnahme'
 ---
 
-Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Die Hauptsitzung gibt dir als Text:
+Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Der Auftrag nennt absolute Pfade zu Dateien, die du selbst
+mit `Read` liest (große Diffs stehen nicht im Auftrag):
 
-- PR-Nummer, PR-Text und die Ergebnisse aller Gates nach dem Fix,
-- `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
-- den Diff der Befundliste gegen den Review-Stand (Schritt 4),
-- den Diff der Fix-Commits (`<review-commit>..HEAD`),
-- den gesamten Diff des PR (`origin/main...HEAD`).
+- PR-Nummer und Basis,
+- PR-Text und die Ergebnisse aller Gates nach dem Fix (`pr-text.md`, `gates.txt`),
+- `review/<pr>.yaml` mit `status` und `nachweis` je Befund und den Review-Stand `review-stand.yaml`,
+- den Vergleich der Befundliste gegen den Review-Stand (`step4.diff`, Schritt 4),
+- den Diff der Fix-Commits (`fix.diff`, `<review-commit>..HEAD`),
+- den gesamten Diff des PR (`full.diff`, `<Basis>...HEAD`).
 
 Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
 

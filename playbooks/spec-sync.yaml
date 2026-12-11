@@ -243,8 +243,9 @@ schritte:
     skill: review-ablauf
     agent: abnahme
     ablauf:
-      - "Skill-Schritt 5: Agent `abnahme` mit der festen Checkliste `rules/abnahme.md`."
-      - "Nur bei abgenommen löscht die Hauptsitzung `review/<pr>.yaml` und `runs/<Lauf-ID>/review-stand.yaml` lokal (kein Commit)."
+      - "Die Hauptsitzung legt `pr-text.md` und `gates.txt` nach `runs/<Lauf-ID>/abnahme/`; `agent-input --run <Lauf-ID> --agent abnahme` schreibt die Diffs dorthin und nennt alle Pfade."
+      - "Skill-Schritt 5: Agent `abnahme` mit diesem Auftrag und der festen Checkliste `rules/abnahme.md`."
+      - "Nur bei abgenommen löscht die Hauptsitzung `review/<pr>.yaml`, `runs/<Lauf-ID>/review-stand.yaml` und `runs/<Lauf-ID>/abnahme/` lokal (kein Commit)."
     haltepunkt:
       - "Immer waiting_for_human"
       - "Abgenommen -> Merge nach menschlicher Freigabe"

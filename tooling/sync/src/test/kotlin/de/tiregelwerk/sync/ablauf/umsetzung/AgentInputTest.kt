@@ -380,9 +380,10 @@ class AgentInputTest {
     }
 
     @Test
-    fun `abnahme bekommt nur Lauf-ID und Worktree`() {
+    fun `abnahme ohne review-stand yaml ist ein Fehler, es entsteht keine Eingabe`() {
         file("auftrag.yaml", "mode: neu")
-        assertEquals(2, prompt(Agent.ABNAHME).lines().size)
+        assertContains(failure(Agent.ABNAHME), "review-stand.yaml fehlt")
+        assertFalse(root.resolve("runs/r1/abnahme").exists())
     }
 
     @Test

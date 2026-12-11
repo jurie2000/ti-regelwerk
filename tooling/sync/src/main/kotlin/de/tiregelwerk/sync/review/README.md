@@ -6,7 +6,7 @@ daraus die lokale Liste `review/<pr>.yaml`. Der Schritt `fix` arbeitet sie danac
 einen Daten-PR von Hand (ohne Lauf, etwa ein Archiv-PR) führt der Skill `review-ablauf` ohne diese Werkzeuge.
 
 **Eingabe:** Pull Request, `state.json` mit der PR-URL
-**Ausgabe:** `review-input.yaml`, `review-answer.yaml`, `review/<pr>.yaml` mit Befunden (nur lokal), `review-stand.yaml`
+**Ausgabe:** `review-input.yaml`, `review-answer.yaml`, `review/<pr>.yaml` mit Befunden (nur lokal), `review-stand.yaml`, `review-commit.txt`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
@@ -19,7 +19,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 2. Agent `pruefer` (Skill `review-ablauf`) antwortet mit `checkliste` und `befunde`; die Hauptsitzung legt die Antwort
    unverändert als `review-answer.yaml` ab.
 3. `check --step review` (`pruefung/ReviewCheck.kt`) prüft die Antwort. `review-list` (`umsetzung/ReviewList.kt`) schreibt danach `review/<pr>.yaml` mit abgeleiteten Sichten und
-   `nachweis: null` sowie die Kopie `review-stand.yaml` für den Vergleich nach `fix`. Eine Sicht ist `geprueft`, wenn für
+   `nachweis: null` sowie die Kopie `review-stand.yaml` für den Vergleich nach `fix` und den geprüften Commit `review-commit.txt` für die Abnahme. Eine Sicht ist `geprueft`, wenn für
    irgendeinen Eintrag eine ihrer Zeilen nicht `nicht betroffen` ist oder ein Befund zu ihr gehört, sonst
    `nicht-betroffen` mit festem Grund. Bei einer ungültigen Antwort, einer anderen PR-Nummer als in `state.json` oder
    einer schon vorhandenen Liste schreibt es nichts: Ein zweiter Aufruf nach `fix` würde Status und Fixpunkt
