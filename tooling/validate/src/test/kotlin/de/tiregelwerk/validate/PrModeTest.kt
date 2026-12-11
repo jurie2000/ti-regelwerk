@@ -1,6 +1,5 @@
 package de.tiregelwerk.validate
 
-import de.tiregelwerk.model.CatalogLoader
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -240,16 +239,6 @@ class PrModeTest {
         edit(dir, terminal, "revision: 2\nlastChange:\n  type: spec", "revision: 3\nlastChange:\n  type: korrektur")
         val after = PrMode.check(dir, "main").filter { it.severity == Severity.HINT }
         assertEquals(listOf("data/model/rules/bsp-ein-zugang-je-terminal.yaml"), after.map { it.file })
-    }
-
-    @Test
-    fun `basedOnIds nennt basedOn, die der älteren Stände und die der Schritte`() {
-        val node =
-            CatalogLoader.yaml.readTree(
-                "id: x\nbasedOn: [F-A-1]\nprevious:\n  - {validFrom: 2020-01-01, basedOn: [F-B-1, F-A-1]}\nsteps:\n  - {basedOn: [F-C-1]}\n",
-            )
-        assertEquals(listOf("F-A-1", "F-B-1", "F-A-1", "F-C-1"), PrMode.basedOnIds(node))
-        assertEquals(emptyList(), PrMode.basedOnIds(CatalogLoader.yaml.readTree("id: y\n")))
     }
 
     @Test

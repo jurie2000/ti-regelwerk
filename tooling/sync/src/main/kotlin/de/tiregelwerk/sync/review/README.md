@@ -3,7 +3,7 @@
 Hier prüft ein Agent die geänderten Einträge des Pull Requests in einer Runde gegen `rules/daten.md`: Aufbau,
 Formulierung, Belege, Status. Er ändert nichts und antwortet mit Checkliste und Befunden. Das Tool `review-list` macht
 daraus die lokale Liste `review/<pr>.yaml`. Der Schritt `fix` arbeitet sie danach ab. Der Schritt gehört zum Pflege-Lauf;
-einen Daten-PR von Hand (ohne Lauf, etwa ein Archiv-PR) führt der Skill `review-ablauf` ohne diese Werkzeuge.
+einen Daten-PR von Hand (ohne Lauf, etwa ein Archiv-PR) führt der Skill `review-ablauf` ohne Pflege-Lauf: `review-list` entfällt, `review-init` legt dort Fixpunkt und Commit an (siehe unten).
 
 **Eingabe:** Pull Request, `state.json` mit der PR-URL
 **Ausgabe:** `review-input.yaml`, `review-answer.yaml`, `review/<pr>.yaml` mit Befunden (nur lokal), `review-stand.yaml`, `review-commit.txt`
@@ -55,10 +55,17 @@ nur `.yaml`-Dateien unter `data/model/`, `data/facts/` und `data/sources/`; `dat
   der Archiv-Befehl nach `archive/<Jahr>/…` verschoben hat. Die Löschung einer Datei hängt an der ersten geänderten Datei.
   Bei `spec` und `korrektur` muss `revision` eines geänderten Eintrags genau die alte plus 1 sein.
 
-Das Einlesen (`PrMode.entries`) und die `basedOn`-Sammlung (`PrMode.basedOnIds`, auch `previous` und `steps`) liegen im Validator und
-werden hier benutzt. Doppelt bleibt die Typprüfung: `PrMode` meldet einen PR, der `spec` und `korrektur` mischt, die Zeile 10 den
-Typ, der vom Modus abweicht. `Scope` im Schritt `scope` führt dieselbe `basedOn`-Sammlung über das typisierte Modell (`ModelEntry`),
-das hier nicht zur Verfügung steht.
+Das Einlesen (`PrMode.entries`) liegt im Validator und wird hier benutzt. Die `basedOn`-Sammlung (aktueller Stand, `previous`, `steps`)
+und das Lesen von `lastChange.type` an Einträgen stehen einmal in `EntryFields` (Modul `model`), für den YAML-Baum (`PrMode`, `ReviewSource`,
+`ArtRule`, `CorrectionRule`, `Report`) und für das typisierte Modell (`Scope`); nur `ProposeCheck` liest `lastChange.type` von Fakten nullbar; `EntryFieldsTest` hält beide Sichten gleich. Zwei Typprüfungen bleiben, sie fragen Verschiedenes:
+`PrMode` meldet einen PR, der `spec` und `korrektur` mischt (ohne den Modus zu kennen), die Zeile 10 den Typ, der vom Modus des Laufs abweicht.
+
+## `review-init`: Hand-Fälle
+
+Für PRs ohne Pflege-Lauf (Code-PRs, Daten-PRs von Hand) legt `review-init --pr <nr>` nach dem Schreiben von `review/<nr>.yaml` und vor dem
+Fix `runs/review-<nr>/review-stand.yaml` (Kopie der Befundliste) und `review-commit.txt` (`git rev-parse HEAD`) an. Es überschreibt nie:
+beide Dateien halten den Stand von `fix`. Er läuft auf dem geprüften PR-Stand und lehnt uncommittete Änderungen an versionierten Dateien ab,
+sonst hielte der Commit einen anderen Stand fest. Scheitert das Anlegen, bleibt keine einzelne Datei zurück. Im Pflege-Lauf schreibt `review-list` dieselben Dateien.
 
 ## Prüfung
 

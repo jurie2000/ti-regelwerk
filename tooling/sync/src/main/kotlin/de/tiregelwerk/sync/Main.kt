@@ -18,6 +18,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
+import de.tiregelwerk.sync.review.umsetzung.ReviewInit
 import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.scope.umsetzung.summary
@@ -51,6 +52,7 @@ private const val USAGE =
   prepare [--auftrag-datei <pfad>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   review-list --run <id> [--root <worktree>]
+  review-init --pr <nr> [--root <worktree>]
   agent-input --run <id> --agent <name> [--paket <n>] [--base <ref>] [--root <worktree>]
   package-status --run <id> [--root <worktree>]
   package-close --run <id> --paket <n> [--root <worktree>]
@@ -184,6 +186,12 @@ internal val COMMANDS =
             Command(listOf("run"), listOf("root")) { o, out ->
                 val r = ReviewList.list(root(o), o.getValue("run"))
                 out.println("${r.findings} Befunde: ${r.list}, Kopie ${r.copy}")
+            },
+        "review-init" to
+            Command(listOf("pr"), listOf("root")) { o, out ->
+                val pr = requireNotNull(o.getValue("pr").toIntOrNull()?.takeIf { it > 0 }) { "--pr muss eine positive Zahl sein" }
+                val r = ReviewInit.init(root(o), pr)
+                out.println("Kopie ${r.copy}, Commit ${r.commit}")
             },
         "agent-input" to
             Command(listOf("run", "agent"), listOf("paket", "base", "root")) { o, out ->

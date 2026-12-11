@@ -197,6 +197,40 @@ class MainTest {
     }
 
     @Test
+    fun `review-init verlangt eine positive Zahl und die Befundliste`() {
+        for (pr in listOf("abc", "0", "-5", "2147483648", "1.5", "")) {
+            val (code, _, err) = cli("review-init", "--root", "$root", "--pr", pr)
+            assertEquals(1, code, pr)
+            assertTrue("positive Zahl" in err, "$pr: $err")
+        }
+        val (code, _, err) = cli("review-init", "--root", "$root", "--pr", "1")
+        assertEquals(1, code)
+        assertContains(err, "review/1.yaml gibt es nicht")
+    }
+
+    @Test
+    fun `review-init legt Kopie und Commit an und überschreibt beim zweiten Aufruf nichts`() {
+        root.resolve("review").createDirectories()
+        root.resolve("review/5.yaml").writeText("pr: 5\ntyp: code\nbefunde: []\n")
+        listOf(
+            listOf("init", "-q"),
+            listOf("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"),
+        ).forEach {
+            assertEquals(0, ProcessBuilder(listOf("git") + it).directory(root.toFile()).start().waitFor())
+        }
+
+        val (ok, out, _) = cli("review-init", "--root", "$root", "--pr", "5")
+
+        assertEquals(0, ok)
+        assertContains(out, "review-stand.yaml")
+        assertTrue(root.resolve("runs/review-5/review-commit.txt").readText().matches(Regex("[0-9a-f]{40}\\n")))
+        assertEquals(root.resolve("review/5.yaml").readText(), root.resolve("runs/review-5/review-stand.yaml").readText())
+        val (again, _, err) = cli("review-init", "--root", "$root", "--pr", "5")
+        assertEquals(1, again)
+        assertContains(err, "nicht überschreiben")
+    }
+
+    @Test
     fun `check step review und review-list melden Fehler mit 1 und schreiben bei Erfolg die Liste`() {
         val rd = root.resolve("runs/r1").also { it.createDirectories() }
         val entry = root.resolve("data/a.yaml").also { it.parent.createDirectories() }.also { it.writeText("id: a\n") }

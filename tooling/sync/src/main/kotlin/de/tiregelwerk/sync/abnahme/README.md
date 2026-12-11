@@ -18,8 +18,9 @@ Die Diffs sind zu groß, um sie als Text in den Auftrag zu legen.
 1. Die Hauptsitzung legt PR-Text und Gate-Ergebnisse als `abnahme/pr-text.md` und `abnahme/gates.txt` ab (das Werkzeug ruft kein
    `gh` auf). Beide sind nicht leer; die erste Zeile von `gates.txt` nennt den Stand HEAD (mindestens die ersten 7 Zeichen von
    `git rev-parse HEAD`), damit keine Ergebnisse von vor dem Fix in die Abnahme gelangen. Im Pflege-Lauf legt `review-list` den Review-Commit
-   als `review-commit.txt` mit `review-stand.yaml` ab. Bei Code-PRs und Daten ohne Pflege-Lauf gilt die Lauf-ID `review-<pr>`: Die Hauptsitzung legt
-   `runs/review-<pr>/`, `review-stand.yaml` (Kopf `pr:` als Zahl) und `review-commit.txt` (voller Hash, eine Zeile, vor dem Fix) selbst an.
+   als `review-commit.txt` mit `review-stand.yaml` ab. Bei Code-PRs und Daten ohne Pflege-Lauf gilt die Lauf-ID `review-<pr>`: `review-init --pr <pr>` legt
+   `runs/review-<pr>/`, `review-stand.yaml` (Kopie der Befundliste, Kopf `pr:` als Zahl) und `review-commit.txt` (voller Hash, eine Zeile) nach dem
+   Schreiben der Befundliste und vor dem Fix an.
 2. `agent-input --agent abnahme` (`ablauf/umsetzung/AgentInput.kt`, `umsetzung/AbnahmeInput.kt`) bricht mit Datei und Abhilfe ab, wenn
    `review-stand.yaml`, `review-commit.txt`, die Befundliste, `pr-text.md` oder `gates.txt` fehlen oder leer sind, wenn die Liste ein
    anderes `pr` trägt, wenn `review-commit.txt` kein Vorfahre von HEAD ist oder `gates.txt` einen anderen Stand nennt. Sonst löscht es

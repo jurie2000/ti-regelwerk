@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.review.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.model.EntryFields
 import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ART_KORREKTUR
 import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.FACTS
 import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.MODEL
@@ -53,7 +54,7 @@ internal class CorrectionRule(
         old: JsonNode?,
         rows: ReviewRows,
     ) {
-        val type = node.path("lastChange").path("type").asText()
+        val type = EntryFields.lastChangeType(node)
         when {
             old == null && type == ART_KORREKTUR -> gap(file, id, node, rows)
             old != null && (type == ART_KORREKTUR || old.path("statement") != node.path("statement")) -> corrected(file, id, rows)

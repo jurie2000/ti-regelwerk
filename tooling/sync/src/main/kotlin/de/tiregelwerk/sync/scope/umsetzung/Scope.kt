@@ -2,7 +2,7 @@ package de.tiregelwerk.sync.scope.umsetzung
 
 import com.fasterxml.jackson.module.kotlin.convertValue
 import de.tiregelwerk.model.CatalogLoader
-import de.tiregelwerk.model.Flow
+import de.tiregelwerk.model.EntryFields
 import de.tiregelwerk.sync.discover.pruefung.auswahl
 import de.tiregelwerk.sync.discover.umsetzung.Catalog
 import de.tiregelwerk.sync.discover.umsetzung.CatalogEntry
@@ -67,7 +67,7 @@ object Scope {
         val factSource = data.facts.associate { it.id to it.source }
         for (id in ids) {
             matched += listOfNotNull(id.takeIf { s -> data.sources.any { it.id == s } }, factSource[id])
-            data.modelEntries.firstOrNull { it.id == id }?.let { e -> matched += basedOn(e).mapNotNull(factSource::get) }
+            data.modelEntries.firstOrNull { it.id == id }?.let { e -> matched += EntryFields.basedOnIds(e).mapNotNull(factSource::get) }
         }
 
         val matchedFacts =
@@ -77,7 +77,7 @@ object Scope {
                 .toSet()
         val entries =
             data.modelEntries
-                .filter { e -> basedOn(e).any { it in matchedFacts } || e.id in ids }
+                .filter { e -> EntryFields.basedOnIds(e).any { it in matchedFacts } || e.id in ids }
                 .map { it.id }
                 .sorted()
         val sources =
@@ -91,10 +91,6 @@ object Scope {
         RunFiles.writeYaml(dir.resolve("scope.yaml"), result)
         return result
     }
-
-    /** Alle Stände eines Eintrags (aktuell, früher, Ablaufschritte) nennen ihre Fakten in `basedOn`. */
-    private fun basedOn(e: de.tiregelwerk.model.ModelEntry): List<String> =
-        e.basedOn + e.previous.flatMap { it.basedOn } + ((e as? Flow)?.steps?.flatMap { it.basedOn }.orEmpty())
 
     private fun selectNew(
         dir: Path,

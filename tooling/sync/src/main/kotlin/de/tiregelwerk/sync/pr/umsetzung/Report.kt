@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.pr.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.model.EntryFields
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown.cell
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Markdown.norm
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
@@ -137,7 +138,7 @@ object Report {
         d: Inputs,
         e: Entry,
     ): String {
-        val label = if (e.added) "neu" else e.node.get("lastChange").str("type") ?: "geändert"
+        val label = if (e.added) "neu" else EntryFields.lastChangeType(e.node).ifEmpty { "geändert" }
         val rows =
             e.factIds.map { fid ->
                 val l = d.byFact[fid]

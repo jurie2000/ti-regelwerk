@@ -2,6 +2,7 @@ package de.tiregelwerk.validate
 
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.model.CatalogLoader
+import de.tiregelwerk.model.EntryFields
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.extension
@@ -36,7 +37,7 @@ object PrMode {
             for ((id, node) in entries(Files.readString(root.resolve(file)))) {
                 val before = old[id]
                 if (before == null) {
-                    if (id.startsWith("F-")) newFacts += Triple(id, file, node.path("lastChange").path("type").asText())
+                    if (id.startsWith("F-")) newFacts += Triple(id, file, EntryFields.lastChangeType(node))
                     continue
                 }
                 if (before == node) continue
@@ -45,7 +46,7 @@ object PrMode {
                     continue
                 }
                 bumped += id
-                val type = node.path("lastChange").path("type").asText()
+                val type = EntryFields.lastChangeType(node)
                 if (type == "spec" || type == "korrektur") types.putIfAbsent(type, file)
                 if (type == "korrektur" && id.startsWith("F-")) correctedFacts += id to file
             }
@@ -78,13 +79,6 @@ object PrMode {
         return (if (root.isArray) root.toList() else listOf(root)).associateBy { it.path("id").asText() }
     }
 
-    /** Alle Fakten, die ein Eintrag nennt: sein `basedOn`, das der älteren Stände (`previous`) und das der Schritte eines Ablaufs. */
-    fun basedOnIds(node: JsonNode): List<String> =
-        (
-            node.path("basedOn").toList() + node.path("previous").flatMap { it.path("basedOn") } +
-                node.path("steps").flatMap { it.path("basedOn") }
-        ).map { it.asText() }
-
     private fun basedOnFact(
         root: Path,
         fact: String,
@@ -94,7 +88,7 @@ object PrMode {
         return Files.walk(dir).use { s ->
             s.filter { it.extension == "yaml" }.toList().flatMap { p ->
                 val node = CatalogLoader.yaml.readTree(p.toFile())
-                if (fact in basedOnIds(node)) {
+                if (fact in EntryFields.basedOnIds(node)) {
                     listOf(p.relativeTo(root).toString() to node.path("id").asText())
                 } else {
                     emptyList()

@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.review.umsetzung
 
+import de.tiregelwerk.model.EntryFields
 import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ART_KORREKTUR
 import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ART_SPEC
 
@@ -20,7 +21,7 @@ internal object ArtRule {
         rows: ReviewRows,
     ) {
         f.touched.forEach { (id, node) ->
-            val type = node.path("lastChange").path("type").asText()
+            val type = EntryFields.lastChangeType(node)
             if (type != art) {
                 rows.problem(
                     10,
