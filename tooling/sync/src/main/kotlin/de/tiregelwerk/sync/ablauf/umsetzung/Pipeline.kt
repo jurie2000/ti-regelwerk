@@ -47,7 +47,7 @@ import java.time.LocalDate
  * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch, die PR-URL kommt aus `llm/pr.yaml`.
  * `review` geht wie der echte Lauf über `agent-input`, `check --step review` und `review-list`, die Antwort des `pruefer`
  * liefert `llm/review-answer.yaml`; die Befundliste liegt wie dort unter `review/<pr>.yaml`. `review-list` überschreibt
- * nichts: Ein zweiter Trockenlauf braucht ein frisches Repo (ohnehin wegen des Branches). Jeder Schritt meldet seinen Status über `run-state`.
+ * nichts: Ein zweiter Trockenlauf braucht ein frisches Repo (`discover` lehnt eine schon aufgenommene Quelle ab, `pr` den vorhandenen Branch). Jeder Schritt meldet seinen Status über `run-state`.
  */
 class Pipeline(
     private val root: Path,
@@ -78,6 +78,9 @@ class Pipeline(
     private val llm = fixtures.resolve("llm")
     private val dir = RunFiles.runDir(root, runId)
     private val store = RunStateStore(root)
+
+    /** Stand vor dem Schritt `pr`: die Basis, gegen die `review` die geänderten Dateien bestimmt. */
+    private var prBase: String? = null
 
     /** Führt die Schritte der Reihe nach aus; mit [stopAfter] nach diesem Schritt anhalten, der Rest ist dann `skipped`. Liefert den Endstand. */
     fun run(
@@ -231,16 +234,22 @@ class Pipeline(
     }
 
     private fun pr(): Outcome {
-        val r = Pr.run(root, runId, NoGhRunner, today)
-        // Ohne gh gibt es keine URL; die PR-Nummer braucht der Schritt `review` aus state.json.
+        // Ohne gh gibt es keine URL; die PR-Nummer braucht der Schritt `review` aus state.json. Zuerst lesen: Fehlt sie,
+        // soll kein Branch zurückbleiben.
         val url = requireNotNull(fixtureTree("pr.yaml")["url"]?.asText()) { "llm/pr.yaml: url fehlt" }
+        prBase = Git(NoGhRunner, "Trockenlauf").ok(root, "rev-parse", "HEAD")
+        val r = Pr.run(root, runId, NoGhRunner, today)
         store.update(runId, "pr", "running", pr = url)
         return Outcome.Done(r.url ?: "${r.branch} (lokal): ${r.note}")
     }
 
     private fun review(): Outcome {
-        // Der `pr`-Schritt legt genau einen Commit auf den Branch; sein Vorgänger ist die Basis (`origin/main` gibt es hier nicht).
-        val base = Git(NoGhRunner, "Trockenlauf").ok(root, "rev-parse", "HEAD~1")
+        // Basis ist der Stand vor dem `pr`-Schritt (`origin/main` gibt es hier nicht).
+        val base = requireNotNull(prBase) { "Trockenlauf: Schritt pr ist nicht gelaufen, die Basis fehlt" }
+        // Fremde Listen würde `Review.check` mitprüfen; `review-list` überschreibt nichts.
+        require(!Files.isDirectory(root.resolve("review")) || Files.list(root.resolve("review")).use { it.findFirst().isEmpty }) {
+            "review/ enthält schon Dateien: Trockenlauf in einem frischen Repo ausführen"
+        }
         AgentInput.run(root, runId, Agent.PRUEFER, runner = NoGhRunner, base = base)
         copy(ReviewFiles.ANSWER)
         val r = ReviewList.list(root, runId)
@@ -252,10 +261,13 @@ class Pipeline(
     private fun fix(): Outcome {
         val pr = ReviewInput.pr(dir).toString()
         val target = root.resolve("review/$pr.yaml")
-        val before = RunFiles.yaml.readTree(target.toFile())
+        // Fixpunkt ist die Kopie aus `review-list`, nicht die Liste selbst: Sie wird gleich ersetzt.
+        val before = RunFiles.yaml.readTree(dir.resolve(ReviewFiles.STAND).toFile())
         val after = fixtureTree("review-fix.yaml")
         val fixPr = after["pr"]?.asText().orEmpty()
+        require(fixPr.isNotEmpty()) { "Befundliste llm/review-fix.yaml: pr fehlt" }
         require(fixPr == pr) { "Befundliste llm/review-fix.yaml: pr $fixPr weicht von $pr ab" }
+        // Eine ungültige Liste bricht den Schritt ab und bleibt zur Ansicht liegen.
         Files.move(dir.resolve("review-fix.yaml"), target, StandardCopyOption.REPLACE_EXISTING)
         requireValidReviewList()
         return fixOutcome(Review.changes(before, after), Review.openCount(after), Review.findings(after).size())

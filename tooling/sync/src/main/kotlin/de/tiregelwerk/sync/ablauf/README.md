@@ -19,7 +19,8 @@ gesperrt, es entsteht nur ein lokaler Branch. Die Schritte nach `pr` gehen dense
   Eine ungültige Antwort lässt den Schritt scheitern. Die Befundliste liegt unter `review/<pr>.yaml`.
 - `fix` ersetzt sie durch `llm/review-fix.yaml` und vergleicht mit dem Stand vor dem Fix.
 
-`review-list` überschreibt nichts. Ein zweiter Trockenlauf braucht deshalb ein frisches Repo (`--root`), wie schon wegen
-des Branches von `pr`; `review/` ist in `.gitignore`.
+`review-list` überschreibt nichts, und `review` bricht ab, wenn `review/` schon Dateien enthält. Ein zweiter Trockenlauf
+braucht deshalb ein frisches Repo (`--root`): `discover` lehnt eine schon aufgenommene Quelle ab, `pr` den vorhandenen
+Branch; `review/` ist in `.gitignore`.
 
 Der Einstieg aller Befehle ist `Main.kt` im Ordner darüber.

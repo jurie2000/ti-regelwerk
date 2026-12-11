@@ -14,6 +14,7 @@ import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
+import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
 import kotlin.io.path.readText
@@ -506,8 +507,10 @@ class PipelineTest {
 
     @Test
     fun `ohne PR-URL in der Fixture oder mit ungültiger scheitert der Schritt pr`() {
+        // Fehlt die URL, bleibt kein Branch zurück.
         fx.resolve("llm/pr.yaml").writeText("anderes: x\n")
         assertEquals("llm/pr.yaml: url fehlt", note(pipeline("a").run(), "pr"))
+        assertEquals("main", sh("git", "branch", "--show-current"))
         fx.resolve("llm/pr.yaml").writeText("url: https://example.org/pull/1\n")
         switchToNewRepo("repo2")
         val state = pipeline("b").run()
@@ -617,8 +620,56 @@ class PipelineTest {
         val state = pipeline().run()
         assertEquals("failed", status(state, "fix"))
         assertTrue("pr ../../x weicht von 1 ab" in note(state, "fix"), note(state, "fix"))
+        assertFalse(repo.parent.resolve("x.yaml").exists())
         assertFalse(repo.resolve("x.yaml").exists())
+        assertEquals(listOf("1.yaml"), Files.list(repo.resolve("review")).use { s -> s.map { it.fileName.toString() }.toList() })
         assertTrue(repo.resolve("review/1.yaml").readText().contains("status: offen"), "Befundliste unverändert")
+    }
+
+    @Test
+    fun `review-fix ohne pr, mit ungültiger Liste oder nach stop-after review`() {
+        val original = fx.resolve("llm/review-fix.yaml").readText()
+        fx.resolve("llm/review-fix.yaml").writeText(original.replace("pr: 1\n", ""))
+        assertEquals("Befundliste llm/review-fix.yaml: pr fehlt", note(pipeline().run(), "fix"))
+
+        switchToNewRepo("repo2")
+        fx.resolve("llm/review-fix.yaml").writeText(original.replace("    fix:", "    xfix:"))
+        val state = pipeline("b").run()
+        assertEquals("failed", status(state, "fix"))
+        assertTrue(note(state, "fix").startsWith("Befundliste:"), note(state, "fix"))
+        assertTrue(repo.resolve("review/1.yaml").readText().contains("xfix:"), "ungültige Liste bleibt zur Ansicht liegen")
+
+        switchToNewRepo("repo3")
+        val stopped = pipeline("c").run(stopAfter = "review")
+        assertEquals("skipped", status(stopped, "fix"))
+        assertTrue(repo.resolve("review/1.yaml").readText().contains("status: offen"))
+    }
+
+    @Test
+    fun `ein zweiter Trockenlauf im selben Repo scheitert schon in discover und lässt die Befundliste unverändert`() {
+        pipeline("r1").run(auftrag = "Demo-Kartenterminal aufnehmen")
+        val list = repo.resolve("review/1.yaml").readText()
+        val second = pipeline("r2").run(auftrag = "Demo-Kartenterminal aufnehmen")
+        assertEquals("failed", status(second, "discover"))
+        assertTrue("ist schon in data/" in note(second, "discover"), note(second, "discover"))
+        assertEquals("pending", status(second, "review"))
+        assertEquals(list, repo.resolve("review/1.yaml").readText())
+    }
+
+    @Test
+    fun `Dateien in review vor dem Lauf lassen den Schritt review scheitern`() {
+        val foreign =
+            "pr: 9\ntyp: daten\nart: neu\nsichten:\n" +
+                listOf("belege", "einheitlichkeit", "vollstaendigkeit", "aenderungsart", "llm")
+                    .joinToString("") { "  - {sicht: $it, ergebnis: geprueft}\n" } + "befunde: []\n"
+        // `validate` liest das Schema aus dem Repo und prüft schon jede Liste in review/: Nur eine gültige fremde Liste kommt bis `review`.
+        copy(schema, repo.resolve("schema"))
+        repo.resolve("review").createDirectories()
+        repo.resolve("review/9.yaml").writeText(foreign)
+        val state = pipeline().run(auftrag = "Demo-Kartenterminal aufnehmen")
+        assertEquals("failed", status(state, "review"))
+        assertEquals("review/ enthält schon Dateien: Trockenlauf in einem frischen Repo ausführen", note(state, "review"))
+        assertEquals(foreign, repo.resolve("review/9.yaml").readText())
     }
 
     @Test
@@ -676,7 +727,7 @@ class PipelineTest {
     fun `zwei Trockenläufe mit gleicher Eingabe ergeben dieselben Dateien`() {
         fun files(root: Path): Map<String, String> {
             Pipeline(root, "r1", fx, schema, today).run(auftrag = "Demo-Kartenterminal aufnehmen")
-            return listOf("runs/r1", "data")
+            return listOf("runs/r1", "data", "review")
                 .flatMap { sub ->
                     Files.walk(root.resolve(sub)).use { s -> s.filter { Files.isRegularFile(it) }.toList() }
                 }.filter { it.fileName.toString() != "state.json" }
