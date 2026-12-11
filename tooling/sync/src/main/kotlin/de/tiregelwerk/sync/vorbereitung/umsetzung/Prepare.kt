@@ -41,7 +41,8 @@ class Prepare(
 
     /**
      * [auftragDatei] ist der fertige Auftrag aus `klaeren`; ohne sie gilt `spec` über alle Quellen. Wirft
-     * `IllegalArgumentException` oder `IOException`; entsteht schon ein Worktree, nennt die Meldung ihn.
+     * `IllegalArgumentException` oder `IOException`; entsteht schon ein Worktree, wird er wieder entfernt (`withCleanup`), nur
+     * bei Misserfolg nennt die Meldung ihn samt Befehl.
      */
     fun run(
         root: Path,
@@ -54,7 +55,7 @@ class Prepare(
         requireCurrentTooling(main)
         val runId = runId()
         val worktree = createWorktree(main, runId)
-        withCleanupHint(main, worktree) {
+        withCleanup(main, worktree) {
             preflight.run(worktree, session)
             val auftrag = takeOver(worktree, runId, auftragDatei)
             RunStateStore(worktree, clock).update(runId, "discover", "running", auftrag = auftrag)
@@ -62,19 +63,37 @@ class Prepare(
         return Result(runId, worktree)
     }
 
-    /** Jeder Fehler nach dem Anlegen des Worktrees nennt ihn samt Befehl zum Entfernen. */
-    private fun withCleanupHint(
+    /**
+     * Jeder Fehler nach dem Anlegen des Worktrees entfernt ihn wieder (er enthält nur Neues dieses Aufrufs). Gelingt das
+     * nicht, nennt die Meldung ihn samt Befehl zum Entfernen.
+     */
+    private fun withCleanup(
         main: Path,
         worktree: Path,
         block: () -> Unit,
     ) {
-        val hint = "Worktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove $worktree"
         try {
             block()
         } catch (e: IllegalArgumentException) {
-            throw IllegalArgumentException("${e.message}\n$hint", e)
+            throw IllegalArgumentException("${e.message}\n${cleanup(main, worktree)}", e)
         } catch (e: IOException) {
-            throw IOException("${e.message}\n$hint", e)
+            throw IOException("${e.message}\n${cleanup(main, worktree)}", e)
+        } catch (e: RuntimeException) {
+            // Anderer Typ: der Worktree wird trotzdem entfernt, die Ausnahme bleibt unverändert.
+            cleanup(main, worktree)
+            throw e
+        }
+    }
+
+    private fun cleanup(
+        main: Path,
+        worktree: Path,
+    ): String {
+        val r = git.call(main, "worktree", "remove", "--force", "$worktree")
+        return if (r.exit == 0) {
+            "Worktree $worktree entfernt."
+        } else {
+            "Worktree ohne Laufstatus: $worktree. Entfernen: git -C $main worktree remove --force $worktree"
         }
     }
 

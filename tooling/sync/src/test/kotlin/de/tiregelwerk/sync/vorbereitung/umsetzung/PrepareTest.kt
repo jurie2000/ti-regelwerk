@@ -3,7 +3,10 @@ package de.tiregelwerk.sync.vorbereitung.umsetzung
 import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.copyFixtureData
+import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunState
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.run
 import de.tiregelwerk.sync.vorbereitung.VorbereitungTestBase
 import de.tiregelwerk.sync.vorbereitung.pruefung.Preflight
@@ -23,6 +26,7 @@ import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class PrepareTest : VorbereitungTestBase() {
     private val prepared get() = tmp.toRealPath().resolve("repo-sync-20261207-050000")
@@ -56,6 +60,15 @@ class PrepareTest : VorbereitungTestBase() {
         assertEquals("2026-12-07T05:00:00Z", state.startedAt)
         assertEquals(RunState.STEPS.map { if (it == "discover") "running" else "pending" }, state.steps.map { it.status })
         assertContains(prepared.resolve("runs/20261207-050000/auftrag.yaml").readText(), "mode: spec")
+        // Der Worktree ist losgelöst (--detach): `prepare` legt keinen Branch an, den ein Fehler stehen lassen könnte.
+        assertEquals(
+            listOf(
+                git(main, "branch", "--show-current").out.trim(),
+            ),
+            git(main, "branch", "--format=%(refname:short)").out.lines().filter {
+                it.isNotBlank()
+            },
+        )
     }
 
     private fun auftragDatei(yaml: String): Path {
@@ -86,8 +99,9 @@ class PrepareTest : VorbereitungTestBase() {
         assertContains(message, "auftrag.yaml ungültig")
         assertContains(message, "Kennung F-BSP-999 gibt es in data/ nicht")
         assertContains(message, "keywords sind 1, erwartet 3 bis 10")
-        assertContains(message, "Worktree ohne Laufstatus: $prepared")
-        assertFalse(prepared.resolve("runs/20261207-050000/state.json").exists())
+        assertContains(message, "Worktree $prepared entfernt.")
+        assertFalse(prepared.exists())
+        assertFalse(git(main, "worktree", "list").out.contains("repo-sync-20261207"))
     }
 
     @Test
@@ -113,8 +127,9 @@ class PrepareTest : VorbereitungTestBase() {
 
         val e = assertThrows<IOException> { prepare(auftrag = file) }
 
-        assertContains(e.message!!, "Worktree ohne Laufstatus: $prepared")
-        assertFalse(prepared.resolve("runs/20261207-050000/state.json").exists())
+        assertContains(e.message!!, "Worktree $prepared entfernt.")
+        assertFalse(prepared.exists())
+        assertFalse(git(main, "worktree", "list").out.contains("repo-sync-20261207"))
     }
 
     @Test
@@ -133,8 +148,61 @@ class PrepareTest : VorbereitungTestBase() {
         val message = failure()
 
         assertContains(message, "Einstellungen nicht lesbar")
-        assertContains(message, "Worktree ohne Laufstatus: $prepared. Entfernen: git -C ${main.toRealPath()} worktree remove")
-        assertFalse(prepared.resolve("runs").exists())
+        assertContains(message, "Worktree $prepared entfernt.")
+        assertFalse(prepared.exists())
+        assertFalse(git(main, "worktree", "list").out.contains("repo-sync-20261207"))
+    }
+
+    @Test
+    fun `scheitert das Entfernen, nennt die Meldung den Worktree und den Befehl`() {
+        mainFile(".claude/settings.json", "{")
+        val failing = Runner { dir, cmd -> if ("remove" in cmd) ProcResult(1, "", "gesperrt") else SystemRunner.run(dir, cmd) }
+
+        val message =
+            assertThrows<IllegalArgumentException> {
+                Prepare(failing, Preflight(failing, home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") }).run(main)
+            }.message!!
+
+        assertContains(message, "Worktree ohne Laufstatus: $prepared. Entfernen: git -C ${main.toRealPath()} worktree remove --force")
+        assertTrue(prepared.exists())
+    }
+
+    @Test
+    fun `scheitert das Entfernen nach einem IOException, nennt die Meldung den Worktree und den Befehl`() {
+        val file = auftragDatei("mode: spec\narea: x\nkeywords: []\nsourceHints: []\nids: []\n")
+        file.toFile().setReadable(false)
+        assumeFalse(Files.isReadable(file), "läuft als root, die Datei bleibt lesbar")
+        val failing = Runner { dir, cmd -> if ("remove" in cmd) ProcResult(1, "", "gesperrt") else SystemRunner.run(dir, cmd) }
+
+        val e =
+            assertThrows<IOException> {
+                Prepare(failing, Preflight(failing, home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") }).run(main, file)
+            }
+
+        assertContains(e.message!!, "Worktree ohne Laufstatus: $prepared. Entfernen: git -C ${main.toRealPath()} worktree remove --force")
+    }
+
+    @Test
+    fun `jede andere RuntimeException entfernt den Worktree und bleibt unverändert`() {
+        val boom = IllegalStateException("kaputt")
+        val failing =
+            Runner { dir, cmd ->
+                if ("ls-files" in cmd &&
+                    "--exclude-standard" !in cmd
+                ) {
+                    throw boom
+                } else {
+                    SystemRunner.run(dir, cmd)
+                }
+            }
+
+        val e =
+            assertThrows<IllegalStateException> {
+                Prepare(failing, Preflight(failing, home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") }).run(main)
+            }
+
+        assertEquals(boom, e)
+        assertFalse(prepared.exists())
     }
 
     @Test

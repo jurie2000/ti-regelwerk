@@ -30,7 +30,7 @@ per `run-state` (`playbooks/spec-sync.yaml`, `regeln`).
 Subagents lesen das Scratchpad nicht: Braucht ein Subagent etwas von dort, gibt die Hauptsitzung es im Auftrag
 als Text mit (große Eingaben wie Diffs liegen als Dateien unter `runs/`, siehe Schritt 5). Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
 nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
-und verlässt sich nicht auf den Bericht eines Agents.
+und verlässt sich nicht auf den Bericht eines Agents. Auch Zahlen und Zusagen aus Agent-Berichten (Anzahl Kandidaten, „Playbook beachtet“) prüft sie gegen Werkzeug, Diff und Gates.
 
 ### 0. Einordnen
 
@@ -53,7 +53,8 @@ Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, da
 ### 2. Review (eine Runde)
 
 **Code:** Code-Review mit Basis `origin/main` und der Review-Pipeline der Person, die den PR bearbeitet
-(`CONTRIBUTING.md`). Ergebnis: jede Code-Sicht (`tests`, `performance`,
+(`CONTRIBUTING.md`). Die Pipeline immer mit der PR-Nummer als Ziel aufrufen, nie mit dem Stand des Haupt-Checkouts: Dort ist `HEAD` gleich
+`origin/main`, der Lauf liefert sonst eine leere Liste, die wie „keine Befunde“ aussieht, aber „nichts geprüft“ heißt. Ergebnis: jede Code-Sicht (`tests`, `performance`,
 `clean-code`, `sicherheit`, `architektur`, `observability`) ist `geprueft` oder `nicht-betroffen` mit Grund. Deckt die
 Pipeline eine Sicht nicht ab, prüft die Hauptsitzung sie selbst anhand der Checkliste. Review-Agents laufen nur hier und
 nur bei Code-PRs, nie bei Daten-PRs und nie im Pflege-Lauf. Jedem Review-Agent aus `.claude/rechte.md` den Abschnitt
@@ -106,7 +107,7 @@ hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freiga
 
 ### 5. PR-Text und Abnahme
 
-1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`).
+1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`). Laufen `gh pr create` oder `gh pr edit` in HTTP 504, geht der REST-Weg: `gh api -X PATCH repos/<owner>/<repo>/pulls/<nr> -F body=@<datei>`.
 2. Die Hauptsitzung legt PR-Text und Gate-Ergebnisse als `pr-text.md` und `gates.txt` nach `runs/<Lauf-ID>/abnahme/`
    (kein Netz im Werkzeug). Beide sind nicht leer; die erste Zeile von `gates.txt` nennt den Stand HEAD (mindestens die ersten 7
    Zeichen von `git rev-parse HEAD`), sonst bricht der Befehl ab. Dann `agent-input --run <Lauf-ID> --agent abnahme [--base <ref>]`: Es schreibt dort

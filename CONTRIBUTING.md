@@ -101,7 +101,7 @@ Globale Config in `~/.claude`, Ablauf `/dev` Schritt 3:
 | `tests` | Agent `test-reviewer` |
 | `architektur` | Agent `architecture-reviewer` (bei neuen Modulen, Paketen oder Abhängigkeiten) |
 | `sicherheit` | `/security-review` |
-| `performance`, `clean-code` | `/code-review` |
+| `performance`, `clean-code` | `/code-review` (mit der PR-Nummer als Ziel, z. B. `/code-review medium <pr>`) |
 | `clean-code` (Anweisungsdateien) | Agent `instructions-reviewer` (bei CLAUDE.md, CONTRIBUTING.md, `rules/`, `.claude/`) |
 | `observability` | Hauptsitzung anhand der Checkliste |
 
