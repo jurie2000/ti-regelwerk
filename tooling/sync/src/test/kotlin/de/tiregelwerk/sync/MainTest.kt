@@ -197,6 +197,15 @@ class MainTest {
     }
 
     @Test
+    fun `review-init verlangt eine positive Zahl und die Befundliste`() {
+        assertEquals(1, cli("review-init", "--root", "$root", "--pr", "abc").first)
+        assertEquals(1, cli("review-init", "--root", "$root", "--pr", "0").first)
+        val (code, _, err) = cli("review-init", "--root", "$root", "--pr", "5")
+        assertEquals(1, code)
+        assertContains(err, "review/5.yaml gibt es nicht")
+    }
+
+    @Test
     fun `check step review und review-list melden Fehler mit 1 und schreiben bei Erfolg die Liste`() {
         val rd = root.resolve("runs/r1").also { it.createDirectories() }
         val entry = root.resolve("data/a.yaml").also { it.parent.createDirectories() }.also { it.writeText("id: a\n") }

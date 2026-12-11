@@ -55,10 +55,16 @@ nur `.yaml`-Dateien unter `data/model/`, `data/facts/` und `data/sources/`; `dat
   der Archiv-Befehl nach `archive/<Jahr>/…` verschoben hat. Die Löschung einer Datei hängt an der ersten geänderten Datei.
   Bei `spec` und `korrektur` muss `revision` eines geänderten Eintrags genau die alte plus 1 sein.
 
-Das Einlesen (`PrMode.entries`) und die `basedOn`-Sammlung (`PrMode.basedOnIds`, auch `previous` und `steps`) liegen im Validator und
-werden hier benutzt. Doppelt bleibt die Typprüfung: `PrMode` meldet einen PR, der `spec` und `korrektur` mischt, die Zeile 10 den
-Typ, der vom Modus abweicht. `Scope` im Schritt `scope` führt dieselbe `basedOn`-Sammlung über das typisierte Modell (`ModelEntry`),
-das hier nicht zur Verfügung steht.
+Das Einlesen (`PrMode.entries`) liegt im Validator und wird hier benutzt. Die `basedOn`-Sammlung (aktueller Stand, `previous`, `steps`)
+und das Lesen von `lastChange.type` stehen einmal in `EntryFields` (Modul `model`), für den YAML-Baum (`PrMode`, `ArtRule`, `CorrectionRule`)
+und für das typisierte Modell (`Scope`); `EntryFieldsTest` hält beide Sichten gleich. Zwei Typprüfungen bleiben, sie fragen Verschiedenes:
+`PrMode` meldet einen PR, der `spec` und `korrektur` mischt (ohne den Modus zu kennen), die Zeile 10 den Typ, der vom Modus des Laufs abweicht.
+
+## `review-init`: Hand-Fälle
+
+Für PRs ohne Pflege-Lauf (Code-PRs, Daten-PRs von Hand) legt `review-init --pr <nr>` nach dem Schreiben von `review/<nr>.yaml` und vor dem
+Fix `runs/review-<nr>/review-stand.yaml` (Kopie der Befundliste) und `review-commit.txt` (`git rev-parse HEAD`) an. Es überschreibt nie:
+beide Dateien halten den Stand von `fix`. Im Pflege-Lauf schreibt `review-list` dieselben Dateien.
 
 ## Prüfung
 

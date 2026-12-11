@@ -88,8 +88,8 @@ Checklisten-Zeilen für den PR-Text unter „Checkliste“. Fehlt eine Zeile, is
   `nicht-betroffen` mit festem Grund. Das Tool überschreibt keine vorhandene Liste.
 - **Code (und Daten ohne Pflege-Lauf):** Die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen
   nach `rules/review-code.md`, Abschnitt „Befunde“. Lauf-ID ist `review-<pr>`, Verzeichnis `runs/review-<pr>/`
-  (`runs/` ist ignoriert). Dafür gibt es kein Werkzeug: Die Hauptsitzung legt das Verzeichnis und diese zwei Pflichtdateien selbst an,
-  bevor sie den Fix beginnt:
+  (`runs/` ist ignoriert). Nach dem Schreiben der Liste und vor dem Fix legt `review-init --pr <pr>` das Verzeichnis und diese zwei
+  Pflichtdateien an (es überschreibt nie, sie halten den Stand von `fix`):
   - `review-stand.yaml` (`<review-stand>`): Kopie der Befundliste als Fixpunkt, Kopf `pr:` als Zahl.
   - `review-commit.txt` (`<review-commit>`): nur der volle Hash von `git rev-parse HEAD` (40 oder 64 Hexzeichen, eine Zeile).
 
