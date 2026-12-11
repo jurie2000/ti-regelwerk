@@ -3,7 +3,7 @@ factPrefix: KT
 title: Spezifikation eHealth-Kartenterminal
 url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_KT/gemSpec_KT_V3.17.1/
 version: "3.17.1"
-retrieved: 2026-12-02
-sha256: "5f666ba37feb8138f1c67c7d4a69a7c24c87b62db02a052f0b0f39484771063c"
-revision: 1
-lastChange: {type: neu, date: 2026-12-02}
+retrieved: 2026-12-11
+sha256: "f808a54fafe7f6502c0629de1465388317660b2694eb38c18e506fe68a7b2ebc"
+revision: 2
+lastChange: {type: korrektur, date: 2026-12-11, note: Hash über den sichtbaren Text statt über das HTML gebildet; der Inhalt der Quelle ist unverändert}

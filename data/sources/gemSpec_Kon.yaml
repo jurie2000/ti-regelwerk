@@ -3,7 +3,7 @@ factPrefix: KON
 title: Spezifikation Konnektor
 url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_Kon/gemSpec_Kon_V5.28.0/
 version: "5.28.0"
-retrieved: 2026-12-02
-sha256: "9f0b571d07b1cb94e2e93940220e4f130888294b5d56f934a9d2ad0d60fa0038"
-revision: 1
-lastChange: {type: neu, date: 2026-12-02}
+retrieved: 2026-12-11
+sha256: "e02c91d8bf4daa86fc1fb169a21e0c824d788cb482c1aba55ff977f2e2bb0721"
+revision: 2
+lastChange: {type: korrektur, date: 2026-12-11, note: Hash über den sichtbaren Text statt über das HTML gebildet; der Inhalt der Quelle ist unverändert}
