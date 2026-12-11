@@ -86,7 +86,15 @@ class SyncPlaybookTest {
             "agent-input",
             "check",
         ).forEach { assertTrue(it in COMMANDS, "$it ist kein Werkzeug") }
-        listOf("find --text", "prepare --auftrag", "run-state --run", "preflight --root", "agent-input --run", "check --run").forEach {
+        listOf(
+            "find --text",
+            "prepare --auftrag",
+            "run-state --run",
+            "preflight --root",
+            "agent-input --run",
+            "check --run",
+            "review-list --run",
+        ).forEach {
             assertTrue(it in playbookText, "$it fehlt")
         }
         CheckStep.entries.forEach { assertTrue("check --step ${it.id}" in playbookText, "${it.id} fehlt") }
@@ -142,7 +150,7 @@ class SyncPlaybookTest {
         assertEquals(CheckStep.entries.map { it.id }.toSet(), keys(check["verfasser"]))
         assertEquals(setOf("0", "1", "2", "3"), keys(check["exit"]))
         val agents = keys(playbook["regeln"]["agent-input"]["agents"])
-        assertEquals(setOf("extractor", "gegenpruefer", "bearbeiter"), agents)
+        assertEquals(setOf("extractor", "gegenpruefer", "bearbeiter", "pruefer"), agents)
         agents.forEach { Agent.of(it) }
         listOf("ohne-ergebnis", "stop-after").forEach {
             assertTrue(playbook["abbruch"][it].any { line -> "--status done --rest skipped" in line.asText() }, it)

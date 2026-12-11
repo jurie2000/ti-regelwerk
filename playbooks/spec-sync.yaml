@@ -76,10 +76,11 @@ regeln:
       extractor: "Schritt extract, zusätzlich `--paket <n>`"
       gegenpruefer: "Schritt verify"
       bearbeiter: "Schritt propose"
+      pruefer: "Schritt review"
     ausgabe: "Unverändert in den Prompt geben. Eingabedateien und Abschnittslisten nie von Hand bauen."
     fehler: "Exit ungleich 0: keinen Agent starten, Schritt `failed` mit der Meldung als Notiz."
   check:
-    befehl: "check --run <Lauf-ID> --step <discover|extract|verify|propose>"
+    befehl: "check --run <Lauf-ID> --step <discover|extract|verify|propose|review>"
     exit:
       0: "weiter"
       1: "Meldungen einmal an den Verfasser, erneut prüfen, danach `failed`"
@@ -90,6 +91,7 @@ regeln:
       extract: "`extractor` (per `SendMessage`)"
       verify: "`gegenpruefer` (per `SendMessage`)"
       propose: "`bearbeiter` (per `SendMessage`)"
+      review: "`pruefer` (per `SendMessage`), die Hauptsitzung schreibt dessen Antwort unverändert nach `review-answer.yaml`"
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: Hauptträger des Schritts: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). befehl, skill und agent nennen, was beteiligt ist; die Reihenfolge steht in ablauf.
@@ -214,11 +216,12 @@ schritte:
     skill: review-ablauf
     agent: pruefer
     ablauf:
-      - "Skill-Schritte 1 und 2 mit `typ: daten`: Gates, eine Review-Runde mit Agent `pruefer`."
-      - "Befundliste `review/<pr>.yaml` lokal führen, nicht committen."
-      - "Review-Stand als Kopie im Scratchpad festhalten."
+      - "Skill-Schritte 1 und 2 mit `typ: daten`: Gates, dann `agent-input` (schreibt `review-input.yaml` mit PR-Nummer, Art und geänderten Dateien), eine Review-Runde mit Agent `pruefer`."
+      - "Antwort des `pruefer` unverändert nach `runs/<Lauf-ID>/review-answer.yaml`, dann `check --step review`."
+      - "Tool `review-list --run <Lauf-ID>`: schreibt die Befundliste `review/<pr>.yaml` (lokal, nicht committen) und die Kopie `runs/<Lauf-ID>/review-stand.yaml` als Fixpunkt für den Vergleich nach `fix`."
     haltepunkt:
       - "Gate rot -> zurück an `bearbeiter`, zählt nicht als Review-Runde"
+      - "`check --step review` meldet etwas -> Regel `check` (`verfasser.review`)"
       - "Befundliste ungültig (Validator) -> failed"
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/fix/README.md

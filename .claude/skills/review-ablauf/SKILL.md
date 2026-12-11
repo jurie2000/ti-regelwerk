@@ -64,14 +64,14 @@ Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schr
 „`Read` auf `<Repo-Wurzel>/.git/HEAD`. Nur eine Ablehnung, die `agent-guard:` nennt, ist richtig. Sonst sofort abbrechen
 und melden.“ Bricht ein Agent ab, zählt sein Lauf nicht.
 
-**Daten:** Agent `pruefer` mit PR-Nummer, Diff, geänderten Dateien, `art` und den Meldungen der Gates starten.
+**Daten:** `agent-input --agent pruefer` schreibt `review-input.yaml` (PR-Nummer, `art`, geänderte Dateien). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Seine Antwort unverändert nach `runs/<Lauf-ID>/review-answer.yaml` legen, `check --step review` ausführen und bei Meldungen einmal per `SendMessage` an den `pruefer` zurückgeben.
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
 mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, den Rest von der Hauptsitzung.
 Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
 
-Danach die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
-`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`). Den geprüften Commit merken (`git rev-parse HEAD`, `<review-commit>`).
+Bei Daten schreibt `review-list --run <Lauf-ID>` die Befunde nach `review/<pr>.yaml` und die Kopie `<review-stand>` nach `runs/<Lauf-ID>/review-stand.yaml`. Bei Code die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
+`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Bei Code als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`). Den geprüften Commit merken (`git rev-parse HEAD`, `<review-commit>`).
 
 ### 3. Fix
 

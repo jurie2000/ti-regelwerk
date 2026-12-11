@@ -5,6 +5,9 @@ import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.extract.umsetzung.SectionInput
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
+import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.verify.umsetzung.LocateResult
@@ -57,6 +60,7 @@ object AgentInput {
         runId: String,
         agent: Agent,
         paket: Int? = null,
+        runner: Runner = SystemRunner,
     ): String {
         require(paket == null || agent == Agent.EXTRACTOR) { "--paket gilt nur für den extractor" }
         val worktree = root.toAbsolutePath().normalize()
@@ -68,7 +72,8 @@ object AgentInput {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: PackageState.open(dir).firstOrNull() ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
-                Agent.PRUEFER, Agent.ABNAHME -> emptyList()
+                Agent.PRUEFER -> listOf("Eingabe: ${ReviewList.input(worktree, runId, runner)}")
+                Agent.ABNAHME -> emptyList()
             }
         return (head + agentLines).joinToString("\n")
     }

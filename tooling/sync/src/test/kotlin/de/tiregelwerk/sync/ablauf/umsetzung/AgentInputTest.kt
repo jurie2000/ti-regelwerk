@@ -380,11 +380,9 @@ class AgentInputTest {
     }
 
     @Test
-    fun `Review-Agents bekommen nur Lauf-ID und Worktree`() {
+    fun `abnahme bekommt nur Lauf-ID und Worktree`() {
         file("auftrag.yaml", "mode: neu")
-        listOf(Agent.PRUEFER, Agent.ABNAHME).forEach {
-            assertEquals(2, prompt(it).lines().size, it.id)
-        }
+        assertEquals(2, prompt(Agent.ABNAHME).lines().size)
     }
 
     @Test
