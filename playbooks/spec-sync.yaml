@@ -91,7 +91,7 @@ regeln:
       extract: "`extractor` (per `SendMessage`)"
       verify: "`gegenpruefer` (per `SendMessage`)"
       propose: "`bearbeiter` (per `SendMessage`)"
-      review: "`pruefer` (per `SendMessage`), die Hauptsitzung schreibt dessen Antwort unverändert nach `review-answer.yaml`"
+      review: "`pruefer` (per `SendMessage`)"
 
 # Schritte nach dem Pflege-Ablauf, danach der Review-Ablauf (Skill review-ablauf). Die Ids müssen RunState.STEPS entsprechen (Test SyncPlaybookTest).
 # art: Hauptträger des Schritts: tool (Kotlin, `aufruf`), skill (Hauptsitzung) oder agent (Subagent mit Skill). befehl, skill und agent nennen, was beteiligt ist; die Reihenfolge steht in ablauf.
@@ -244,7 +244,7 @@ schritte:
     agent: abnahme
     ablauf:
       - "Skill-Schritt 5: Agent `abnahme` mit der festen Checkliste `rules/abnahme.md`."
-      - "Nur bei abgenommen löscht die Hauptsitzung `review/<pr>.yaml` lokal (kein Commit)."
+      - "Nur bei abgenommen löscht die Hauptsitzung `review/<pr>.yaml` und `runs/<Lauf-ID>/review-stand.yaml` lokal (kein Commit)."
     haltepunkt:
       - "Immer waiting_for_human"
       - "Abgenommen -> Merge nach menschlicher Freigabe"

@@ -5,23 +5,12 @@ import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ROWS
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ROWS_BY_SIGHT
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.sightOf
 import java.nio.file.Files
 
-/** Dateien des Schritts `review` unter `runs/<id>/`. */
-internal const val REVIEW_INPUT = "review-input.yaml"
-internal const val REVIEW_ANSWER = "review-answer.yaml"
-
-/** Sichten des `pruefer` und die Checklistenzeilen, die zu ihnen gehören (`.claude/agents/pruefer.md`). */
-internal val ROWS_BY_SIGHT =
-    linkedMapOf(
-        "belege" to 1..3,
-        "einheitlichkeit" to 4..7,
-        "vollstaendigkeit" to 8..9,
-        "aenderungsart" to 10..12,
-        "llm" to 13..14,
-    )
-
-internal val ROWS = ROWS_BY_SIGHT.values.flatMap { it }
 private val FINDING_ID = Regex("B-[0-9]{2,3}")
 private val FINDING_ANSWER = Regex("befund (B-[0-9]{2,3})")
 private val SEVERITIES = setOf("hoch", "mittel", "niedrig")
@@ -35,8 +24,12 @@ internal fun sightOf(row: Int) = ROWS_BY_SIGHT.entries.first { row in it.value }
  * Zeile seiner Sicht genannt, hat einen Fix und einen Ort in `data/`.
  */
 internal fun CheckContext.review() {
-    val input = read(REVIEW_INPUT) ?: return
-    val answer = read(REVIEW_ANSWER) ?: return
+    val input = read(ReviewFiles.INPUT) ?: return
+    val answer = read(ReviewFiles.ANSWER) ?: return
+    val pr = input["pr"]
+    if (pr == null || !pr.isInt || pr.asInt() < 1) out += "${ReviewFiles.INPUT}: pr fehlt oder ist keine Zahl"
+    val art = input.textAt("art")
+    if (art !in ReviewFiles.ARTS) out += "${ReviewFiles.INPUT}: art muss ${ReviewFiles.ARTS.joinToString(", ")} sein (ist: ${show(art)})"
     val files = input.list("changed").map { it.asText() }
     val findings = findings(answer)
     checklist(answer, files, findings)
@@ -46,12 +39,12 @@ private fun CheckContext.findings(answer: JsonNode): Map<String, JsonNode> {
     val result = linkedMapOf<String, JsonNode>()
     val list = answer["befunde"]
     if (list == null || !list.isArray) {
-        out += "$REVIEW_ANSWER: Liste `befunde` fehlt (leer ist erlaubt: [])"
+        out += "${ReviewFiles.ANSWER}: Liste `befunde` fehlt (leer ist erlaubt: [])"
         return result
     }
     list.forEachIndexed { i, f ->
         val id = f.textAt("id")
-        val at = "$REVIEW_ANSWER: Befund ${id?.let { show(it) } ?: (i + 1)}"
+        val at = "${ReviewFiles.ANSWER}: Befund ${id?.let { show(it) } ?: (i + 1)}"
         FIELDS.filter { f.textAt(it) == null }.forEach { out += "$at: $it fehlt oder ist kein Text" }
         if (id != null && !FINDING_ID.matches(id)) out += "$at: id entspricht nicht B-[0-9]{2,3}"
         val sight = f.textAt("sicht")
@@ -72,7 +65,8 @@ private fun CheckContext.location(
     ort: String,
 ) {
     val path = ort.substringBefore(':')
-    if (!path.startsWith("data/") || ".." in path.split('/')) {
+    val data = root.resolve("data").normalize()
+    if (!path.startsWith("data/") || root.resolve(path).normalize().let { !it.startsWith(data) || it == data }) {
         out += "$at: ort muss mit einer Datei unter data/ beginnen (ist: ${show(ort)})"
     } else if (!Files.isRegularFile(root.resolve(path))) {
         out += "$at: ort ${show(path)} gibt es nicht"
@@ -87,24 +81,24 @@ private fun CheckContext.checklist(
 ) {
     val list = answer["checkliste"]
     if (list == null || !list.isArray) {
-        out += "$REVIEW_ANSWER: Liste `checkliste` fehlt"
+        out += "${ReviewFiles.ANSWER}: Liste `checkliste` fehlt"
         return
     }
     val seen = mutableSetOf<String>()
     val mentioned = mutableSetOf<String>()
     list.forEachIndexed { i, entry ->
         val file = entry.textAt("eintrag")
-        val at = "$REVIEW_ANSWER: checkliste ${file?.let { show(it) } ?: (i + 1)}"
+        val at = "${ReviewFiles.ANSWER}: checkliste ${file?.let { show(it) } ?: (i + 1)}"
         if (file == null) {
             out += "$at: eintrag fehlt"
             return@forEachIndexed
         }
-        if (file !in files) out += "$at: ist keine geänderte Datei aus $REVIEW_INPUT"
+        if (file !in files) out += "$at: ist keine geänderte Datei aus ${ReviewFiles.INPUT}"
         if (!seen.add(file)) out += "$at: doppelt"
         rows(at, entry["antworten"], findings, mentioned)
     }
-    (files - seen).forEach { out += "$REVIEW_ANSWER: checkliste ohne ${show(it)}" }
-    (findings.keys - mentioned).forEach { out += "$REVIEW_ANSWER: Befund $it wird von keiner Checklistenzeile genannt" }
+    (files - seen).forEach { out += "${ReviewFiles.ANSWER}: checkliste ohne ${show(it)}" }
+    (findings.keys - mentioned).forEach { out += "${ReviewFiles.ANSWER}: Befund $it wird von keiner Checklistenzeile genannt" }
 }
 
 private fun CheckContext.rows(
@@ -117,12 +111,21 @@ private fun CheckContext.rows(
         out += "$at: antworten fehlt"
         return
     }
-    val keys = answers.fieldNames().asSequence().toList()
-    (keys.filter { it.toIntOrNull() !in ROWS }).forEach { out += "$at: Zeile ${show(it)} gibt es nicht (1 bis 14)" }
+    val known = ROWS.map { it.toString() }.toSet()
+    answers
+        .fieldNames()
+        .asSequence()
+        .filter { it !in known }
+        .forEach { out += "$at: Zeile ${show(it)} gibt es nicht (1 bis 14)" }
     for (row in ROWS) {
-        val value = answers[row.toString()]?.asText()
-        if (value == null) {
+        val node = answers[row.toString()]
+        if (node == null) {
             out += "$at: Zeile $row fehlt"
+            continue
+        }
+        val value = node.textValue()
+        if (value == null) {
+            out += "$at: Zeile $row ist kein Text (ok, nicht betroffen oder befund B-nn)"
             continue
         }
         val id = FINDING_ANSWER.matchEntire(value)?.groupValues?.get(1)

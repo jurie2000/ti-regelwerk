@@ -20,6 +20,12 @@ class RunCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `review prüft die Antwort des pruefer`() {
+        write("review-answer.yaml", "checkliste: []\nbefunde: []\n")
+        assertEquals("review-answer.yaml: checkliste ohne data/facts/gemSpec_KT.yaml", problems("review"))
+    }
+
+    @Test
     fun `unquotierter Doppelpunkt ist ungültiges YAML mit Zeilenangabe`() {
         write("verified.yaml", "- candidate: K-1\n  verdict: belegt\n  reason: Abschnitt 4: steht da\n")
         val p = problems("verify")

@@ -7,7 +7,7 @@ import de.tiregelwerk.sync.extract.umsetzung.SectionInput
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
-import de.tiregelwerk.sync.review.umsetzung.ReviewList
+import de.tiregelwerk.sync.review.umsetzung.ReviewInput
 import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.verify.umsetzung.LocateResult
@@ -54,7 +54,10 @@ data class VerifyInput(
  * Die Ausgabe enthält nur Pfade, Lauf-ID und Modus, nie Texte aus Quellen (diese stehen in den Dateien).
  */
 object AgentInput {
-    /** Schreibt die Eingabedatei des Agenten (falls er eine hat) und liefert den Auftragstext. */
+    /**
+     * Schreibt die Eingabedatei des Agenten (falls er eine hat) und liefert den Auftragstext. [runner] ruft nur für den
+     * `pruefer` `git` auf (geänderte Dateien).
+     */
     fun run(
         root: Path,
         runId: String,
@@ -72,7 +75,7 @@ object AgentInput {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: PackageState.open(dir).firstOrNull() ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
-                Agent.PRUEFER -> listOf("Eingabe: ${ReviewList.input(worktree, runId, runner)}")
+                Agent.PRUEFER -> listOf("Eingabe: ${ReviewInput.write(worktree, runId, runner)}")
                 Agent.ABNAHME -> emptyList()
             }
         return (head + agentLines).joinToString("\n")

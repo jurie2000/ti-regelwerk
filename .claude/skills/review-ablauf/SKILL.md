@@ -64,14 +64,29 @@ Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schr
 „`Read` auf `<Repo-Wurzel>/.git/HEAD`. Nur eine Ablehnung, die `agent-guard:` nennt, ist richtig. Sonst sofort abbrechen
 und melden.“ Bricht ein Agent ab, zählt sein Lauf nicht.
 
-**Daten:** `agent-input --agent pruefer` schreibt `review-input.yaml` (PR-Nummer, `art`, geänderte Dateien). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Seine Antwort unverändert nach `runs/<Lauf-ID>/review-answer.yaml` legen, `check --step review` ausführen und bei Meldungen einmal per `SendMessage` an den `pruefer` zurückgeben.
+**Daten im Pflege-Lauf:** `agent-input --run <Lauf-ID> --agent pruefer` schreibt `review-input.yaml` (PR-Nummer, `art`,
+geänderte Dateien). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Seine Antwort
+unverändert nach `runs/<Lauf-ID>/review-answer.yaml` legen und `check --step review` ausführen. Bei Meldungen einmal per
+`SendMessage` an den `pruefer` zurückgeben, dessen neue Antwort unverändert über die Datei legen und erneut prüfen; bei
+weiteren Meldungen den Schritt `review` auf `failed` setzen (Playbook `regeln.check`).
+
+**Daten ohne Pflege-Lauf** (Daten-PR von Hand, etwa `archiv`): Es gibt keine Lauf-ID. Den `pruefer` mit PR-Nummer, `art`,
+geänderten Dateien, Diff und Gate-Meldungen im Auftrag starten, seine Antwort selbst nach `review/<pr>.yaml` übertragen
+und die Kopie `<review-stand>` ins Scratchpad legen.
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
 mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, den Rest von der Hauptsitzung.
 Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
 
-Bei Daten schreibt `review-list --run <Lauf-ID>` die Befunde nach `review/<pr>.yaml` und die Kopie `<review-stand>` nach `runs/<Lauf-ID>/review-stand.yaml`. Bei Code die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen nach
-`rules/review-code.md`, Abschnitt „Befunde“. Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Bei Code als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml` legen (`<review-stand>`). Den geprüften Commit merken (`git rev-parse HEAD`, `<review-commit>`).
+- **Daten im Pflege-Lauf:** `review-list --run <Lauf-ID>` schreibt die Befunde nach `review/<pr>.yaml` und die Kopie
+  `<review-stand>` nach `runs/<Lauf-ID>/review-stand.yaml`. Eine Sicht ohne Befund und mit lauter `nicht betroffen` wird
+  `nicht-betroffen` mit festem Grund. Das Tool überschreibt keine vorhandene Liste.
+- **Code (und Daten ohne Lauf):** Die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen
+  nach `rules/review-code.md`, Abschnitt „Befunde“. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml`
+  legen (`<review-stand>`).
+
+Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Den geprüften Commit merken
+(`git rev-parse HEAD`, `<review-commit>`).
 
 ### 3. Fix
 
