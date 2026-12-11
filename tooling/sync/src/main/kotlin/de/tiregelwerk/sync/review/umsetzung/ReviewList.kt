@@ -3,7 +3,6 @@ package de.tiregelwerk.sync.review.umsetzung
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
-import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
@@ -91,8 +90,7 @@ internal object ReviewList {
             "review/$pr.yaml oder ${ReviewFiles.STAND} gibt es schon: nicht überschreiben, die Liste hält den Stand von fix"
         }
         val findings = answer.list("befunde")
-        val commit = Git(runner, "review-list").ok(root, "rev-parse", "HEAD")
-        require(ReviewFiles.HASH.matches(commit)) { "review-list: git rev-parse HEAD in $root lieferte keinen Commit-Hash: $commit" }
+        val commit = ReviewFiles.headCommit(root, runner, "review-list")
         val machine = ReviewFiles.machineRows(input)
         val all = findings.map { it.toListed() } + machineFindings(input, findings)
         val list =

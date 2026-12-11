@@ -52,7 +52,7 @@ private const val USAGE =
   prepare [--auftrag-datei <pfad>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   review-list --run <id> [--root <worktree>]
-  review-init --pr <nr> [--root <pfad>]
+  review-init --pr <nr> [--root <worktree>]
   agent-input --run <id> --agent <name> [--paket <n>] [--base <ref>] [--root <worktree>]
   package-status --run <id> [--root <worktree>]
   package-close --run <id> --paket <n> [--root <worktree>]

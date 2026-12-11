@@ -79,9 +79,6 @@ object PrMode {
         return (if (root.isArray) root.toList() else listOf(root)).associateBy { it.path("id").asText() }
     }
 
-    /** Siehe [EntryFields.basedOnIds]; öffentlich, weil die Werkzeuge den Validator so nutzen. */
-    fun basedOnIds(node: JsonNode): List<String> = EntryFields.basedOnIds(node)
-
     private fun basedOnFact(
         root: Path,
         fact: String,
@@ -91,7 +88,7 @@ object PrMode {
         return Files.walk(dir).use { s ->
             s.filter { it.extension == "yaml" }.toList().flatMap { p ->
                 val node = CatalogLoader.yaml.readTree(p.toFile())
-                if (fact in basedOnIds(node)) {
+                if (fact in EntryFields.basedOnIds(node)) {
                     listOf(p.relativeTo(root).toString() to node.path("id").asText())
                 } else {
                     emptyList()

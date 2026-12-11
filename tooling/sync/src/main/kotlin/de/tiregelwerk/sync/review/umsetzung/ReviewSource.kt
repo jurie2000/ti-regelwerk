@@ -2,6 +2,7 @@ package de.tiregelwerk.sync.review.umsetzung
 
 import com.fasterxml.jackson.core.JsonProcessingException
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.model.EntryFields
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.validate.PrMode
 import java.nio.file.Path
@@ -79,7 +80,7 @@ internal class ReviewSource(
     /** IDs der Modell-Einträge, die [fact] nennen, auf der Basis und im Kopfstand zusammen. */
     fun dependents(fact: String): List<String> =
         (modelAt(mergeBase, baseLabel) + modelAt("HEAD", "HEAD"))
-            .filter { fact in PrMode.basedOnIds(it) }
+            .filter { fact in EntryFields.basedOnIds(it) }
             .map { it.path("id").asText() }
             .distinct()
             .sorted()

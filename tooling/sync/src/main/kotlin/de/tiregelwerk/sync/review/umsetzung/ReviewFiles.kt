@@ -1,8 +1,11 @@
 package de.tiregelwerk.sync.review.umsetzung
 
 import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
+import java.nio.file.Path
 
 /**
  * Dateien und Sichten des Schritts `review`. Die fünf Sichten und ihre Zeilen stehen auch in
@@ -20,6 +23,17 @@ internal object ReviewFiles {
 
     /** Ein ganzer Commit-Hash (SHA-1 oder SHA-256): kein Ref, kein Schalter für `git diff`. */
     val HASH = Regex("[0-9a-f]{40}|[0-9a-f]{64}")
+
+    /** `git rev-parse HEAD` in [root] als ganzer Commit-Hash; [command] nennt den Befehl in den Meldungen. */
+    fun headCommit(
+        root: Path,
+        runner: Runner,
+        command: String,
+    ): String {
+        val commit = Git(runner, command).ok(root, "rev-parse", "HEAD")
+        require(HASH.matches(commit)) { "$command: git rev-parse HEAD in $root lieferte keinen Commit-Hash: $commit" }
+        return commit
+    }
 
     val ROWS_BY_SIGHT =
         linkedMapOf(

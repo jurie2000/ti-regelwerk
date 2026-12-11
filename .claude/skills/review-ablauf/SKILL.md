@@ -74,7 +74,8 @@ weiteren Meldungen den Schritt `review` auf `failed` setzen (Playbook `regeln.ch
 
 **Daten ohne Pflege-Lauf** (Daten-PR von Hand, etwa `archiv`): Es gibt keinen Pflege-Lauf, die Lauf-ID ist `review-<pr>`
 wie bei Code (siehe unten). Den `pruefer` mit PR-Nummer, `art`, geänderten Dateien, Diff und Gate-Meldungen im Auftrag
-starten, seine Antwort selbst nach `review/<pr>.yaml` übertragen und dazu `review-stand.yaml` und `review-commit.txt` ablegen.
+starten, seine Antwort selbst nach `review/<pr>.yaml` übertragen und vor dem Fix `review-init --pr <pr>` ausführen
+(legt `review-stand.yaml` und `review-commit.txt` an).
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
 mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, den Rest von der Hauptsitzung.
@@ -89,12 +90,13 @@ Checklisten-Zeilen für den PR-Text unter „Checkliste“. Fehlt eine Zeile, is
 - **Code (und Daten ohne Pflege-Lauf):** Die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen
   nach `rules/review-code.md`, Abschnitt „Befunde“. Lauf-ID ist `review-<pr>`, Verzeichnis `runs/review-<pr>/`
   (`runs/` ist ignoriert). Nach dem Schreiben der Liste und vor dem Fix legt `review-init --pr <pr>` das Verzeichnis und diese zwei
-  Pflichtdateien an (es überschreibt nie, sie halten den Stand von `fix`):
+  Pflichtdateien an, auf dem geprüften PR-Stand ohne uncommittete Änderungen an versionierten Dateien (es überschreibt nie, sie halten den Stand von `fix`):
   - `review-stand.yaml` (`<review-stand>`): Kopie der Befundliste als Fixpunkt, Kopf `pr:` als Zahl.
   - `review-commit.txt` (`<review-commit>`): nur der volle Hash von `git rev-parse HEAD` (40 oder 64 Hexzeichen, eine Zeile).
 
-Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Im Pflege-Lauf schreibt `review-list` den
-geprüften Commit nach `runs/<Lauf-ID>/review-commit.txt`; fehlt die Datei, trägt die Hauptsitzung den Hash von Hand ein.
+Die Datei wird **nie committet**; Sicherheitsbefunde gehören nicht ins Repo. Im Pflege-Lauf schreibt `review-list`, bei den Hand-Fällen `review-init` den
+geprüften Commit nach `runs/<Lauf-ID>/review-commit.txt`; fehlt die Datei, den Befehl nachholen, solange noch kein Fix committet ist, sonst
+anhalten und an die menschliche Freigabe melden. Nie von Hand anlegen.
 
 ### 3. Fix
 
