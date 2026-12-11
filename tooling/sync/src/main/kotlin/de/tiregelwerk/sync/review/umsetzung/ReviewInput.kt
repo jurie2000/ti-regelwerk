@@ -26,7 +26,7 @@ internal object ReviewInput {
         runner: Runner,
         base: String = DEFAULT_BASE,
     ): Path {
-        require(BASE.matches(base) && ".." !in base) { "agent-input: --base ist kein einfacher Git-Ref (ist: ${base.take(40)})" }
+        requireBase(base)
         val dir = RunFiles.runDir(root, runId)
         val mode = RunFiles.mode(RunFiles.auftrag(dir.resolve(RunFiles.AUFTRAG)))
         val git = Git(runner, "agent-input")
@@ -52,6 +52,9 @@ internal object ReviewInput {
             RunFiles.writeYaml(it, mapOf("pr" to pr, "art" to mode, "changed" to changed, "maschinell" to machine))
         }
     }
+
+    fun requireBase(base: String) =
+        require(BASE.matches(base) && ".." !in base) { "agent-input: --base ist kein einfacher Git-Ref (ist: ${base.take(40)})" }
 
     /** PR-Nummer aus `state.json` des Laufs; vor dem Schritt `pr` gibt es keine. */
     fun pr(dir: Path): Int {

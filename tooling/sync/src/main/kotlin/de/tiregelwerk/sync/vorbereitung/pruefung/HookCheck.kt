@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.vorbereitung.pruefung
 
+import de.tiregelwerk.sync.abnahme.umsetzung.AbnahmeInput
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import java.io.IOException
@@ -107,6 +108,14 @@ internal class HookCheck(
             ) +
                 listOf("pruefer", "abnahme").flatMap {
                     listOf(Probe(it, "Read", "data/preflight.yaml", true), Probe(it, "Write", "data/preflight.yaml", false))
-                }
+                } +
+                // Eingabe der `abnahme` aus `agent-input`: lesbar, aber nicht beschreibbar.
+                listOf(
+                    Probe("abnahme", "Read", "runs/preflight/abnahme/${AbnahmeInput.FULL_DIFF}", true),
+                    Probe("abnahme", "Write", "runs/preflight/abnahme/${AbnahmeInput.FULL_DIFF}", false),
+                    Probe("abnahme", "Write", "runs/preflight/abnahme/../../../data/preflight.yaml", false),
+                    Probe("abnahme", "Read", "runs/preflight/abnahme/../../../.git/HEAD", false),
+                    Probe("gegenpruefer", "Read", "runs/preflight/abnahme/${AbnahmeInput.FULL_DIFF}", false),
+                )
     }
 }

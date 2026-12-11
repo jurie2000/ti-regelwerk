@@ -187,7 +187,8 @@ Worktree-Pfad) und schreibt die Eingabedatei:
 | `extractor` | `auftrag.yaml`, `sections` | `extract-input.yaml`: Abschnitte, deren Titel oder Anforderungstitel ein Stichwort enthält | Pfade der Quellen und Abschnitte (Vorauswahl) |
 | `gegenpruefer` | `locate` | `verify-input.yaml`: Kandidaten mit Fundstelle, ohne `note` und `confidence` | Pfad der Datei |
 | `bearbeiter` | `auftrag.yaml` | keine | Modus |
-| übrige | Lauf vorhanden | keine | nichts weiter |
+| `pruefer` | `state.json` mit PR, geänderte Dateien in `data/` | `review-input.yaml` (`--base <ref>`, Standard `origin/main`) | Pfad der Datei |
+| `abnahme` | `review-stand.yaml`, `review-commit.txt`, `review/<pr>.yaml`, `abnahme/pr-text.md`, `abnahme/gates.txt` | `abnahme/step4.diff`, `abnahme/fix.diff`, `abnahme/full.diff` (`--base <ref>`, siehe `pruefer`) | PR, Basis, Stand und alle Pfade |
 
 ## Quellen auf Änderungen prüfen
 

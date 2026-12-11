@@ -3,9 +3,12 @@ package de.tiregelwerk.sync.review.umsetzung
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
+import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.review.pruefung.review
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,9 +23,10 @@ internal data class ReviewListResult(
 
 /**
  * Ergebnis des Schritts `review`: macht aus der geprüften Antwort des `pruefer` die Befundliste `review/<pr>.yaml`
- * und legt die Kopie `runs/<id>/review-stand.yaml` an; die Befunde der Vorabprüfung (`maschinell`) kommen nach denen des
- * `pruefer`. Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag eine ihrer Zeilen (Antwort des `pruefer` oder der
- * Vorabprüfung) nicht `nicht betroffen` ist oder ein Befund zu ihr gehört, sonst `nicht-betroffen` mit festem Grund.
+ * und legt die Kopie `runs/<id>/review-stand.yaml` und den geprüften Commit `runs/<id>/review-commit.txt` an; die Befunde
+ * der Vorabprüfung (`maschinell`) kommen nach denen des `pruefer`. Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag
+ * eine ihrer Zeilen (Antwort des `pruefer` oder der Vorabprüfung) nicht `nicht betroffen` ist oder ein Befund zu ihr gehört,
+ * sonst `nicht-betroffen` mit festem Grund.
  */
 internal object ReviewList {
     const val NOT_AFFECTED = "alle Zeilen für alle Einträge nicht betroffen"
@@ -71,6 +75,7 @@ internal object ReviewList {
     fun list(
         root: Path,
         runId: String,
+        runner: Runner = SystemRunner,
     ): ReviewListResult {
         requireCheck(root, runId) { review() }
         val dir = RunFiles.runDir(root, runId)
@@ -86,6 +91,8 @@ internal object ReviewList {
             "review/$pr.yaml oder ${ReviewFiles.STAND} gibt es schon: nicht überschreiben, die Liste hält den Stand von fix"
         }
         val findings = answer.list("befunde")
+        val commit = Git(runner, "review-list").ok(root, "rev-parse", "HEAD")
+        require(ReviewFiles.HASH.matches(commit)) { "review-list: git rev-parse HEAD in $root lieferte keinen Commit-Hash: $commit" }
         val machine = ReviewFiles.machineRows(input)
         val all = findings.map { it.toListed() } + machineFindings(input, findings)
         val list =
@@ -96,6 +103,8 @@ internal object ReviewList {
                 "sichten" to sights(answer, findings, machine),
                 "befunde" to all.map { it.toMap() },
             )
+        // Zuerst: scheitert später etwas, bleibt die Sperre „schon vorhanden“ ungesetzt und ein neuer Aufruf holt alles nach.
+        Files.writeString(dir.resolve(ReviewFiles.COMMIT), "$commit\n")
         Files.createDirectories(target.parent)
         // `nachweis: null` muss in der Datei stehen (Schema), `RunFiles.yaml` lässt Nullwerte weg.
         RunFiles.yaml

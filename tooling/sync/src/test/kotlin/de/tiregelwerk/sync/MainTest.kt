@@ -7,6 +7,7 @@ import java.io.PrintStream
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -78,14 +79,15 @@ class MainTest {
     @Test
     fun `agent-input gibt den Auftrag aus, Fehler enden mit 1 bzw 2`() {
         cli(*base())
-        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme")
+        root.resolve("runs/r1/auftrag.yaml").writeText("mode: neu")
+        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "bearbeiter")
         assertEquals(0, code)
         assertContains(out, "Lauf-ID: r1")
         val (unknown, _, err) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "nix")
         assertEquals(1, unknown)
         assertContains(err, "Unbekannter Agent")
         assertEquals(2, cli("agent-input", "--root", "$root", "--run", "r1").first)
-        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme", "--paket", "zwei")
+        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "bearbeiter", "--paket", "zwei")
         assertEquals(1, notNumber)
         assertContains(numberErr, "--paket muss eine Zahl sein")
         val text = root.resolve("runs/r1/text/s").also { it.createDirectories() }
@@ -218,9 +220,40 @@ class MainTest {
                 "review-answer.yaml",
             ).writeText("checkliste:\n  - eintrag: ${root.relativize(entry)}\n    antworten: {$rows}\nbefunde: []\n")
         assertEquals(0, cli("check", "--root", "$root", "--run", "r1", "--step", "review").first)
+        // `review-list` merkt sich den geprüften Commit: dafür braucht es ein echtes Repo mit einem Commit.
+        listOf(
+            listOf("init", "-q"),
+            listOf("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"),
+        ).forEach {
+            assertEquals(0, ProcessBuilder(listOf("git") + it).directory(root.toFile()).start().waitFor())
+        }
         val (ok, out, _) = cli("review-list", "--root", "$root", "--run", "r1")
         assertEquals(0, ok)
         assertContains(out, "0 Befunde")
         assertTrue(root.resolve("review/4.yaml").exists())
+        assertTrue(rd.resolve("review-commit.txt").readText().matches(Regex("[0-9a-f]{40}\\n")))
+        // `agent-input --agent abnahme` braucht danach nur noch PR-Text und Gate-Ergebnisse der Hauptsitzung.
+        val head =
+            ProcessBuilder(
+                "git",
+                "rev-parse",
+                "HEAD",
+            ).directory(root.toFile()).start().inputStream.readBytes().decodeToString().trim()
+        assertEquals(0, ProcessBuilder("git", "update-ref", "refs/remotes/origin/main", head).directory(root.toFile()).start().waitFor())
+        val args = arrayOf("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme")
+        val (noGates, _, missing) = cli(*args)
+        assertEquals(1, noGates)
+        assertContains(missing, "pr-text.md fehlt in")
+        rd.resolve("abnahme").createDirectories()
+        rd.resolve("abnahme/pr-text.md").writeText("Text\n")
+        rd.resolve("abnahme/gates.txt").writeText("Stand $head\n")
+        val (abnahme, abnahmeOut, _) = cli(*args)
+        assertEquals(0, abnahme)
+        assertContains(abnahmeOut, "Gesamter Diff: ${rd.toAbsolutePath()}/abnahme/full.diff")
+        assertTrue(rd.resolve("abnahme/full.diff").exists())
+        // `--base --x` scheitert schon beim Lesen der Optionen (Exit 2); ein Bereich erreicht die Prüfung des Refs.
+        val (badBase, _, badErr) = cli(*args, "--base", "a..b")
+        assertEquals(1, badBase)
+        assertContains(badErr, "--base ist kein einfacher Git-Ref")
     }
 }

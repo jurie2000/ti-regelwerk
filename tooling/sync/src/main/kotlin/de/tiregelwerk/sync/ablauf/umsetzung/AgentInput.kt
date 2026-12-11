@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.ablauf.umsetzung
 
 import com.fasterxml.jackson.module.kotlin.readValue
+import de.tiregelwerk.sync.abnahme.umsetzung.AbnahmeInput
 import de.tiregelwerk.sync.extract.umsetzung.PackageState
 import de.tiregelwerk.sync.extract.umsetzung.Packages
 import de.tiregelwerk.sync.extract.umsetzung.SectionInput
@@ -56,7 +57,7 @@ data class VerifyInput(
 object AgentInput {
     /**
      * Schreibt die Eingabedatei des Agenten (falls er eine hat) und liefert den Auftragstext. [runner] ruft nur für den
-     * `pruefer` `git` auf (geänderte Dateien gegenüber [base], Standard `origin/main`).
+     * `pruefer` und die `abnahme` `git` auf (Basis [base], Standard `origin/main`).
      */
     fun run(
         root: Path,
@@ -67,7 +68,7 @@ object AgentInput {
         base: String? = null,
     ): String {
         require(paket == null || agent == Agent.EXTRACTOR) { "--paket gilt nur für den extractor" }
-        require(base == null || agent == Agent.PRUEFER) { "--base gilt nur für den pruefer" }
+        require(base == null || agent == Agent.PRUEFER || agent == Agent.ABNAHME) { "--base gilt nur für pruefer und abnahme" }
         val worktree = root.toAbsolutePath().normalize()
         val dir = RunFiles.runDir(worktree, runId)
         require(dir.isDirectory()) { "Lauf fehlt: $dir" }
@@ -78,7 +79,7 @@ object AgentInput {
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
                 Agent.PRUEFER -> listOf("Eingabe: ${ReviewInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)}")
-                Agent.ABNAHME -> emptyList()
+                Agent.ABNAHME -> AbnahmeInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)
             }
         return (head + agentLines).joinToString("\n")
     }

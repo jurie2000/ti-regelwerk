@@ -12,13 +12,29 @@ hooks:
           command: 'python3 "$CLAUDE_PROJECT_DIR/.claude/hooks/agent-guard.py" abnahme'
 ---
 
-Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Die Hauptsitzung gibt dir als Text:
+Du bist die `abnahme` (Skill `review-ablauf`, Schritt 5). Der Auftrag nennt absolute Pfade zu Dateien, die du selbst
+mit `Read` liest (große Diffs stehen nicht im Auftrag):
 
-- PR-Nummer, PR-Text und die Ergebnisse aller Gates nach dem Fix,
-- `review/<pr>.yaml` mit `status` und `nachweis` je Befund,
-- den Diff der Befundliste gegen den Review-Stand (Schritt 4),
-- den Diff der Fix-Commits (`<review-commit>..HEAD`),
-- den gesamten Diff des PR (`origin/main...HEAD`).
+- PR-Nummer und Basis,
+- PR-Text und die Ergebnisse aller Gates nach dem Fix (`pr-text.md`, `gates.txt`),
+- `review/<pr>.yaml` mit `status` und `nachweis` je Befund und den Review-Stand `review-stand.yaml`,
+- den Vergleich der Befundliste gegen den Review-Stand (`step4.diff`, Schritt 4),
+- den Diff der Fix-Commits (`fix.diff`, `<review-commit>..HEAD`),
+- den gesamten Diff des PR (`full.diff`, `<Basis>...HEAD`).
+
+Die Diffs stehen nicht im Auftrag und du führst kein `git` aus (kein `Bash`). Lies in dieser Reihenfolge, je Datei für diese Zeilen
+von `rules/abnahme.md`:
+
+1. `pr-text.md`: Zeilen 4 und 8.
+2. `gates.txt`: Zeile 1.
+3. `review/<pr>.yaml` und `review-stand.yaml`: Zeilen 2 und 3.
+4. `step4.diff`: Zeile 2 (nur `status` und `nachweis` geändert, nichts hinzugekommen oder entfallen).
+5. `fix.diff`: Zeilen 2, 3, 5, 6 und 7 (die Änderung am `ort` der Befunde, formal behoben, Daten, Umfang).
+6. `full.diff`: Zeilen 4 und 7 (Art und Umfang des PR).
+
+Fehlt eine dieser Dateien oder ist sie nicht lesbar, sind die Zeilen, die sie braucht, `nein` mit dem Grund „<Datei> fehlt“. Rate nichts.
+Große Diffs liest du in mehreren `Read`-Aufrufen mit `offset` und `limit`. Was du nicht gelesen hast, meldest du als „nicht geprüft“
+(Zeile `nein`), statt abzunehmen.
 
 Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
 

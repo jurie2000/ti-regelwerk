@@ -15,6 +15,12 @@ internal object ReviewFiles {
     /** Kopie der Befundliste im Lauf, Fixpunkt für den Vergleich nach `fix`. */
     const val STAND = "review-stand.yaml"
 
+    /** Der bei `review-list` geprüfte Commit (`git rev-parse HEAD`), Anfang des Diffs der Fix-Commits für die Abnahme. */
+    const val COMMIT = "review-commit.txt"
+
+    /** Ein ganzer Commit-Hash (SHA-1 oder SHA-256): kein Ref, kein Schalter für `git diff`. */
+    val HASH = Regex("[0-9a-f]{40}|[0-9a-f]{64}")
+
     val ROWS_BY_SIGHT =
         linkedMapOf(
             "belege" to 1..3,

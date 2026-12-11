@@ -6,7 +6,7 @@ daraus die lokale Liste `review/<pr>.yaml`. Der Schritt `fix` arbeitet sie danac
 einen Daten-PR von Hand (ohne Lauf, etwa ein Archiv-PR) führt der Skill `review-ablauf` ohne diese Werkzeuge.
 
 **Eingabe:** Pull Request, `state.json` mit der PR-URL
-**Ausgabe:** `review-input.yaml`, `review-answer.yaml`, `review/<pr>.yaml` mit Befunden (nur lokal), `review-stand.yaml`
+**Ausgabe:** `review-input.yaml`, `review-answer.yaml`, `review/<pr>.yaml` mit Befunden (nur lokal), `review-stand.yaml`, `review-commit.txt`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
@@ -21,7 +21,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
    Hauptsitzung legt die Antwort unverändert als `review-answer.yaml` ab. Die Vorabprüfung ist eine Hilfe, keine Entscheidung.
 3. `check --step review` (`pruefung/ReviewCheck.kt`) prüft die Antwort und von `maschinell` nur die Form. `review-list`
    (`umsetzung/ReviewList.kt`) schreibt danach `review/<pr>.yaml` mit abgeleiteten Sichten und `nachweis: null` sowie die Kopie
-   `review-stand.yaml` für den Vergleich nach `fix`. Die Befunde aus `maschinell` hängt es nach denen des `pruefer` an
+   `review-stand.yaml` für den Vergleich nach `fix` und den geprüften Commit `review-commit.txt` für die Abnahme. Die Befunde aus `maschinell` hängt es nach denen des `pruefer` an
    (nächste freie IDs, Sicht `aenderungsart`, Schwere und Regel je Zeile: 10 und 12 `hoch` und `CLAUDE.md`, 11 `mittel` und
    `rules/daten.md#previous`). Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag eine ihrer Zeilen (Antwort des `pruefer`
    oder der Vorabprüfung) nicht `nicht betroffen` ist oder ein Befund zu ihr gehört, sonst `nicht-betroffen` mit festem Grund.

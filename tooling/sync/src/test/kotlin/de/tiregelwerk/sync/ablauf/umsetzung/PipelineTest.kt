@@ -730,12 +730,15 @@ class PipelineTest {
     /** Issue #41: Gleiche Eingabe ergibt in zwei getrennten Läufen dieselben Lauf-Dateien und denselben Entwurf in data/. */
     @Test
     fun `zwei Trockenläufe mit gleicher Eingabe ergeben dieselben Dateien`() {
+        // state.json (Zeiten) und review-commit.txt (echter Commit-Hash des Trockenlauf-Repos) hängen von der Uhr ab.
         fun files(root: Path): Map<String, String> {
             Pipeline(root, "r1", fx, schema, today).run(auftrag = "Demo-Kartenterminal aufnehmen")
+            // Der Hash selbst fällt aus dem Vergleich, dass er in beiden Läufen entsteht und echt ist, nicht.
+            assertTrue(root.resolve("runs/r1/review-commit.txt").readText().matches(Regex("[0-9a-f]{40}\n")), "review-commit.txt in $root")
             return listOf("runs/r1", "data", "review")
                 .flatMap { sub ->
                     Files.walk(root.resolve(sub)).use { s -> s.filter { Files.isRegularFile(it) }.toList() }
-                }.filter { it.fileName.toString() != "state.json" }
+                }.filter { it.fileName.toString() !in setOf("state.json", "review-commit.txt") }
                 .associate { root.relativize(it).toString() to it.readText() }
         }
         val first = files(repo)
