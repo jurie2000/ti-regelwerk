@@ -50,7 +50,7 @@ internal object ReviewList {
                 "typ" to "daten",
                 "art" to input.str("art"),
                 "sichten" to sights(answer, findings),
-                "befunde" to findings.map { findingFields(it) },
+                "befunde" to findings.map { f -> findingFields(f) },
             )
         Files.createDirectories(target.parent)
         // `nachweis: null` muss in der Datei stehen (Schema), `RunFiles.yaml` lässt Nullwerte weg.

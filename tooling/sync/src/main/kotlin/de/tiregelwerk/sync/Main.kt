@@ -51,7 +51,7 @@ private const val USAGE =
   prepare [--auftrag-datei <pfad>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
   review-list --run <id> [--root <worktree>]
-  agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
+  agent-input --run <id> --agent <name> [--paket <n>] [--base <ref>] [--root <worktree>]
   package-status --run <id> [--root <worktree>]
   package-close --run <id> --paket <n> [--root <worktree>]
   package-collect --run <id> [--root <worktree>]
@@ -186,9 +186,9 @@ internal val COMMANDS =
                 out.println("${r.findings} Befunde: ${r.list}, Kopie ${r.copy}")
             },
         "agent-input" to
-            Command(listOf("run", "agent"), listOf("paket", "root")) { o, out ->
+            Command(listOf("run", "agent"), listOf("paket", "base", "root")) { o, out ->
                 val paket = o["paket"]?.let { requireNotNull(it.toIntOrNull()) { "--paket muss eine Zahl sein" } }
-                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket))
+                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket, base = o["base"]))
             },
     )
 

@@ -59,6 +59,22 @@ class ReviewListTest : CheckTestBase() {
     }
 
     @Test
+    fun `agent-input nimmt eine andere Basis und lehnt Schalter, Bereiche und andere Agents ab`() {
+        auftrag()
+        state()
+        AgentInput.run(root, "r1", Agent.PRUEFER, runner = git("$file\n"), base = "origin/dev")
+        assertEquals("origin/dev...HEAD", calls.single()[4])
+        listOf("--output=x", "a..b", "-x", "").forEach { base ->
+            val e =
+                assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.PRUEFER, runner = git("$file\n"), base = base) }
+            assertContains(e.message!!, "--base ist kein einfacher Git-Ref")
+        }
+        assertEquals(1, calls.size, "ein ungültiger Ref erreicht git nicht")
+        val other = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.ABNAHME, base = "origin/dev") }
+        assertEquals("--base gilt nur für den pruefer", other.message)
+    }
+
+    @Test
     fun `agent-input ohne PR, ohne Änderung, mit Git-Fehler oder ohne Auftrag ist ein Fehler`() {
         auftrag()
         state(pr = "")

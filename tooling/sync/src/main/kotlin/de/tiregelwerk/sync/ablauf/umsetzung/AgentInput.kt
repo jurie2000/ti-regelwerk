@@ -56,7 +56,7 @@ data class VerifyInput(
 object AgentInput {
     /**
      * Schreibt die Eingabedatei des Agenten (falls er eine hat) und liefert den Auftragstext. [runner] ruft nur für den
-     * `pruefer` `git` auf (geänderte Dateien).
+     * `pruefer` `git` auf (geänderte Dateien gegenüber [base], Standard `origin/main`).
      */
     fun run(
         root: Path,
@@ -64,8 +64,10 @@ object AgentInput {
         agent: Agent,
         paket: Int? = null,
         runner: Runner = SystemRunner,
+        base: String? = null,
     ): String {
         require(paket == null || agent == Agent.EXTRACTOR) { "--paket gilt nur für den extractor" }
+        require(base == null || agent == Agent.PRUEFER) { "--base gilt nur für den pruefer" }
         val worktree = root.toAbsolutePath().normalize()
         val dir = RunFiles.runDir(worktree, runId)
         require(dir.isDirectory()) { "Lauf fehlt: $dir" }
@@ -75,7 +77,7 @@ object AgentInput {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: PackageState.open(dir).firstOrNull() ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
-                Agent.PRUEFER -> listOf("Eingabe: ${ReviewInput.write(worktree, runId, runner)}")
+                Agent.PRUEFER -> listOf("Eingabe: ${ReviewInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)}")
                 Agent.ABNAHME -> emptyList()
             }
         return (head + agentLines).joinToString("\n")

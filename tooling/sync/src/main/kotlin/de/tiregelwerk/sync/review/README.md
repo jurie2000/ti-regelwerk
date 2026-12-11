@@ -14,7 +14,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 1. `agent-input --agent pruefer` (`ablauf/umsetzung/AgentInput.kt`, `umsetzung/ReviewInput.kt`) schreibt `review-input.yaml`: PR-Nummer aus `state.json`, Art aus dem Modus des
    Auftrags und die gegenüber `origin/main` geänderten, noch vorhandenen Dateien unter `data/` (gelöschte fehlen, ein Archiv-Befehl
-   verschiebt sie nach `archive/`). Die Basis `origin/main` ist fest: `preflight` und `propose` stellen sie vorher sicher. Ohne PR (Schritt `pr` fehlt) oder ohne
+   verschiebt sie nach `archive/`). Die Basis ist `origin/main`, mit `--base <ref>` einstellbar wie beim Validator. Ohne PR (Schritt `pr` fehlt) oder ohne
    Änderung bricht der Befehl ab.
 2. Agent `pruefer` (Skill `review-ablauf`) antwortet mit `checkliste` und `befunde`; die Hauptsitzung legt die Antwort
    unverändert als `review-answer.yaml` ab.
