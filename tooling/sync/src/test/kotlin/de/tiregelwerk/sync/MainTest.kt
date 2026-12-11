@@ -212,7 +212,7 @@ class MainTest {
         assertContains(err, "checkliste ohne data/a.yaml")
         assertEquals(1, cli("review-list", "--root", "$root", "--run", "r1").first)
         assertFalse(root.resolve("review").exists())
-        val rows = (1..14).filter { it !in 11..12 }.joinToString(", ") { "$it: ok" }
+        val rows = (1..14).joinToString(", ") { "$it: ok" }
         rd
             .resolve(
                 "review-answer.yaml",

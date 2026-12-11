@@ -26,14 +26,35 @@ internal object ReviewFiles {
 
     val ROWS = ROWS_BY_SIGHT.values.flatMap { it }
 
-    /** Zeilen der Sicht `aenderungsart`, die das Werkzeug ganz oder teilweise entscheidet (`maschinell` in der Eingabe). */
-    val MACHINE_ROWS = ROWS_BY_SIGHT.getValue("aenderungsart")
+    /** Zeilen, zu denen das Werkzeug eine Vorabprüfung liefert (`maschinell` in der Eingabe); alle liegen in der Sicht `aenderungsart`. */
+    val MACHINE_ROWS = setOf(10, 11, 12)
     val MACHINE_VALUES = setOf("ok", "nicht betroffen", "befund")
 
-    /** Arten, die der Modus des Auftrags liefert (`RunFiles.mode`). */
-    val ARTS = setOf("neu", "spec", "korrektur")
+    const val ART_NEU = "neu"
+    const val ART_SPEC = "spec"
+    const val ART_KORREKTUR = "korrektur"
 
-    /** Je Datei die vom Werkzeug entschiedenen Zeilen und ihr Wert; die Form prüft `check --step review`. */
+    /** Arten, die der Modus des Auftrags liefert (`RunFiles.mode`). */
+    val ARTS = setOf(ART_NEU, ART_SPEC, ART_KORREKTUR)
+
+    /** Stichwort in `lastChange.note` eines Fakts, der eine Lücke aus einer unveränderten Quelle füllt. */
+    const val GAP = "Lücke"
+
+    const val DATA = "data/"
+    const val MODEL = "data/model/"
+    const val FACTS = "data/facts/"
+    const val SOURCES = "data/sources/"
+    const val ARCHIVE = "archive/"
+
+    /** Nur diese Verzeichnisse enthalten Einträge, die das Werkzeug prüft (`data/meta.yaml`, `data/LICENSE` nicht). */
+    private val ENTRY_DIRS = listOf(MODEL, FACTS, SOURCES)
+
+    fun isEntryFile(path: String) = ENTRY_DIRS.any { path.startsWith(it) } && path.endsWith(".yaml")
+
+    /** Git-Schalter vor dem Befehl: Pfade mit Umlaut oder Leerzeichen kommen unzitiert zurück. */
+    val GIT_PLAIN = arrayOf("-c", "core.quotePath=false")
+
+    /** Je Datei die Zeilen der Vorabprüfung und ihr Wert; die Form prüft `check --step review`. */
     fun machineRows(input: JsonNode): Map<String, Map<Int, String>> =
         input.list("maschinell").associate { e ->
             val rows = e["antworten"]

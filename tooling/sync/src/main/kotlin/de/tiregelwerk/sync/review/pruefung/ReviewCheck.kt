@@ -18,8 +18,8 @@ private val FIELDS = listOf("id", "sicht", "schwere", "ort", "regel", "befund", 
 
 /**
  * `check --step review`: gleicht die Antwort des `pruefer` (`review-answer.yaml`) mit `review-input.yaml` ab. Jeder
- * geänderte Eintrag hat alle 14 Zeilen, außer den vom Werkzeug entschiedenen (`maschinell`), mit `ok`, `nicht betroffen` oder `befund B-nn`; jeder Befund wird von einer
- * Zeile seiner Sicht genannt, hat einen Fix und einen Ort in `data/`.
+ * geänderte Eintrag hat alle 14 Zeilen mit `ok`, `nicht betroffen` oder `befund B-nn`; jeder Befund wird von einer
+ * Zeile seiner Sicht genannt, hat einen Fix und einen Ort in `data/`. Von der Vorabprüfung (`maschinell`) prüft der Schritt nur die Form.
  */
 internal fun CheckContext.review() {
     val input = read(ReviewFiles.INPUT) ?: return
@@ -29,23 +29,19 @@ internal fun CheckContext.review() {
     val art = input.textAt("art")
     if (art !in ReviewFiles.ARTS) out += "${ReviewFiles.INPUT}: art muss ${ReviewFiles.ARTS.joinToString(", ")} sein (ist: ${show(art)})"
     val files = input.list("changed").map { it.asText() }
-    val machine = machine(input, files)
-    val findings = findings(answer)
-    checklist(answer, files, findings, machine)
+    machine(input, files)
+    checklist(answer, files, findings(answer))
 }
 
-/**
- * `maschinell` der Eingabe: je geänderter Datei die vom Werkzeug entschiedenen Zeilen 10 bis 12 mit ihren Befunden.
- * Diese Zeilen beantwortet der `pruefer` nicht.
- */
+/** Form von `maschinell`: je geänderter Datei die Vorabprüfung der Zeilen 10 bis 12 mit ihren Befunden. */
 private fun CheckContext.machine(
     input: JsonNode,
     files: List<String>,
-): Map<String, Map<Int, String>> {
+) {
     val list = input["maschinell"]
     if (list == null || !list.isArray) {
         out += "${ReviewFiles.INPUT}: Liste `maschinell` fehlt (agent-input erneut ausführen)"
-        return emptyMap()
+        return
     }
     val decided = ReviewFiles.machineRows(input)
     val seen = mutableSetOf<String>()
@@ -61,21 +57,14 @@ private fun CheckContext.machine(
         val rows = entry["antworten"]
         rows?.fieldNames()?.forEach { key ->
             val value = rows[key].textValue()
-            if (key.toIntOrNull()?.let { it in ReviewFiles.MACHINE_ROWS } !=
-                true
-            ) {
-                out += "$at: Zeile ${show(key)} entscheidet das Werkzeug nicht (10 bis 12)"
-            }
-            if (value !in
-                ReviewFiles.MACHINE_VALUES
-            ) {
+            if (key.toIntOrNull() !in ReviewFiles.MACHINE_ROWS) out += "$at: Zeile ${show(key)} gehört nicht zur Vorabprüfung (10 bis 12)"
+            if (value !in ReviewFiles.MACHINE_VALUES) {
                 out += "$at: Zeile ${show(key)}: ${show(value)} ist weder ok, nicht betroffen noch befund"
             }
         }
         machineFindings(at, entry, decided[file].orEmpty())
     }
     (files - seen).forEach { out += "${ReviewFiles.INPUT}: maschinell ohne ${show(it)}" }
-    return decided
 }
 
 /** Jede Zeile mit `befund` hat mindestens einen Befund, jeder Befund gehört zu einer solchen Zeile und hat Ort, Text und Fix. */
@@ -145,7 +134,6 @@ private fun CheckContext.checklist(
     answer: JsonNode,
     files: List<String>,
     findings: Map<String, JsonNode>,
-    machine: Map<String, Map<Int, String>>,
 ) {
     val list = answer["checkliste"]
     if (list == null || !list.isArray) {
@@ -163,7 +151,7 @@ private fun CheckContext.checklist(
         }
         if (file !in files) out += "$at: ist keine geänderte Datei aus ${ReviewFiles.INPUT}"
         if (!seen.add(file)) out += "$at: doppelt"
-        rows(at, entry["antworten"], findings, mentioned, machine[file].orEmpty())
+        rows(at, entry["antworten"], findings, mentioned)
     }
     (files - seen).forEach { out += "${ReviewFiles.ANSWER}: checkliste ohne ${show(it)}" }
     (findings.keys - mentioned).forEach { out += "${ReviewFiles.ANSWER}: Befund $it wird von keiner Checklistenzeile genannt" }
@@ -174,7 +162,6 @@ private fun CheckContext.rows(
     answers: JsonNode?,
     findings: Map<String, JsonNode>,
     mentioned: MutableSet<String>,
-    decided: Map<Int, String>,
 ) {
     if (answers == null || !answers.isObject) {
         out += "$at: antworten fehlt"
@@ -188,10 +175,6 @@ private fun CheckContext.rows(
         .forEach { out += "$at: Zeile ${show(it)} gibt es nicht (1 bis 14)" }
     for (row in ROWS) {
         val node = answers[row.toString()]
-        if (row in decided) {
-            if (node != null) out += "$at: Zeile $row entscheidet das Werkzeug (${ReviewFiles.INPUT}), nicht beantworten"
-            continue
-        }
         if (node == null) {
             out += "$at: Zeile $row fehlt"
             continue

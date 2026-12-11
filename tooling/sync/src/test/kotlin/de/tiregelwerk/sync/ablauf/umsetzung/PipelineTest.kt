@@ -498,9 +498,14 @@ class PipelineTest {
         assertTrue(repo.resolve("runs/r1/review-stand.yaml").readText().contains("status: offen"), "Fixpunkt bleibt der Stand vor fix")
         assertEquals("https://github.com/example/ti-regelwerk/pull/1", latest.pr)
         val input = repo.resolve("runs/r1/review-input.yaml").readText()
+        // Der Trockenlauf-Repo hat kein origin/main, die Basis ist der Stand vor `pr`; neue Dateien, Modus neu: nichts zu melden.
+        val machine =
+            listOf("data/facts/gemSpec_Demo.yaml", "data/model/components/demo-kartenterminal.yaml", "data/sources/gemSpec_Demo.yaml")
         assertEquals(
-            "pr: 1\nart: neu\nchanged:\n- data/facts/gemSpec_Demo.yaml\n- data/model/components/demo-kartenterminal.yaml\n" +
-                "- data/sources/gemSpec_Demo.yaml\n",
+            "pr: 1\nart: neu\nchanged:\n" + machine.joinToString("") { "- $it\n" } + "maschinell:\n" +
+                machine.joinToString(
+                    "",
+                ) { "- eintrag: $it\n  antworten:\n    \"11\": nicht betroffen\n    \"12\": nicht betroffen\n  befunde: []\n" },
             input,
         )
     }

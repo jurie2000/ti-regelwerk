@@ -10,8 +10,8 @@ import java.nio.file.Path
 /**
  * Eingabe des `pruefer` (`agent-input --agent pruefer`): `review-input.yaml` mit PR-Nummer aus `state.json`, Art aus dem
  * Modus des Auftrags und den gegenüber [DEFAULT_BASE] (oder `--base`) geänderten, noch vorhandenen Dateien unter `data/`. Gelöschte
- * Dateien fehlen: Ein Archiv-Befehl verschiebt sie nach `archive/`, dort gibt es nichts zu prüfen. `maschinell` hält je Datei
- * fest, was [ReviewMachine] von den Zeilen 10 bis 12 schon entschieden hat.
+ * Dateien fehlen (ein Archiv-Befehl verschiebt sie nach `archive/`, andere Löschungen meldet [ReviewMachine]); eine Umbenennung
+ * zählt als gelöschte und neue Datei. `maschinell` hält je Datei die Vorabprüfung der Zeilen 10 bis 12 fest.
  */
 internal object ReviewInput {
     const val DEFAULT_BASE = "origin/main"
@@ -32,8 +32,17 @@ internal object ReviewInput {
         val git = Git(runner, "agent-input")
         val changed =
             git
-                .ok(root, "diff", "--name-only", "--diff-filter=d", "$base...HEAD", "--", "data/")
-                .lines()
+                .ok(
+                    root,
+                    *ReviewFiles.GIT_PLAIN,
+                    "diff",
+                    "--name-only",
+                    "--no-renames",
+                    "--diff-filter=d",
+                    "$base...HEAD",
+                    "--",
+                    ReviewFiles.DATA,
+                ).lines()
                 .filter { it.isNotBlank() }
                 .sorted()
         require(changed.isNotEmpty()) { "agent-input: kein geänderter Eintrag in data/ gegenüber $base, nichts zu prüfen" }

@@ -27,4 +27,13 @@ class ReviewSightsTest {
             }
         assertEquals(ReviewFiles.ROWS_BY_SIGHT.mapValues { it.value.toList() }, sights)
     }
+
+    @Test
+    fun `pruefer-md nennt die Vorabprüfung genau bei den Zeilen des Werkzeugs, und sie liegen in der Sicht aenderungsart`() {
+        val section = agent.substringAfter("### Sichten").substringBefore("#### Vorabprüfung")
+        val rows = Regex("""(?m)^(\d+)\. (.*(?:\n    .*)*)""").findAll(section).associate { it.groupValues[1].toInt() to it.groupValues[2] }
+        assertEquals(ReviewFiles.ROWS.toSet(), rows.keys)
+        assertEquals(ReviewFiles.MACHINE_ROWS, rows.filterValues { "Vorabprüfung" in it }.keys)
+        assertTrue(ReviewFiles.MACHINE_ROWS.all { it in ReviewFiles.ROWS_BY_SIGHT.getValue("aenderungsart") })
+    }
 }

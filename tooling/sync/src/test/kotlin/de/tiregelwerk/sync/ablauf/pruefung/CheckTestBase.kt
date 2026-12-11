@@ -58,7 +58,7 @@ abstract class CheckTestBase {
         write(
             "review-answer.yaml",
             "checkliste:\n  - eintrag: data/facts/gemSpec_KT.yaml\n    antworten: {" +
-                (1..14).filter { it !in 11..12 }.joinToString(", ") { "$it: ok" } +
+                (1..14).joinToString(", ") { "$it: ok" } +
                 "}\nbefunde: []\n",
         )
         copyFixtureData(root)
