@@ -9,14 +9,14 @@ prüft nur diese Liste.
 
 1. Alle Gates sind grün, nach dem Fix: `./gradlew check`, Validator auf
    `data/` inklusive PR-Modus, bei Daten der Datenlint (Ergebnisse in
-   `gates.txt`, dessen erste Zeile den geprüften Stand HEAD nennt).
+   `gates.txt`).
 2. Jeder Befund in `review/<pr-nr>.yaml` ist `behoben` mit Nachweis (Commit
    oder Datei) oder `widerlegt` mit einem Beleg, der eine Regel, einen Test
    oder eine Messung nennt. Bei `behoben` zeigt der Diff der Fix-Commits
-   (`fix.diff`) am `ort` die Änderung, die `fix` verlangt. Seit dem Review-Stand
-   (`review-stand.yaml`, lokale Kopie, nicht committet) haben sich in der Datei
-   nur `status` und `nachweis` geändert (Vergleich: `step4.diff`); kein Befund
-   ist hinzugekommen oder entfallen.
+   (`fix.diff`) am `ort` die Änderung, die `fix` verlangt. Seit dem
+   Review-Stand (`review-stand.yaml`, lokale Kopie, nicht committet) haben
+   sich in der Datei nur `status` und `nachweis` geändert (Vergleich:
+   `step4.diff`); kein Befund ist hinzugekommen oder entfallen.
 3. Kein Befund ist nur formal behoben, z. B. Test gelöscht statt repariert,
    Prüfung abgeschaltet, Regel umgangen.
 4. Der PR enthält genau eine Art: `spec`, `korrektur`, `neu`, `archiv`,
@@ -27,8 +27,8 @@ prüft nur diese Liste.
    Art `regeln`.
 7. Nichts außerhalb des Umfangs des PR ist geändert (gesamter Diff:
    `full.diff`); der Fix ändert nichts, das zu keinem Befund gehört.
-8. Der PR-Text (`pr-text.md`) ist vollständig: Art, Anzahl der Befunde je Schwere und
-   Status (keine Einzelbefunde), offene Punkte.
+8. Der PR-Text (`pr-text.md`) ist vollständig: Art, Anzahl der Befunde je
+   Schwere und Status (keine Einzelbefunde), offene Punkte.
 
 ## Ergebnis
 
