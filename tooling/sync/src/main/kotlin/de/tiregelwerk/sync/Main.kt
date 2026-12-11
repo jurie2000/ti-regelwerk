@@ -18,6 +18,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
+import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.scope.umsetzung.summary
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
@@ -44,12 +45,13 @@ private const val USAGE =
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
   assign-ids --run <id> [--root <pfad>]
-  check --run <id> --step <discover|extract|verify> [--root <pfad>]
+  check --run <id> --step <discover|extract|verify|propose|review> [--root <pfad>]
   split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
   find --text <satz> [--root <haupt-checkout>]
   prepare [--auftrag-datei <pfad>] [--root <haupt-checkout>] [--session <pfad>]
   preflight [--root <worktree>] [--session <pfad>]
-  agent-input --run <id> --agent <name> [--paket <n>] [--root <worktree>]
+  review-list --run <id> [--root <worktree>]
+  agent-input --run <id> --agent <name> [--paket <n>] [--base <ref>] [--root <worktree>]
   package-status --run <id> [--root <worktree>]
   package-close --run <id> --paket <n> [--root <worktree>]
   package-collect --run <id> [--root <worktree>]
@@ -178,10 +180,15 @@ internal val COMMANDS =
             Command(listOf("run"), listOf("root")) { o, out ->
                 out.println("verworfen: ${PackageLoop.reset(root(o), o.getValue("run")).joinToString().ifEmpty { "nichts" }}")
             },
+        "review-list" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                val r = ReviewList.list(root(o), o.getValue("run"))
+                out.println("${r.findings} Befunde: ${r.list}, Kopie ${r.copy}")
+            },
         "agent-input" to
-            Command(listOf("run", "agent"), listOf("paket", "root")) { o, out ->
+            Command(listOf("run", "agent"), listOf("paket", "base", "root")) { o, out ->
                 val paket = o["paket"]?.let { requireNotNull(it.toIntOrNull()) { "--paket muss eine Zahl sein" } }
-                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket))
+                out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket, base = o["base"]))
             },
     )
 

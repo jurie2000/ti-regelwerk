@@ -1,0 +1,139 @@
+package de.tiregelwerk.sync.review.pruefung
+
+import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
+import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ROWS
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.ROWS_BY_SIGHT
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles.sightOf
+import java.nio.file.Files
+
+private val FINDING_ID = Regex("B-[0-9]{2,3}")
+private val FINDING_ANSWER = Regex("befund (B-[0-9]{2,3})")
+private val SEVERITIES = setOf("hoch", "mittel", "niedrig")
+private val FIELDS = listOf("id", "sicht", "schwere", "ort", "regel", "befund", "fix")
+
+/**
+ * `check --step review`: gleicht die Antwort des `pruefer` (`review-answer.yaml`) mit `review-input.yaml` ab. Jeder
+ * geänderte Eintrag hat alle 14 Zeilen mit `ok`, `nicht betroffen` oder `befund B-nn`; jeder Befund wird von einer
+ * Zeile seiner Sicht genannt, hat einen Fix und einen Ort in `data/`.
+ */
+internal fun CheckContext.review() {
+    val input = read(ReviewFiles.INPUT) ?: return
+    val answer = read(ReviewFiles.ANSWER) ?: return
+    val pr = input["pr"]
+    if (pr == null || !pr.isInt || pr.asInt() < 1) out += "${ReviewFiles.INPUT}: pr fehlt oder ist keine Zahl"
+    val art = input.textAt("art")
+    if (art !in ReviewFiles.ARTS) out += "${ReviewFiles.INPUT}: art muss ${ReviewFiles.ARTS.joinToString(", ")} sein (ist: ${show(art)})"
+    val files = input.list("changed").map { it.asText() }
+    val findings = findings(answer)
+    checklist(answer, files, findings)
+}
+
+private fun CheckContext.findings(answer: JsonNode): Map<String, JsonNode> {
+    val result = linkedMapOf<String, JsonNode>()
+    val list = answer["befunde"]
+    if (list == null || !list.isArray) {
+        out += "${ReviewFiles.ANSWER}: Liste `befunde` fehlt (leer ist erlaubt: [])"
+        return result
+    }
+    list.forEachIndexed { i, f ->
+        val id = f.textAt("id")
+        val at = "${ReviewFiles.ANSWER}: Befund ${id?.let { show(it) } ?: (i + 1)}"
+        FIELDS.filter { f.textAt(it) == null }.forEach { out += "$at: $it fehlt oder ist kein Text" }
+        if (id != null && !FINDING_ID.matches(id)) out += "$at: id entspricht nicht B-[0-9]{2,3}"
+        val sight = f.textAt("sicht")
+        if (sight != null && sight !in ROWS_BY_SIGHT) out += "$at: sicht ${show(sight)} ist keine Sicht des pruefer"
+        val severity = f.textAt("schwere")
+        if (severity != null && severity !in SEVERITIES) out += "$at: schwere muss hoch, mittel oder niedrig sein"
+        if (f.str("status") != "offen") out += "$at: status muss offen sein"
+        if (f["nachweis"] != null && !f["nachweis"].isNull) out += "$at: nachweis muss null sein"
+        f.textAt("ort")?.let { location(at, it) }
+        if (id != null && result.put(id, f) != null) out += "$at: doppelt"
+    }
+    return result
+}
+
+/** `ort` nennt eine vorhandene Datei in `data/`, danach optional `:<Feld>`; nie Zeilennummern. */
+private fun CheckContext.location(
+    at: String,
+    ort: String,
+) {
+    val path = ort.substringBefore(':')
+    val data = root.resolve("data").normalize()
+    if (!path.startsWith("data/") || root.resolve(path).normalize().let { !it.startsWith(data) || it == data }) {
+        out += "$at: ort muss mit einer Datei unter data/ beginnen (ist: ${show(ort)})"
+    } else if (!Files.isRegularFile(root.resolve(path))) {
+        out += "$at: ort ${show(path)} gibt es nicht"
+    }
+    if (Regex(":[0-9]+$").containsMatchIn(ort)) out += "$at: ort nennt eine Zeilennummer, stattdessen das Feld oder die ID"
+}
+
+private fun CheckContext.checklist(
+    answer: JsonNode,
+    files: List<String>,
+    findings: Map<String, JsonNode>,
+) {
+    val list = answer["checkliste"]
+    if (list == null || !list.isArray) {
+        out += "${ReviewFiles.ANSWER}: Liste `checkliste` fehlt"
+        return
+    }
+    val seen = mutableSetOf<String>()
+    val mentioned = mutableSetOf<String>()
+    list.forEachIndexed { i, entry ->
+        val file = entry.textAt("eintrag")
+        val at = "${ReviewFiles.ANSWER}: checkliste ${file?.let { show(it) } ?: (i + 1)}"
+        if (file == null) {
+            out += "$at: eintrag fehlt"
+            return@forEachIndexed
+        }
+        if (file !in files) out += "$at: ist keine geänderte Datei aus ${ReviewFiles.INPUT}"
+        if (!seen.add(file)) out += "$at: doppelt"
+        rows(at, entry["antworten"], findings, mentioned)
+    }
+    (files - seen).forEach { out += "${ReviewFiles.ANSWER}: checkliste ohne ${show(it)}" }
+    (findings.keys - mentioned).forEach { out += "${ReviewFiles.ANSWER}: Befund $it wird von keiner Checklistenzeile genannt" }
+}
+
+private fun CheckContext.rows(
+    at: String,
+    answers: JsonNode?,
+    findings: Map<String, JsonNode>,
+    mentioned: MutableSet<String>,
+) {
+    if (answers == null || !answers.isObject) {
+        out += "$at: antworten fehlt"
+        return
+    }
+    val known = ROWS.map { it.toString() }.toSet()
+    answers
+        .fieldNames()
+        .asSequence()
+        .filter { it !in known }
+        .forEach { out += "$at: Zeile ${show(it)} gibt es nicht (1 bis 14)" }
+    for (row in ROWS) {
+        val node = answers[row.toString()]
+        if (node == null) {
+            out += "$at: Zeile $row fehlt"
+            continue
+        }
+        val value = node.textValue()
+        if (value == null) {
+            out += "$at: Zeile $row ist kein Text (ok, nicht betroffen oder befund B-nn)"
+            continue
+        }
+        val id = FINDING_ANSWER.matchEntire(value)?.groupValues?.get(1)
+        when {
+            value == "ok" || value == "nicht betroffen" -> Unit
+            id == null -> out += "$at: Zeile $row: ${show(value)} ist weder ok, nicht betroffen noch befund B-nn"
+            id !in findings -> out += "$at: Zeile $row nennt $id, der Befund fehlt in `befunde`"
+            findings.getValue(id).textAt("sicht") != sightOf(row) ->
+                out += "$at: Zeile $row nennt $id, dessen sicht ist nicht ${sightOf(row)}"
+            else -> mentioned += id
+        }
+    }
+}

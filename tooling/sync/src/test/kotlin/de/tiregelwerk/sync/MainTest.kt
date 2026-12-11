@@ -78,14 +78,14 @@ class MainTest {
     @Test
     fun `agent-input gibt den Auftrag aus, Fehler enden mit 1 bzw 2`() {
         cli(*base())
-        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "pruefer")
+        val (code, out, _) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme")
         assertEquals(0, code)
         assertContains(out, "Lauf-ID: r1")
         val (unknown, _, err) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "nix")
         assertEquals(1, unknown)
         assertContains(err, "Unbekannter Agent")
         assertEquals(2, cli("agent-input", "--root", "$root", "--run", "r1").first)
-        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "pruefer", "--paket", "zwei")
+        val (notNumber, _, numberErr) = cli("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme", "--paket", "zwei")
         assertEquals(1, notNumber)
         assertContains(numberErr, "--paket muss eine Zahl sein")
         val text = root.resolve("runs/r1/text/s").also { it.createDirectories() }
@@ -192,5 +192,32 @@ class MainTest {
         val (code, _, err) = cli(*base())
         assertEquals(3, code)
         assertContains(err, "state.json")
+    }
+
+    @Test
+    fun `check step review und review-list melden Fehler mit 1 und schreiben bei Erfolg die Liste`() {
+        val rd = root.resolve("runs/r1").also { it.createDirectories() }
+        val entry = root.resolve("data/a.yaml").also { it.parent.createDirectories() }.also { it.writeText("id: a\n") }
+        rd
+            .resolve(
+                "state.json",
+            ).writeText("{\"runId\":\"r1\",\"steps\":[],\"status\":\"running\",\"pr\":\"https://github.com/o/r/pull/4\"}")
+        rd.resolve("review-input.yaml").writeText("pr: 4\nart: korrektur\nchanged: [data/a.yaml]\n")
+        rd.resolve("review-answer.yaml").writeText("checkliste: []\nbefunde: []\n")
+        val (bad, _, err) = cli("check", "--root", "$root", "--run", "r1", "--step", "review")
+        assertEquals(1, bad)
+        assertContains(err, "checkliste ohne data/a.yaml")
+        assertEquals(1, cli("review-list", "--root", "$root", "--run", "r1").first)
+        assertFalse(root.resolve("review").exists())
+        val rows = (1..14).joinToString(", ") { "$it: ok" }
+        rd
+            .resolve(
+                "review-answer.yaml",
+            ).writeText("checkliste:\n  - eintrag: ${root.relativize(entry)}\n    antworten: {$rows}\nbefunde: []\n")
+        assertEquals(0, cli("check", "--root", "$root", "--run", "r1", "--step", "review").first)
+        val (ok, out, _) = cli("review-list", "--root", "$root", "--run", "r1")
+        assertEquals(0, ok)
+        assertContains(out, "0 Befunde")
+        assertTrue(root.resolve("review/4.yaml").exists())
     }
 }
