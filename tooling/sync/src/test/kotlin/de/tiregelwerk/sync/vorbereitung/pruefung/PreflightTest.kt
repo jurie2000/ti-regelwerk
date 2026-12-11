@@ -136,6 +136,49 @@ class PreflightTest : VorbereitungTestBase() {
     }
 
     @Test
+    fun `registrierte Worktrees mit Umlaut und Leerzeichen im Namen stören nicht`() {
+        git(main, "worktree", "add", "--quiet", "--detach", "${main.resolve(".claude/worktrees/lauf äö 1")}", "origin/main")
+        assertEquals(wt.toRealPath(), preflight())
+    }
+
+    @Test
+    fun `ein registrierter Worktree außerhalb von claude worktrees wird gemeldet`() {
+        git(main, "worktree", "add", "--quiet", "--detach", "${main.resolve(".claude/agents/wt")}", "origin/main")
+        assertContains(failure(), ".claude/agents/wt")
+    }
+
+    @Test
+    fun `ein nicht mehr vorhandener Worktree nimmt nichts mehr aus`() {
+        val gone = main.resolve(".claude/worktrees/weg")
+        git(main, "worktree", "add", "--quiet", "--detach", "$gone", "origin/main")
+        gone.toFile().deleteRecursively()
+        gone.createDirectories().resolve("fremd.md").writeText("x\n")
+        assertContains(failure(), ".claude/worktrees/weg")
+    }
+
+    @Test
+    fun `scheitert git worktree list bei der Prüfung unversionierter Dateien, nennt die Meldung den Befehl`() {
+        val calls = mutableListOf<Int>()
+        var n = 0
+        val recording =
+            Runner { d, c ->
+                SystemRunner.run(d, c).also {
+                    if ("--porcelain" in c) calls += n
+                    n++
+                }
+            }
+        Preflight(recording, home = home).run(wt, null)
+        val last = calls.last()
+        n = 0
+        val failing = Runner { d, c -> if (n++ == last) ProcResult(1, "", "kaputt") else SystemRunner.run(d, c) }
+
+        val message = assertThrows<IllegalArgumentException> { Preflight(failing, home = home).run(wt, null) }.message!!
+
+        assertContains(message, "git worktree list --porcelain")
+        assertContains(message, "kaputt")
+    }
+
+    @Test
     fun `disableAllHooks im Projekt und im Benutzerverzeichnis wird gemeldet`() {
         mainFile(".claude/settings.local.json", "{\"disableAllHooks\": true}")
         home

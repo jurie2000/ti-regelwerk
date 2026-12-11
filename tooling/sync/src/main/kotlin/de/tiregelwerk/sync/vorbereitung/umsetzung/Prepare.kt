@@ -41,7 +41,8 @@ class Prepare(
 
     /**
      * [auftragDatei] ist der fertige Auftrag aus `klaeren`; ohne sie gilt `spec` über alle Quellen. Wirft
-     * `IllegalArgumentException` oder `IOException`; entsteht schon ein Worktree, nennt die Meldung ihn.
+     * `IllegalArgumentException` oder `IOException`; entsteht schon ein Worktree, wird er wieder entfernt (`withCleanup`), nur
+     * bei Misserfolg nennt die Meldung ihn samt Befehl.
      */
     fun run(
         root: Path,
@@ -77,6 +78,10 @@ class Prepare(
             throw IllegalArgumentException("${e.message}\n${cleanup(main, worktree)}", e)
         } catch (e: IOException) {
             throw IOException("${e.message}\n${cleanup(main, worktree)}", e)
+        } catch (e: RuntimeException) {
+            // Anderer Typ: der Worktree wird trotzdem entfernt, die Ausnahme bleibt unverändert.
+            cleanup(main, worktree)
+            throw e
         }
     }
 

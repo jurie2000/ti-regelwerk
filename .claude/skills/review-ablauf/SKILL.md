@@ -53,8 +53,8 @@ Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, da
 ### 2. Review (eine Runde)
 
 **Code:** Code-Review mit Basis `origin/main` und der Review-Pipeline der Person, die den PR bearbeitet
-(`CONTRIBUTING.md`). `/code-review` immer mit der PR-Nummer als Ziel aufrufen (`/code-review medium <pr>`): Im Haupt-Checkout
-ist `HEAD` gleich `origin/main`, der Lauf liefert sonst eine leere Liste, die wie „keine Befunde“ aussieht, aber „nichts geprüft“ heißt. Ergebnis: jede Code-Sicht (`tests`, `performance`,
+(`CONTRIBUTING.md`). Die Pipeline immer mit der PR-Nummer als Ziel aufrufen, nie mit dem Stand des Haupt-Checkouts: Dort ist `HEAD` gleich
+`origin/main`, der Lauf liefert sonst eine leere Liste, die wie „keine Befunde“ aussieht, aber „nichts geprüft“ heißt. Ergebnis: jede Code-Sicht (`tests`, `performance`,
 `clean-code`, `sicherheit`, `architektur`, `observability`) ist `geprueft` oder `nicht-betroffen` mit Grund. Deckt die
 Pipeline eine Sicht nicht ab, prüft die Hauptsitzung sie selbst anhand der Checkliste. Review-Agents laufen nur hier und
 nur bei Code-PRs, nie bei Daten-PRs und nie im Pflege-Lauf. Jedem Review-Agent aus `.claude/rechte.md` den Abschnitt

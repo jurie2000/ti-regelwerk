@@ -92,6 +92,7 @@ class PrepareTest : VorbereitungTestBase() {
         assertContains(message, "keywords sind 1, erwartet 3 bis 10")
         assertContains(message, "Worktree $prepared entfernt.")
         assertFalse(prepared.exists())
+        assertFalse(git(main, "worktree", "list").out.contains("repo-sync-20261207"))
     }
 
     @Test
@@ -119,6 +120,7 @@ class PrepareTest : VorbereitungTestBase() {
 
         assertContains(e.message!!, "Worktree $prepared entfernt.")
         assertFalse(prepared.exists())
+        assertFalse(git(main, "worktree", "list").out.contains("repo-sync-20261207"))
     }
 
     @Test
@@ -154,6 +156,44 @@ class PrepareTest : VorbereitungTestBase() {
 
         assertContains(message, "Worktree ohne Laufstatus: $prepared. Entfernen: git -C ${main.toRealPath()} worktree remove --force")
         assertTrue(prepared.exists())
+    }
+
+    @Test
+    fun `scheitert das Entfernen nach einem IOException, nennt die Meldung den Worktree und den Befehl`() {
+        val file = auftragDatei("mode: spec\narea: x\nkeywords: []\nsourceHints: []\nids: []\n")
+        file.toFile().setReadable(false)
+        assumeFalse(Files.isReadable(file), "läuft als root, die Datei bleibt lesbar")
+        val failing = Runner { dir, cmd -> if ("remove" in cmd) ProcResult(1, "", "gesperrt") else SystemRunner.run(dir, cmd) }
+
+        val e =
+            assertThrows<IOException> {
+                Prepare(failing, Preflight(failing, home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") }).run(main, file)
+            }
+
+        assertContains(e.message!!, "Worktree ohne Laufstatus: $prepared. Entfernen: git -C ${main.toRealPath()} worktree remove --force")
+    }
+
+    @Test
+    fun `jede andere RuntimeException entfernt den Worktree und bleibt unverändert`() {
+        val boom = IllegalStateException("kaputt")
+        val failing =
+            Runner { dir, cmd ->
+                if ("ls-files" in cmd &&
+                    "--exclude-standard" !in cmd
+                ) {
+                    throw boom
+                } else {
+                    SystemRunner.run(dir, cmd)
+                }
+            }
+
+        val e =
+            assertThrows<IllegalStateException> {
+                Prepare(failing, Preflight(failing, home = home), clock = { Instant.parse("2026-12-07T05:00:00Z") }).run(main)
+            }
+
+        assertEquals(boom, e)
+        assertFalse(prepared.exists())
     }
 
     @Test

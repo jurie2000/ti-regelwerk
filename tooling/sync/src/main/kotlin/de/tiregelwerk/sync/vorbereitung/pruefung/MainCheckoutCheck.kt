@@ -56,20 +56,28 @@ internal class MainCheckoutCheck(
         val worktrees = otherWorktrees(main)
         val untracked =
             files(main, "--others")
-                .map { main.resolve(it).toAbsolutePath().normalize() }
+                .map { main.resolve(it).normalize() }
                 .filterNot { it.name == ".DS_Store" || isSettings(it) || worktrees.any(it::startsWith) }
         if (untracked.isEmpty()) return emptyList()
         return listOf("Unversionierte Dateien im Haupt-Checkout: ${untracked.joinToString()}. Abhilfe: entfernen oder per PR aufnehmen")
     }
 
-    /** Registrierte Worktrees außer dem Haupt-Checkout: ihr Inhalt wirkt nicht in der Sitzung des Haupt-Checkouts. */
-    private fun otherWorktrees(main: Path) =
-        git
+    /**
+     * Registrierte, noch vorhandene Worktrees unter `.claude/worktrees/` des Haupt-Checkouts: ihr Inhalt wirkt nicht in der
+     * Sitzung des Haupt-Checkouts. Anderswo (etwa `.claude/agents/`) gilt keine Ausnahme.
+     */
+    private fun otherWorktrees(main: Path): List<Path> {
+        val allowed = main.resolve(".claude/worktrees")
+        return git
             .ok(main, "worktree", "list", "--porcelain")
-            .lines()
-            .filter { it.startsWith("worktree ") }
-            .map { Path.of(it.removePrefix("worktree ")).toAbsolutePath().normalize() }
-            .filter { it != main }
+            .split("\n\n")
+            .filterNot { block -> block.lines().any { it.startsWith("prunable") } }
+            .mapNotNull { block -> block.lines().firstOrNull { it.startsWith("worktree ") }?.removePrefix("worktree ") }
+            .map { Path.of(it) }
+            .filter { it.isDirectory() }
+            .map { it.toRealPath() }
+            .filter { it != main && it.startsWith(allowed) }
+    }
 
     private fun isSettings(file: Path) = file.name.startsWith("settings") && file.name.endsWith(".json")
 
