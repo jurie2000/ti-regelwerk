@@ -2,6 +2,7 @@ package de.tiregelwerk.sync.sourcescheck.umsetzung
 
 import com.sun.net.httpserver.HttpServer
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.sha256Hex
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -53,6 +54,7 @@ class SourcesCheckTest {
         serve("/docs/gemSpec_KT_V3.1.0/", "text/html", html("gemSpec_KT"))
         serve("/docs/gemSpec_KT_V3.1.0/nav", "text/html", html("gemSpec_KT", nav = "anderes Menü"))
         serve("/versionslos/", "text/html", html("Ohne Nummer"))
+        serve("/leer/gemSpec_L_V1.0.0", "text/html", "<html><body><nav>Menü</nav></body></html>".toByteArray())
         serve("/titel/", "text/html", html("gemSpec_X Version 2.0.1"))
         serve("/doc.pdf", "application/pdf", byteArrayOf(1, 2, 3))
         serve("/p/gemSpec_P_V1.0.0", "application/pdf", "%PDF-1.7 Inhalt".toByteArray())
@@ -232,6 +234,50 @@ class SourcesCheckTest {
     fun `Navigation fließt nicht in den Hash ein, PDF-Bytes schon`() {
         assertEquals(check("/docs/gemSpec_KT_V3.1.0/").sha256, check("/docs/gemSpec_KT_V3.1.0/nav").sha256)
         assertNotEquals(check("/docs/gemSpec_KT_V3.1.0/").sha256, check("/doc.pdf").sha256)
+    }
+
+    @Test
+    fun `der Hash hängt am Text, nicht am Markup, Leerraum oder an Stil und Skript`() {
+        fun hash(html: String) = SourcesChecker.hashOf(html.toByteArray(), true)
+        val old = "<html><body><h1>1 Titel</h1><p>Das Terminal MUSS <b>alpha</b> tun.</p><p>Zweiter Satz.</p></body></html>"
+        val reissued =
+            "<!doctype html><html><head><style>p{}</style><script>var t=1;</script></head><body><header>Kopf</header>\n" +
+                "<h1>1   Titel</h1>\n<p>Das Terminal MUSS <strong>alpha</strong>\n tun.</p>\n<p>Zweiter Satz.</p><footer>Fuß</footer></body></html>"
+        assertEquals(hash(old), hash(reissued))
+        assertNotEquals(hash(old), hash(old.replace("alpha", "beta")))
+        assertNotEquals(hash(old), hash(old.replace("MUSS", "SOLL")))
+    }
+
+    @Test
+    fun `Störelemente im body, Kommentare und geschützte Leerzeichen ändern den Hash nicht`() {
+        fun hash(html: String) = SourcesChecker.hashOf(html.toByteArray(), true)
+        val plain = hash("<html><body><p>a b</p></body></html>")
+        for (noise in listOf(
+            "<nav>Menü</nav>",
+            "<aside>Rand</aside>",
+            "<script>var x=1</script>",
+            "<style>p{}</style>",
+            "<!-- c -->",
+            "<footer>Fuß</footer>",
+        )) {
+            assertEquals(plain, hash("<html><body>$noise<p>a b</p></body></html>"), noise)
+        }
+        assertEquals(plain, hash("<html><body><p>a&nbsp;b</p></body></html>"))
+        assertNotEquals(plain, hash("<html><body><p>a  c</p></body></html>"))
+    }
+
+    @Test
+    fun `der Hash des Textes ist ein fester Wert`() {
+        val html = "<html><body><h1>1 Titel</h1><p>Das Terminal MUSS alpha tun.</p></body></html>".toByteArray()
+        assertEquals(SourcesChecker.hashOf(html, true), sha256Hex("1 Titel Das Terminal MUSS alpha tun.".toByteArray()))
+    }
+
+    @Test
+    fun `eine Seite ohne sichtbaren Text ist unklar und kein fester Hash`() {
+        val r = check("/leer/gemSpec_L_V1.0.0")
+        assertEquals("unklar", r.status)
+        assertEquals("Seite ohne sichtbaren Text", r.note)
+        assertEquals(null, r.sha256)
     }
 
     @Test

@@ -189,7 +189,7 @@ schritte:
       - "`scope.yaml` ändert sich nach dem Nachziehen -> waiting_for_human"
       - "`check --step propose` meldet etwas -> Regel `check` (`verfasser.propose`)"
       - "Offene Punkte erst aus den Quellen beantworten (`klaerungsrunde`)"
-      - "Kein Kandidat weicht vom Bestand ab -> done, kein PR (Modus korrektur: waiting_for_human). Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
+      - "Kein Kandidat weicht vom Bestand ab (auch nicht, wenn nur `abweichend` bei gleicher Version bleibt; `proposal.md` im Bericht nennen) -> done, kein PR (Modus korrektur: waiting_for_human). Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird."
 
   # Erklärung: tooling/sync/src/main/kotlin/de/tiregelwerk/sync/validate/README.md
   - id: validate

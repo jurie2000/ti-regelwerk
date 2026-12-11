@@ -6,6 +6,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.Page
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.describe
 import de.tiregelwerk.sync.gemeinsam.umsetzung.sha256Hex
+import org.jsoup.Jsoup
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
@@ -74,7 +75,11 @@ class SourcesChecker(
         return try {
             val page = fetcher.fetch(URI.create(source.url), "Quelle ${source.id}")
             val version = resolveVersion(page)
-            val hash = hashOf(page.body, page.isHtml)
+            val text = if (page.isHtml) visibleText(page.text()) else null
+            if (text != null && text.isBlank()) {
+                return result("unklar", page.finalUri.toString(), version, null, "Seite ohne sichtbaren Text")
+            }
+            val hash = if (text != null) hashOfText(text) else sha256Hex(page.body)
             if (version != null) onPage(source, page)
             when {
                 version == null -> result("unklar", page.finalUri.toString(), null, hash, "Version nicht auflösbar")
@@ -108,11 +113,22 @@ class SourcesChecker(
     }
 
     companion object {
-        /** HTML ohne Navigation, Kopf, Fuß, Skripte und Stile (ändert sich ohne inhaltliche Änderung); PDF: rohe Bytes. */
+        /**
+         * HTML: Hash des Textes ohne Navigation, Kopf, Fuß, Seitenleiste, Skripte und Stile, Leerraum normiert. Eine neu
+         * veröffentlichte Seite mit anderem Markup, aber gleichem Text, behält so ihren Hash. PDF: rohe Bytes.
+         */
         fun hashOf(
             body: ByteArray,
             html: Boolean,
-        ): String = sha256Hex(if (html) NOISE.replace(String(body, Charsets.UTF_8), "").toByteArray(Charsets.UTF_8) else body)
+        ): String = if (html) hashOfText(visibleText(String(body, Charsets.UTF_8))) else sha256Hex(body)
+
+        private fun hashOfText(text: String): String = sha256Hex(text.toByteArray(Charsets.UTF_8))
+
+        private fun visibleText(html: String): String {
+            val doc = Jsoup.parse(html)
+            doc.select("nav, header, footer, aside, script, style").remove()
+            return doc.body().text()
+        }
 
         /** Dateiname der geladenen Quelle unter `runs/<id>/raw/`. */
         fun rawName(
@@ -123,11 +139,6 @@ class SourcesChecker(
         private val VERSION = Regex("""[_/]V?(\d+\.\d+\.\d+(?:-\d+)?)(?![\d.])""")
         private val TITLE_VERSION = Regex("""(?<![\d.])(\d+\.\d+\.\d+(?:-\d+)?)(?![\d.])""")
         private val TITLE = Regex("""<title[^>]*>(.*?)</title>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-        private val NOISE =
-            Regex(
-                """<(nav|header|footer|script|style)\b.*?</\1>""",
-                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-            )
     }
 }
 

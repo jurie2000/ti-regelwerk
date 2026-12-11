@@ -14,7 +14,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 Zerlegt werden neue und geänderte Quellen, bei `korrektur` auch unveränderte. Script `sections` (`umsetzung/Sections.kt`, `DocMeta.kt`, `Requirements.kt`).
 
-- Zerlegt wird die Datei aus `raw/<quelle>.html|pdf`, die `sources-check` geladen hat. Ihr Hash muss zu `sources.yaml` passen, sonst bricht der Schritt ab. Nur wenn `raw/` fehlt (früherer Lauf), wird die Quelle erneut abgerufen.
+- Zerlegt wird die Datei aus `raw/<quelle>.html|pdf`, die `sources-check` geladen hat. Ihr Hash muss zu `sources.yaml` passen, sonst bricht der Schritt ab (ein Lauf, dessen `sources.yaml` mit einem älteren Hash-Verfahren entstand, beginnt mit `sources-check` neu). Nur wenn `raw/` fehlt (früherer Lauf), wird die Quelle erneut abgerufen.
 - Verzeichnisse ohne Anforderung (Abbildungs-, Tabellenverzeichnis, Referenzierte Dokumente, Literatur, Dokumentenhistorie) bekommen in `toc.yaml` `skip` mit Grund und liegen in keinem Arbeitspaket. Der Prüfbericht nennt sie. Glossar und Abkürzungen bleiben.
 
 ## Prüfung

@@ -31,7 +31,7 @@ dass ein neuer Fakt denselben Typ trägt wie die geänderten Einträge des PR.
 
 `check --step propose` prüft, ob der Entwurf zum Lauf passt: Jeder belegte Kandidat steht als Fakt mit der vergebenen ID da
 (oder `proposal.md` nennt die Kandidaten- oder Fakt-ID unter Folgelauf oder Entscheidung, eine Dopplung in einer Zeile mit „Weggelassen“), die Aussage ist die übernommene, der `locator` der aus
-`verified.yaml`, `lastChange.type` der Modus des Laufs und bei `spec` der alte Fakt `entfallen`. Fakt-IDs, die `assign-ids` nicht
+`verified.yaml`, `lastChange.type` der Modus des Laufs und bei `spec` der alte Fakt `entfallen`. Hat die Quelle laut `sources.yaml` dieselbe Version wie im Bestand, ist `abweichend` im Modus `spec` kein neuer Fakt: Der Kandidat muss in `proposal.md` genannt sein (eigener `korrektur`-Lauf); auch ein in `data/` geschriebener neuer Fakt oder `entfallen` wird dann gemeldet. Fehlt `sources.yaml` oder der Eintrag der Quelle, gilt wie bisher die neue Version. Weicht bei gleicher Version nur der Hash ab (Verfahrenswechsel, neu veröffentlichte Seite) und der Text nicht, zieht ein eigener `korrektur`-PR nur `sha256` und `retrieved` der Quelle nach (`revision` +1, `note`), die Fakten bleiben unverändert. Fakt-IDs, die `assign-ids` nicht
 vergeben hat, ein abweichender `factPrefix` und eine `proposal.md` mit falschen oder leeren Abschnitten werden gemeldet. Die Prüfung läuft gleich nach dem Agenten; Änderungen aus dem Review (`fix`) wertet sie nicht. Schema,
 Reihenfolge und Textregeln prüft weiter der Validator in `validate`, die fachliche Prüfung bleibt in `review`.
 
