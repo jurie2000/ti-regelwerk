@@ -271,6 +271,8 @@ class PrTest {
 
         git("checkout", "-q", "main")
         git("branch", "-D", "sync/spec-2026-12-07-kartenterminal-und-konnektor")
+        // Der zweite Commit ist nur in derselben Sekunde mit dem ersten identisch; sonst lehnt das Remote den Push als non-fast-forward ab.
+        git("push", "origin", "--delete", "sync/spec-2026-12-07-kartenterminal-und-konnektor")
         repo.resolve("data/a.yaml").writeText("a: 2\n")
         repo
             .resolve("data/facts")
