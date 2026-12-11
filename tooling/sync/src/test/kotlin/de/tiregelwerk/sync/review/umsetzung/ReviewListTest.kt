@@ -131,7 +131,13 @@ class ReviewListTest : CheckTestBase() {
     fun `ohne Befunde ist die Liste leer und gültig, eine Sicht gilt als geprüft, wenn ein Eintrag sie berührt`() {
         val other = "data/model/components/b.yaml"
         prepare(entries = listOf(file, other))
-        // Zweiter Eintrag: Zeilen 8 und 9 nicht betroffen; der erste beantwortet sie mit ok.
+        // Erster Eintrag: Zeilen 8 und 9 nicht betroffen; der zweite beantwortet sie mit ok, die Sicht gilt als geprüft.
+        val partly = (1..14).joinToString(", ") { "$it: ${if (it in 8..9) "nicht betroffen" else "ok"}" }
+        val all = (1..14).joinToString(", ") { "$it: ok" }
+        write(
+            "review-answer.yaml",
+            "checkliste:\n  - eintrag: $file\n    antworten: {$partly}\n  - eintrag: $other\n    antworten: {$all}\nbefunde: []\n",
+        )
         ReviewList.list(root, "r1")
         val tree = RunFiles.yaml.readTree(root.resolve("review/7.yaml").toFile())
         assertEquals(0, tree["befunde"].size())
