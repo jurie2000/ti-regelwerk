@@ -75,7 +75,11 @@ class SourcesChecker(
         return try {
             val page = fetcher.fetch(URI.create(source.url), "Quelle ${source.id}")
             val version = resolveVersion(page)
-            val hash = hashOf(page.body, page.isHtml)
+            val text = if (page.isHtml) visibleText(page.text()) else null
+            if (text != null && text.isBlank()) {
+                return result("unklar", page.finalUri.toString(), version, null, "Seite ohne sichtbaren Text")
+            }
+            val hash = if (text != null) hashOfText(text) else sha256Hex(page.body)
             if (version != null) onPage(source, page)
             when {
                 version == null -> result("unklar", page.finalUri.toString(), null, hash, "Version nicht auflösbar")
@@ -116,7 +120,9 @@ class SourcesChecker(
         fun hashOf(
             body: ByteArray,
             html: Boolean,
-        ): String = sha256Hex(if (html) visibleText(String(body, Charsets.UTF_8)).toByteArray(Charsets.UTF_8) else body)
+        ): String = if (html) hashOfText(visibleText(String(body, Charsets.UTF_8))) else sha256Hex(body)
+
+        private fun hashOfText(text: String): String = sha256Hex(text.toByteArray(Charsets.UTF_8))
 
         private fun visibleText(html: String): String {
             val doc = Jsoup.parse(html)

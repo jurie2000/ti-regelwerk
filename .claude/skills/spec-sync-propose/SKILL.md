@@ -27,16 +27,16 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 ## Arbeitsschritte
 
 1. **Compare:** `change` aus `fact-ids.yaml` übernehmen: `gleich` · `neu` · `abweichend` (Aussage weicht vom Fakt mit
-   derselben ID ab; du entscheidest `spec` oder `korrektur` nach dem Modus des Laufs) · dazu `entfällt` (Fakt im Bestand,
+   derselben ID ab; du entscheidest `spec` oder `korrektur` nach Modus des Laufs und Version der Quelle, siehe `spec`) · dazu `entfällt` (Fakt im Bestand,
    in der neuen Version nicht mehr da; das Werkzeug kennt es nicht).
 2. **Entwurf je Modus** (ein Lauf, ein Modus):
    - `neu`: Quelle (`factPrefix` aus `proposedPrefixes`, unverändert; vorhandene nie ändern), Fakten, Modell-Einträge. Status
      `offen` oder `plausibel`; `bestätigt` nur, wenn ein Fakt die Aussage direkt trägt.
-   - `spec`: nur bei einer neuen Fassung der Quelle (`sources.yaml`: andere `newVersion` als `oldVersion`). Hat die Quelle dieselbe Version
-     (auch bei anderem Hash), hat sich die TI nicht geändert: `abweichend` ist dann kein `spec`, der Kandidat kommt nur in `proposal.md`
-     unter „Folgelauf“ (eigener `korrektur`-Lauf), `check --step propose` verlangt diese Nennung. Neue Fakten mit neuen IDs, alte `entfallen`. Betroffene Modell-Einträge: alten Stand nach
-     `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`: alter Fakt `id` auf
-     `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
+   - `spec`, neue Version (`sources.yaml`: `newVersion` ungleich `oldVersion`): neue Fakten mit neuen IDs, alte `entfallen`. Betroffene
+     Modell-Einträge: alten Stand nach `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`:
+     alter Fakt `id` auf `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
+   - `spec`, gleiche Version (auch bei anderem Hash): die TI hat sich nicht geändert, `abweichend` ist kein `spec`. Der Kandidat kommt nur in `proposal.md`
+     unter „Folgelauf“ (eigener `korrektur`-Lauf), kein neuer Fakt in `data/`. Fehlt `sources.yaml` oder `oldVersion`, gilt die neue Version.
    - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und unveränderter Gültigkeit (`validFrom`, `validUntil`).
      *Berichtigen*: nur Fakten ändern, die der Auftrag meint (`ids` in `auftrag.yaml`, sonst der Bereich) und denen die Quelle
      widerspricht. Die `id` bleibt (die neue ID aus `fact-ids.yaml` bleibt ungenutzt). Umformulierungen: „Geprüft, unverändert“.
@@ -120,6 +120,6 @@ Schlecht: Status `bestätigt` ohne tragenden Fakt. Aussage aus `nicht_belegt` od
 ## Abbruchregeln
 
 - Mehr als 40 geänderte Dateien: nur die ersten sinnvollen Einheiten vorschlagen, den Rest unter Offene Punkte.
-- Kein Kandidat weicht vom Bestand ab: nichts ändern, Lauf `done` ohne PR. Bei `korrektur`: `waiting_for_human`. Als Abweichung zählt
-  auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird. Alle anderen `neu`-Kandidaten stehen unter „Folgelauf“.
+- Kein Kandidat weicht vom Bestand ab (auch nicht, wenn nur `abweichend` bei gleicher Version bleibt): nichts ändern, Lauf `done` ohne PR. Bei
+  `korrektur`: `waiting_for_human`. Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird. Alle anderen `neu`-Kandidaten stehen unter „Folgelauf“.
 - Nichts löschen (Altes nur per `archive`-Befehl), kein `git push`, kein `gh`, keine Netzzugriffe.

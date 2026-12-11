@@ -57,8 +57,8 @@ Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, da
 `origin/main`, der Lauf liefert sonst eine leere Liste, die wie „keine Befunde“ aussieht, aber „nichts geprüft“ heißt. Ergebnis: jede Code-Sicht (`tests`, `performance`,
 `clean-code`, `sicherheit`, `architektur`, `observability`) ist `geprueft` oder `nicht-betroffen` mit Grund. Deckt die
 Pipeline eine Sicht nicht ab, prüft die Hauptsitzung sie selbst anhand der Checkliste. Review-Agents laufen nur hier und
-nur bei Code-PRs, nie bei Daten-PRs und nie im Pflege-Lauf. Das Profil `reviewer` bleibt streng (keine Pipes und keine Verkettung, Schutz gegen Prompt-Injection im PR). Was ein Agent deshalb nicht prüfen kann
-(repoweite `grep`s, Suchen mit Verkettung), nennt er „nicht geprüft“, die Hauptsitzung macht es selbst. Jedem Review-Agent aus `.claude/rechte.md` den Abschnitt
+nur bei Code-PRs, nie bei Daten-PRs und nie im Pflege-Lauf. Das Profil `reviewer` bleibt streng (`.claude/rechte.md`): mehrere Suchbegriffe heißt mehrere Aufrufe. Was das Profil nicht erlaubt (Pipes,
+Verkettung), nennt der Agent „nicht geprüft“, die Hauptsitzung macht es selbst. Jedem Review-Agent aus `.claude/rechte.md` den Abschnitt
 „Für alle Profile“ und das Profil `reviewer` in den Auftrag schreiben. Merge-Kriterien: `rules/review-code.md`, nicht die
 Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schritte 3 bis 5).
 

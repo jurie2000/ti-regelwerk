@@ -13,10 +13,11 @@ Skill `review-ablauf` (`.claude/skills/review-ablauf/SKILL.md`):
 3. **Fix** aller Befunde, oder `widerlegt` mit Beleg.
 4. **Abnahme** durch den Agent `abnahme` (`rules/abnahme.md`), danach Merge nach menschlicher Freigabe.
 
-**PRs nicht stapeln:** Ein PR zielt auf `main` und wird gemergt, bevor der nächste beginnt. `validate.yml` läuft nur für PRs gegen `main`
+## PRs nicht stapeln
+
+Ein PR zielt auf `main` und wird gemergt, bevor der nächste beginnt. `validate.yml` läuft nur für PRs gegen `main`
 (`opened`, `synchronize`, `reopened`), ein gestapelter PR bekäme keine CI. Nach dem Squash-Merge müssten die Folge-Branches außerdem per
-`git rebase --onto` neu aufgesetzt und mit `--force-with-lease` gepusht werden. Die CodeQL-Läufe starten beim Wiedereröffnen eines PR nicht;
-sie starten mit dem nächsten Push.
+`git rebase --onto` neu aufgesetzt und mit `--force-with-lease` gepusht werden.
 
 ## Skills schreiben
 

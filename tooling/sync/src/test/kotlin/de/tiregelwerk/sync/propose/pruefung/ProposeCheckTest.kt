@@ -110,8 +110,70 @@ class ProposeCheckTest : CheckTestBase() {
         ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
         facts(fact("F-KT-001", text = "Alt."))
         assertTrue("hat keine neue Version, abweichend ist kein spec" in check(), check())
+        assertTrue("## Folgelauf\n\nKeine." in PROPOSAL)
         write("proposal.md", PROPOSAL.replace("## Folgelauf\n\nKeine.", "## Folgelauf\n\nK-1: abweichend, korrektur-Lauf."))
         assertEquals("", check())
+    }
+
+    @Test
+    fun `gleiche Version, aber neuer Fakt und entfallen stehen trotzdem in data, wird gemeldet`() {
+        mode("spec")
+        sources("3.17.1", "3.17.1")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        write("proposal.md", PROPOSAL.replace("## Folgelauf\n\nKeine.", "## Folgelauf\n\nK-1: abweichend, korrektur-Lauf."))
+        facts(fact("F-KT-001", text = "Alt.", status = "entfallen"), fact("F-KT-002", type = "spec"))
+        assertTrue("neuer Fakt und entfallen gehören nicht in diesen spec-Lauf" in check(), check())
+    }
+
+    @Test
+    fun `ohne passenden sources-Eintrag oder mit leerer Version gilt spec wie bisher`() {
+        mode("spec")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        facts(fact("F-KT-001", text = "Alt."))
+        val cases =
+            listOf(
+                "sources:\n- {id: gemSpec_X, oldVersion: 1.0.0, newVersion: 1.0.0}\n",
+                "sources:\n- {id: gemSpec_KT, newVersion: 3.17.1}\n",
+                "sources:\n- {id: gemSpec_KT, oldVersion: 3.17.1}\n",
+                "sources:\n- {id: gemSpec_KT, oldVersion: ~, newVersion: ~}\n",
+                "sources:\n- {id: gemSpec_KT, oldVersion: \"\", newVersion: \"\"}\n",
+                "sources:\n- {id: gemSpec_KT, oldVersion: 3.17.1, newVersion: 3.18.0}\n",
+            )
+        for (yaml in cases) {
+            write("sources.yaml", yaml)
+            assertTrue("Fakt F-KT-002 fehlt" in check(), "$yaml: ${check()}")
+        }
+    }
+
+    @Test
+    fun `Version als YAML-Zahl und mit Leerraum zählt als gleich`() {
+        mode("spec")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        facts(fact("F-KT-001", text = "Alt."))
+        for ((old, new) in listOf("3.17" to "3.17", "\" 3.17.1\"" to "3.17.1")) {
+            sources(old, new)
+            assertTrue("hat keine neue Version" in check(), "$old $new: ${check()}")
+        }
+    }
+
+    @Test
+    fun `ein kaputtes sources yaml wird einmal gemeldet`() {
+        mode("spec")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"), entry("K-2", "F-KT-003", "abweichend", "F-KT-004"))
+        facts(fact("F-KT-001", text = "Alt."), fact("F-KT-003", text = "Alt."))
+        write("sources.yaml", "sources: [\n")
+        assertEquals(1, check().lines().count { "sources.yaml" in it }, check())
+    }
+
+    @Test
+    fun `gleiche Version betrifft nur spec, korrektur und neu bleiben wie bisher`() {
+        sources("3.17.1", "3.17.1")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-009"))
+        facts(fact("F-KT-001", type = "neu"))
+        mode("korrektur")
+        assertTrue("keine neue Version" !in check(), check())
+        mode("neu")
+        assertTrue("keine neue Version" !in check(), check())
     }
 
     @Test

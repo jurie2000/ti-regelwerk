@@ -5,6 +5,7 @@ import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.propose.umsetzung.KeptCandidate
 import de.tiregelwerk.sync.propose.umsetzung.KeptCandidates
@@ -30,7 +31,7 @@ private class Assigned(
 /**
  * `check --step propose`: gleicht den Entwurf in `data/facts/` und `proposal.md` mit dem Lauf ab. Jeder belegte Kandidat
  * muss als Fakt mit der vergebenen ID, der übernommenen Aussage und dem `locator` aus `verified.yaml` dastehen oder in
- * `proposal.md` genannt sein (unter Folgelauf, Offene Punkte, Geprüft unverändert oder in einer Zeile mit „Weggelassen“; nicht bei `abweichend` im Modus `spec`). Schema, Reihenfolge und Textregeln prüft der Validator auf `data/`.
+ * `proposal.md` genannt sein (unter Folgelauf, Offene Punkte, Geprüft unverändert oder in einer Zeile mit „Weggelassen“; bei `abweichend` im Modus `spec` genügt sie nur, wenn die Quelle dieselbe Version hat). Schema, Reihenfolge und Textregeln prüft der Validator auf `data/`.
  */
 internal fun CheckContext.propose() {
     val mode = read("auftrag.yaml")?.textAt("mode")
@@ -131,11 +132,15 @@ private fun CheckContext.entry(
         "abweichend" ->
             when (mode) {
                 // Gleiche Version wie im Bestand: die TI hat sich nicht geändert, `abweichend` ist ein Fehler bei uns (CLAUDE.md).
-                "spec" if sameVersion(a.source) ->
+                "spec" if sameVersion(a.source) -> {
                     if (!mentioned) {
                         out +=
                             "$at: Quelle ${a.source} hat keine neue Version, abweichend ist kein spec: in proposal.md nennen (Folgelauf, korrektur)"
                     }
+                    if ((a.newId != null && a.newId in facts) || facts[a.id].str("status") == "entfallen") {
+                        out += "$at: Quelle ${a.source} hat keine neue Version, neuer Fakt und entfallen gehören nicht in diesen spec-Lauf"
+                    }
+                }
 
                 "spec" -> {
                     val newId = a.newId
@@ -344,7 +349,9 @@ private fun split(
 /** Hat [source] laut `sources.yaml` dieselbe Version wie im Bestand? Ohne `sources.yaml` oder ohne den Eintrag: nein (wie bisher). */
 private fun CheckContext.sameVersion(source: String): Boolean {
     if (!Files.exists(dir.resolve("sources.yaml"))) return false
-    val entry = entries("sources.yaml", "sources").firstOrNull { it.textAt("id") == source } ?: return false
-    val old = entry["oldVersion"]?.asText()?.takeIf { it.isNotBlank() && it != "null" }
-    return old != null && old == entry["newVersion"]?.asText()
+    val entry = read("sources.yaml").listAt("sources")?.firstOrNull { it.textAt("id") == source } ?: return false
+
+    fun version(key: String) = entry[key]?.asText()?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
+    val old = version("oldVersion")
+    return old != null && old == version("newVersion")
 }
