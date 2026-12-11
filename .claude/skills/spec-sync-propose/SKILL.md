@@ -36,7 +36,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
      Modell-Einträge: alten Stand nach `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`:
      alter Fakt `id` auf `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
    - `spec`, gleiche Version (auch bei anderem Hash): die TI hat sich nicht geändert, `abweichend` ist kein `spec`. Der Kandidat kommt nur in `proposal.md`
-     unter „Folgelauf“ (eigener `korrektur`-Lauf), kein neuer Fakt in `data/`. Fehlt `sources.yaml` oder `oldVersion`, gilt die neue Version.
+     unter „Folgelauf“ (eigener `korrektur`-Lauf), kein neuer Fakt in `data/`. Fehlt `sources.yaml` oder `oldVersion`, gilt die neue Version. Weicht nur der Hash ab, zieht ein eigener `korrektur`-PR nur `sha256`, `retrieved` und `revision` nach.
    - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und unveränderter Gültigkeit (`validFrom`, `validUntil`).
      *Berichtigen*: nur Fakten ändern, die der Auftrag meint (`ids` in `auftrag.yaml`, sonst der Bereich) und denen die Quelle
      widerspricht. Die `id` bleibt (die neue ID aus `fact-ids.yaml` bleibt ungenutzt). Umformulierungen: „Geprüft, unverändert“.
