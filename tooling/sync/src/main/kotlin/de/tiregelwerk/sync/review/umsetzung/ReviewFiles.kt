@@ -1,5 +1,9 @@
 package de.tiregelwerk.sync.review.umsetzung
 
+import com.fasterxml.jackson.databind.JsonNode
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+
 /**
  * Dateien und Sichten des Schritts `review`. Die fünf Sichten und ihre Zeilen stehen auch in
  * `.claude/agents/pruefer.md` und (als Namen) in `schema/review.json`; `ReviewSightsTest` hält sie gleich.
@@ -22,8 +26,46 @@ internal object ReviewFiles {
 
     val ROWS = ROWS_BY_SIGHT.values.flatMap { it }
 
+    /** Zeilen, zu denen das Werkzeug eine Vorabprüfung liefert (`maschinell` in der Eingabe); alle liegen in der Sicht `aenderungsart`. */
+    val MACHINE_ROWS = setOf(10, 11, 12)
+    val MACHINE_VALUES = setOf("ok", "nicht betroffen", "befund")
+
+    const val ART_NEU = "neu"
+    const val ART_SPEC = "spec"
+    const val ART_KORREKTUR = "korrektur"
+
     /** Arten, die der Modus des Auftrags liefert (`RunFiles.mode`). */
-    val ARTS = setOf("neu", "spec", "korrektur")
+    val ARTS = setOf(ART_NEU, ART_SPEC, ART_KORREKTUR)
+
+    /** Stichwort in `lastChange.note` eines Fakts, der eine Lücke aus einer unveränderten Quelle füllt. */
+    const val GAP = "Lücke"
+
+    const val DATA = "data/"
+    const val MODEL = "data/model/"
+    const val FACTS = "data/facts/"
+    const val SOURCES = "data/sources/"
+    const val ARCHIVE = "archive/"
+
+    /** Nur diese Verzeichnisse enthalten Einträge, die das Werkzeug prüft (`data/meta.yaml`, `data/LICENSE` nicht). */
+    private val ENTRY_DIRS = listOf(MODEL, FACTS, SOURCES)
+
+    fun isEntryFile(path: String) = ENTRY_DIRS.any { path.startsWith(it) } && path.endsWith(".yaml")
+
+    /** Git-Schalter vor dem Befehl: Pfade mit Umlaut oder Leerzeichen kommen unzitiert zurück. */
+    val GIT_PLAIN = arrayOf("-c", "core.quotePath=false")
+
+    /** Je Datei die Zeilen der Vorabprüfung und ihr Wert; die Form prüft `check --step review`. */
+    fun machineRows(input: JsonNode): Map<String, Map<Int, String>> =
+        input.list("maschinell").associate { e ->
+            val rows = e["antworten"]
+            e.str("eintrag").orEmpty() to
+                rows
+                    ?.fieldNames()
+                    ?.asSequence()
+                    ?.mapNotNull { k -> k.toIntOrNull()?.let { it to rows[k].asText() } }
+                    ?.toMap()
+                    .orEmpty()
+        }
 
     fun sightOf(row: Int) = ROWS_BY_SIGHT.entries.first { row in it.value }.key
 }

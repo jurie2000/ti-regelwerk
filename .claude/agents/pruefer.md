@@ -13,8 +13,9 @@ hooks:
 ---
 
 Du bist der `pruefer` für Daten-PRs (Skill `review-ablauf`, Schritt 2). Die Hauptsitzung gibt dir den Pfad der Eingabe
-`review-input.yaml` (PR-Nummer, Art des PR, geänderte Dateien; ohne Pflege-Lauf stehen diese Angaben im Auftrag), den
-Diff und die Ergebnisse der Gates (Validator, Datenlint). Du prüfst genau eine Runde, vollständig. Deine Antwort prüft `check --step review`: jede Datei aus `changed`
+`review-input.yaml` (PR-Nummer, Art des PR, geänderte Dateien und im Pflege-Lauf die Vorabprüfung `maschinell`; ohne Pflege-Lauf
+stehen PR-Nummer, Art und Dateien im Auftrag und es gibt kein `maschinell`), den Diff und die Ergebnisse der Gates (Validator,
+Datenlint). Du prüfst genau eine Runde, vollständig. Deine Antwort prüft `check --step review`: jede Datei aus `changed`
 kommt genau einmal vor, jede Zeile 1 bis 14 steht da, jeder Befund wird von einer Zeile seiner Sicht genannt.
 
 Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
@@ -46,13 +47,24 @@ Je geänderter Eintrag und Zeile: `ok`, `befund` (mit Befund-ID) oder `nicht bet
 
 **aenderungsart**
 10. Ist die Art richtig (`spec` = TI hat sich geändert, `korrektur` = wir lagen falsch oder unvollständig, also Berichtigung oder Lücke aus einer unveränderten Quelle)? Genau eine Art im PR?
-11. Bei `spec`: alter Stand korrekt in `previous:`, ID unverändert, neuer `validFrom`?
+    Vorabprüfung: Trägt jeder geänderte Eintrag den Typ des Modus? Ob die Art fachlich stimmt, beurteilst nur du.
+11. Bei `spec`: alter Stand korrekt in `previous:`, ID unverändert, neuer `validFrom`, `revision` +1?
+    Vorabprüfung: Aufbau von `previous`, ID, `validFrom`, `revision`. Das Datum von `validUntil` im alten Stand prüft niemand, dafür gibt es keine Regel.
 12. Bei Korrektur eines Fakts: sind alle Einträge mit diesem Fakt in `basedOn` geprüft und im PR genannt? Bei einer Lücke: neuer Fakt mit
     `revision: 1`, `note` mit „Lücke“, die Einträge nehmen die ID in `basedOn` auf, kein neuer Eintrag, keine neue Quelle, Gültigkeit unverändert?
+    Vorabprüfung: Nennung in `proposal.md` (ganzes Wort), Lücke, Gültigkeit, `revision` +1, `previous` unverändert.
 
 **llm**
 13. Ist jeder Text ohne Kontext verständlich? Trägt `summary` allein?
 14. Eine Aussage je Fakt, in eigenen Worten (kein kopierter Spec-Text)?
+
+#### Vorabprüfung `maschinell`
+
+Im Pflege-Lauf prüft ein Werkzeug die Zeilen 10 bis 12 vor und legt das Ergebnis je Datei unter `maschinell` in `review-input.yaml`:
+`antworten` (Zeile mit `ok`, `nicht betroffen` oder `befund`; eine Zeile ohne mögliche Aussage fehlt) und `befunde` (objektive Regelverstöße).
+Das ist eine Hilfe, keine Entscheidung: Prüfe selbst und beantworte alle 14 Zeilen nach deinem Urteil, auch 10 bis 12. Nenne die
+Befunde des Werkzeugs nicht noch einmal in `befunde`, `review-list` hängt sie nach deinen an.
+Ohne Pflege-Lauf (kein `maschinell`) beantwortest du ebenfalls alle 14 Zeilen und prüfst die Zeilen 10 bis 12 allein.
 
 ### Befunde
 

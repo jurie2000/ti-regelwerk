@@ -65,7 +65,7 @@ Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schr
 und melden.“ Bricht ein Agent ab, zählt sein Lauf nicht.
 
 **Daten im Pflege-Lauf:** `agent-input --run <Lauf-ID> --agent pruefer` schreibt `review-input.yaml` (PR-Nummer, `art`,
-geänderte Dateien). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Seine Antwort
+geänderte Dateien, unter `maschinell` die Vorabprüfung der Zeilen 10 bis 12). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Seine Antwort
 unverändert nach `runs/<Lauf-ID>/review-answer.yaml` legen und `check --step review` ausführen. Bei Meldungen einmal per
 `SendMessage` an den `pruefer` zurückgeben, dessen neue Antwort unverändert über die Datei legen und erneut prüfen; bei
 weiteren Meldungen den Schritt `review` auf `failed` setzen (Playbook `regeln.check`).
@@ -76,10 +76,13 @@ und die Kopie `<review-stand>` ins Scratchpad legen.
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist
 mit `ok`, `befund` oder `nicht betroffen` beantwortet: von der Review-Pipeline, den Rest von der Hauptsitzung.
-Die Antworten kommen in den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
+Im Pflege-Lauf prüft das Werkzeug die Zeilen 10 bis 12 vorab (Nr. 5 „Erst Maschine, dann LLM“ in den Merge-Kriterien von
+`rules/review-code.md`); die Vorab-Antworten stehen in `maschinell.antworten` der Eingabe, ihre Befunde hängt `review-list` an.
+Entschieden ist damit nichts: Der `pruefer` beantwortet alle 14 Zeilen, und seine Antworten in `review-answer.yaml` sind die
+Checklisten-Zeilen für den PR-Text unter „Checkliste“. Fehlt eine Zeile, ist das Review unvollständig.
 
 - **Daten im Pflege-Lauf:** `review-list --run <Lauf-ID>` schreibt die Befunde nach `review/<pr>.yaml` und die Kopie
-  `<review-stand>` nach `runs/<Lauf-ID>/review-stand.yaml`. Eine Sicht ohne Befund und mit lauter `nicht betroffen` wird
+  `<review-stand>` nach `runs/<Lauf-ID>/review-stand.yaml`; Die Befunde aus `maschinell` hängt es nach denen des `pruefer` an. Eine Sicht ohne Befund und mit lauter `nicht betroffen` wird
   `nicht-betroffen` mit festem Grund. Das Tool überschreibt keine vorhandene Liste.
 - **Code (und Daten ohne Lauf):** Die Befunde nach `review/<pr>.yaml` schreiben (Format unten), Schwere und Zusammenfassen
   nach `rules/review-code.md`, Abschnitt „Befunde“. Als Fixpunkt eine Kopie nach `<scratchpad>/review-<pr>-review.yaml`

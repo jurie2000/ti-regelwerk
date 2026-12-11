@@ -216,9 +216,9 @@ schritte:
     skill: review-ablauf
     agent: pruefer
     ablauf:
-      - "Skill-Schritte 1 und 2 mit `typ: daten`: Gates, dann `agent-input` (schreibt `review-input.yaml` mit PR-Nummer, Art und geänderten Dateien), eine Review-Runde mit Agent `pruefer`."
+      - "Skill-Schritte 1 und 2 mit `typ: daten`: Gates, dann `agent-input` (schreibt `review-input.yaml` mit PR-Nummer, Art, geänderten Dateien und der Vorabprüfung der Zeilen 10 bis 12 unter `maschinell`), eine Review-Runde mit Agent `pruefer`, der alle 14 Zeilen beantwortet (die Vorabprüfung ist eine Hilfe)."
       - "Antwort des `pruefer` unverändert nach `runs/<Lauf-ID>/review-answer.yaml`, dann `check --step review`."
-      - "Tool `review-list --run <Lauf-ID>`: schreibt die Befundliste `review/<pr>.yaml` (lokal, nicht committen) und die Kopie `runs/<Lauf-ID>/review-stand.yaml` als Fixpunkt für den Vergleich nach `fix`."
+      - "Tool `review-list --run <Lauf-ID>`: schreibt die Befundliste `review/<pr>.yaml` (lokal, nicht committen; die Befunde aus `maschinell` kommen nach denen des `pruefer`) und die Kopie `runs/<Lauf-ID>/review-stand.yaml` als Fixpunkt für den Vergleich nach `fix`."
     haltepunkt:
       - "Gate rot -> zurück an `bearbeiter`, zählt nicht als Review-Runde"
       - "`check --step review` meldet etwas -> Regel `check` (`verfasser.review`)"
