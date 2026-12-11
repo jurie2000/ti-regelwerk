@@ -733,6 +733,8 @@ class PipelineTest {
         // state.json (Zeiten) und review-commit.txt (echter Commit-Hash des Trockenlauf-Repos) hängen von der Uhr ab.
         fun files(root: Path): Map<String, String> {
             Pipeline(root, "r1", fx, schema, today).run(auftrag = "Demo-Kartenterminal aufnehmen")
+            // Der Hash selbst fällt aus dem Vergleich, dass er in beiden Läufen entsteht und echt ist, nicht.
+            assertTrue(root.resolve("runs/r1/review-commit.txt").readText().matches(Regex("[0-9a-f]{40}\n")), "review-commit.txt in $root")
             return listOf("runs/r1", "data", "review")
                 .flatMap { sub ->
                     Files.walk(root.resolve(sub)).use { s -> s.filter { Files.isRegularFile(it) }.toList() }

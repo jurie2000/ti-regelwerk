@@ -232,5 +232,28 @@ class MainTest {
         assertContains(out, "0 Befunde")
         assertTrue(root.resolve("review/4.yaml").exists())
         assertTrue(rd.resolve("review-commit.txt").readText().matches(Regex("[0-9a-f]{40}\\n")))
+        // `agent-input --agent abnahme` braucht danach nur noch PR-Text und Gate-Ergebnisse der Hauptsitzung.
+        val head =
+            ProcessBuilder(
+                "git",
+                "rev-parse",
+                "HEAD",
+            ).directory(root.toFile()).start().inputStream.readBytes().decodeToString().trim()
+        assertEquals(0, ProcessBuilder("git", "update-ref", "refs/remotes/origin/main", head).directory(root.toFile()).start().waitFor())
+        val args = arrayOf("agent-input", "--root", "$root", "--run", "r1", "--agent", "abnahme")
+        val (noGates, _, missing) = cli(*args)
+        assertEquals(1, noGates)
+        assertContains(missing, "pr-text.md fehlt in")
+        rd.resolve("abnahme").createDirectories()
+        rd.resolve("abnahme/pr-text.md").writeText("Text\n")
+        rd.resolve("abnahme/gates.txt").writeText("Stand $head\n")
+        val (abnahme, abnahmeOut, _) = cli(*args)
+        assertEquals(0, abnahme)
+        assertContains(abnahmeOut, "Gesamter Diff: ${rd.toAbsolutePath()}/abnahme/full.diff")
+        assertTrue(rd.resolve("abnahme/full.diff").exists())
+        // `--base --x` scheitert schon beim Lesen der Optionen (Exit 2); ein Bereich erreicht die Prüfung des Refs.
+        val (badBase, _, badErr) = cli(*args, "--base", "a..b")
+        assertEquals(1, badBase)
+        assertContains(badErr, "--base ist kein einfacher Git-Ref")
     }
 }

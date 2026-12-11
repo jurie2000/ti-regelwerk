@@ -92,6 +92,7 @@ internal object ReviewList {
         }
         val findings = answer.list("befunde")
         val commit = Git(runner, "review-list").ok(root, "rev-parse", "HEAD")
+        require(ReviewFiles.HASH.matches(commit)) { "review-list: git rev-parse HEAD in $root lieferte keinen Commit-Hash: $commit" }
         val machine = ReviewFiles.machineRows(input)
         val all = findings.map { it.toListed() } + machineFindings(input, findings)
         val list =
@@ -102,6 +103,8 @@ internal object ReviewList {
                 "sichten" to sights(answer, findings, machine),
                 "befunde" to all.map { it.toMap() },
             )
+        // Zuerst: scheitert später etwas, bleibt die Sperre „schon vorhanden“ ungesetzt und ein neuer Aufruf holt alles nach.
+        Files.writeString(dir.resolve(ReviewFiles.COMMIT), "$commit\n")
         Files.createDirectories(target.parent)
         // `nachweis: null` muss in der Datei stehen (Schema), `RunFiles.yaml` lässt Nullwerte weg.
         RunFiles.yaml
@@ -109,7 +112,6 @@ internal object ReviewList {
             .setSerializationInclusion(JsonInclude.Include.ALWAYS)
             .writeValue(target.toFile(), list)
         Files.copy(target, copy, StandardCopyOption.REPLACE_EXISTING)
-        Files.writeString(dir.resolve(ReviewFiles.COMMIT), "$commit\n")
         return ReviewListResult(target, copy, all.size)
     }
 

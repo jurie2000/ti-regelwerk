@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.gemeinsam.umsetzung
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import de.tiregelwerk.sync.abnahme.umsetzung.AbnahmeInput
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -566,10 +567,34 @@ class AgentsTest {
 
     @Test
     fun `abnahme liest die Eingabe aus agent-input unter runs, schreibt dort aber nichts`() {
-        listOf("abnahme/full.diff", "abnahme/fix.diff", "abnahme/step4.diff", "abnahme/pr-text.md", "review-stand.yaml").forEach {
+        listOf(
+            "abnahme/${AbnahmeInput.FULL_DIFF}",
+            "abnahme/${AbnahmeInput.FIX_DIFF}",
+            "abnahme/${AbnahmeInput.STEP4_DIFF}",
+            "abnahme/${AbnahmeInput.PR_TEXT}",
+            "review-stand.yaml",
+        ).forEach {
             allowed("abnahme", "Read", file("runs/r1/$it"))
             blocked("abnahme", "Write", file("runs/r1/$it"))
         }
+    }
+
+    @Test
+    fun `abnahme schreibt weder per Pfad mit Punkten noch in einen anderen Lauf, und nur sie liest ihre Eingabe`() {
+        val diff = AbnahmeInput.FULL_DIFF
+        listOf(
+            "runs/r1/abnahme/../../../data/x.yaml",
+            "runs/r1/abnahme/../review-stand.yaml",
+            "runs/r2/abnahme/$diff",
+            "runs/r1/abnahme/../../r2/abnahme/$diff",
+        ).forEach {
+            blocked("abnahme", "Write", file(it))
+            blocked("abnahme", "Edit", file(it))
+        }
+        blocked("gegenpruefer", "Read", file("runs/r1/abnahme/$diff"))
+        blocked("gegenpruefer", "Write", file("runs/r1/abnahme/$diff"))
+        blocked("abnahme", "Read", file("runs/r1/abnahme/../../../.git/HEAD"))
+        blocked("abnahme", "Read", file("runs/r1/abnahme/../../../archive/2020/x.yaml"))
     }
 
     @Test

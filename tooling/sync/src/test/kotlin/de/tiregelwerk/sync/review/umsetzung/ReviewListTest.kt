@@ -17,6 +17,7 @@ import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /** `agent-input --agent pruefer` und `review-list`. */
 class ReviewListTest : CheckTestBase() {
@@ -24,18 +25,19 @@ class ReviewListTest : CheckTestBase() {
     private val sha = "a".repeat(40)
     private val calls = mutableListOf<List<String>>()
 
-    /** `out` ist die Liste der geänderten Dateien; jede ist neu gegenüber der Basis und hat den Eintrag `a` vom Typ spec. */
+    /** `changed` ist die Liste der geänderten Dateien; jede ist neu gegenüber der Basis und hat den Eintrag `a` vom Typ spec. */
     private fun git(
-        out: String,
+        changed: String,
         exit: Int = 0,
+        head: String = sha,
     ) = Runner { _, cmd ->
         calls += cmd
         val text =
             when {
-                "--name-only" in cmd -> out
+                "--name-only" in cmd -> changed
                 "merge-base" in cmd -> "mb\n"
-                "rev-parse" in cmd -> "$sha\n"
-                "--name-status" in cmd -> out.lines().filter { it.isNotBlank() }.joinToString("\n") { "A\t$it" }
+                "rev-parse" in cmd -> "$head\n"
+                "--name-status" in cmd -> changed.lines().filter { it.isNotBlank() }.joinToString("\n") { "A\t$it" }
                 "show" in cmd -> "id: a\nlastChange: {type: spec}\n"
                 else -> ""
             }
@@ -180,7 +182,40 @@ class ReviewListTest : CheckTestBase() {
         assertContains(root.resolve("review/7.yaml").readText(), "nachweis: null")
         assertEquals(root.resolve("review/7.yaml").readText(), rd.resolve("review-stand.yaml").readText())
         assertEquals("$sha\n", rd.resolve("review-commit.txt").readText())
+        assertEquals(listOf(listOf("git", "rev-parse", "HEAD")), calls.filter { "rev-parse" in it })
         assertEquals(emptyList(), reviewCheck())
+    }
+
+    @Test
+    fun `review-list nimmt 64 Hexzeichen, aber nichts anderes als Commit`() {
+        prepare()
+        val long = "e".repeat(64)
+        ReviewList.list(root, "r1", git("", head = long))
+        assertEquals("$long\n", rd.resolve("review-commit.txt").readText())
+        listOf("", "main", "--output=x", "a".repeat(41), "A".repeat(40), "$sha\n$sha").forEach { bad ->
+            root.resolve("review").toFile().deleteRecursively()
+            rd.resolve("review-stand.yaml").toFile().delete()
+            rd.resolve("review-commit.txt").toFile().delete()
+            val e = assertThrows<IllegalArgumentException> { ReviewList.list(root, "r1", git("", head = bad)) }
+            assertContains(e.message!!, "review-list: git rev-parse HEAD in")
+            assertContains(e.message!!, "lieferte keinen Commit-Hash")
+            assertFalse(root.resolve("review").exists())
+            assertFalse(rd.resolve("review-stand.yaml").exists())
+            assertFalse(rd.resolve("review-commit.txt").exists())
+        }
+    }
+
+    @Test
+    fun `review-commit steht schon, wenn das Schreiben der Liste scheitert, und die Sperre bleibt offen`() {
+        prepare()
+        // `review` ist eine Datei: das Verzeichnis der Liste lässt sich nicht anlegen.
+        root.resolve("review").writeText("")
+        assertThrows<java.io.IOException> { ReviewList.list(root, "r1", git("")) }
+        assertEquals("$sha\n", rd.resolve("review-commit.txt").readText())
+        assertFalse(rd.resolve("review-stand.yaml").exists())
+        root.resolve("review").toFile().delete()
+        ReviewList.list(root, "r1", git(""))
+        assertTrue(root.resolve("review/7.yaml").exists())
     }
 
     @Test
