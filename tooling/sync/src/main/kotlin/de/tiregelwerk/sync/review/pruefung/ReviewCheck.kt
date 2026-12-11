@@ -16,8 +16,6 @@ private val FINDING_ANSWER = Regex("befund (B-[0-9]{2,3})")
 private val SEVERITIES = setOf("hoch", "mittel", "niedrig")
 private val FIELDS = listOf("id", "sicht", "schwere", "ort", "regel", "befund", "fix")
 
-internal fun sightOf(row: Int) = ROWS_BY_SIGHT.entries.first { row in it.value }.key
-
 /**
  * `check --step review`: gleicht die Antwort des `pruefer` (`review-answer.yaml`) mit `review-input.yaml` ab. Jeder
  * geänderte Eintrag hat alle 14 Zeilen mit `ok`, `nicht betroffen` oder `befund B-nn`; jeder Befund wird von einer
