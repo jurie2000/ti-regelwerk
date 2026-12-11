@@ -1,4 +1,4 @@
-# Befundliste nach dem Fix: nur status und nachweis geändert.
+# Befundliste nach dem Fix: nur status und nachweis geändert (Ausgangspunkt ist review-list aus review-answer.yaml).
 pr: 1
 typ: daten
 art: neu

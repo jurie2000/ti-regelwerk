@@ -19,7 +19,7 @@ private val FIELDS = listOf("id", "sicht", "schwere", "ort", "regel", "befund", 
 /**
  * `check --step review`: gleicht die Antwort des `pruefer` (`review-answer.yaml`) mit `review-input.yaml` ab. Jeder
  * geänderte Eintrag hat alle 14 Zeilen mit `ok`, `nicht betroffen` oder `befund B-nn`; jeder Befund wird von einer
- * Zeile seiner Sicht genannt, hat einen Fix und einen Ort in `data/`.
+ * Zeile seiner Sicht genannt, hat einen Fix und einen Ort in `data/`. Von der Vorabprüfung (`maschinell`) prüft der Schritt nur die Form.
  */
 internal fun CheckContext.review() {
     val input = read(ReviewFiles.INPUT) ?: return
@@ -29,8 +29,66 @@ internal fun CheckContext.review() {
     val art = input.textAt("art")
     if (art !in ReviewFiles.ARTS) out += "${ReviewFiles.INPUT}: art muss ${ReviewFiles.ARTS.joinToString(", ")} sein (ist: ${show(art)})"
     val files = input.list("changed").map { it.asText() }
-    val findings = findings(answer)
-    checklist(answer, files, findings)
+    machine(input, files)
+    checklist(answer, files, findings(answer))
+}
+
+/** Form von `maschinell`: je geänderter Datei die Vorabprüfung der Zeilen 10 bis 12 mit ihren Befunden. */
+private fun CheckContext.machine(
+    input: JsonNode,
+    files: List<String>,
+) {
+    val list = input["maschinell"]
+    if (list == null || !list.isArray) {
+        out += "${ReviewFiles.INPUT}: Liste `maschinell` fehlt (agent-input erneut ausführen)"
+        return
+    }
+    val decided = ReviewFiles.machineRows(input)
+    val seen = mutableSetOf<String>()
+    list.forEachIndexed { i, entry ->
+        val file = entry.textAt("eintrag")
+        val at = "${ReviewFiles.INPUT}: maschinell ${file?.let { show(it) } ?: (i + 1)}"
+        if (file == null) {
+            out += "$at: eintrag fehlt"
+            return@forEachIndexed
+        }
+        if (file !in files) out += "$at: ist keine geänderte Datei"
+        if (!seen.add(file)) out += "$at: doppelt"
+        val rows = entry["antworten"]
+        rows?.fieldNames()?.forEach { key ->
+            val value = rows[key].textValue()
+            if (key.toIntOrNull() !in ReviewFiles.MACHINE_ROWS) out += "$at: Zeile ${show(key)} gehört nicht zur Vorabprüfung (10 bis 12)"
+            if (value !in ReviewFiles.MACHINE_VALUES) {
+                out += "$at: Zeile ${show(key)}: ${show(value)} ist weder ok, nicht betroffen noch befund"
+            }
+        }
+        machineFindings(at, entry, decided[file].orEmpty())
+    }
+    (files - seen).forEach { out += "${ReviewFiles.INPUT}: maschinell ohne ${show(it)}" }
+}
+
+/** Jede Zeile mit `befund` hat mindestens einen Befund, jeder Befund gehört zu einer solchen Zeile und hat Ort, Text und Fix. */
+private fun CheckContext.machineFindings(
+    at: String,
+    entry: JsonNode,
+    rows: Map<Int, String>,
+) {
+    val named = mutableSetOf<Int>()
+    entry.list("befunde").forEach { f ->
+        val row = f["zeile"]?.takeIf { it.isInt }?.asInt()
+        if (row == null || rows[row] != "befund") {
+            out += "$at: Befund ohne Zeile mit befund (zeile: ${show(f["zeile"]?.asText())})"
+        } else {
+            named += row
+        }
+        listOf("befund", "fix").filter { f.textAt(it) == null }.forEach { out += "$at: Befund $it fehlt oder ist kein Text" }
+        f.textAt("ort")?.let { location("$at: Befund", it) } ?: run { out += "$at: Befund ort fehlt oder ist kein Text" }
+    }
+    rows
+        .filterValues { it == "befund" }
+        .keys
+        .filter { it !in named }
+        .forEach { out += "$at: Zeile $it ist befund, aber ohne Befund" }
 }
 
 private fun CheckContext.findings(answer: JsonNode): Map<String, JsonNode> {

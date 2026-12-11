@@ -23,11 +23,54 @@ internal data class ReviewListResult(
 
 /**
  * Ergebnis des Schritts `review`: macht aus der geprüften Antwort des `pruefer` die Befundliste `review/<pr>.yaml`
- * und legt die Kopie `runs/<id>/review-stand.yaml` und den geprüften Commit `runs/<id>/review-commit.txt` an. Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag eine
- * ihrer Zeilen nicht `nicht betroffen` ist oder ein Befund zu ihr gehört, sonst `nicht-betroffen` mit festem Grund.
+ * und legt die Kopie `runs/<id>/review-stand.yaml` und den geprüften Commit `runs/<id>/review-commit.txt` an; die Befunde
+ * der Vorabprüfung (`maschinell`) kommen nach denen des `pruefer`. Eine Sicht ist `geprueft`, wenn für irgendeinen Eintrag
+ * eine ihrer Zeilen (Antwort des `pruefer` oder der Vorabprüfung) nicht `nicht betroffen` ist oder ein Befund zu ihr gehört,
+ * sonst `nicht-betroffen` mit festem Grund.
  */
 internal object ReviewList {
     const val NOT_AFFECTED = "alle Zeilen für alle Einträge nicht betroffen"
+
+    /** Schwere und Regel der Befunde je Zeile der Vorabprüfung. */
+    private class Basis(
+        val severity: String,
+        val rule: String,
+    )
+
+    /**
+     * Schwere nach `rules/review-code.md` („Befunde“) und `pruefer.md`: `hoch` ist eine falsche Änderungsart (Zeile 10, und Zeile 12,
+     * wo eine korrektur Gültigkeit, Bestand oder `previous` anfasst), `mittel` ein Verstoß gegen den Datenvertrag (Zeile 11,
+     * `rules/daten.md#previous`).
+     */
+    private val MACHINE_BASIS =
+        mapOf(
+            10 to Basis("hoch", "CLAUDE.md"),
+            11 to Basis("mittel", "rules/daten.md#previous"),
+            12 to Basis("hoch", "CLAUDE.md"),
+        )
+
+    private class ListedFinding(
+        val id: String?,
+        val sight: String?,
+        val severity: String?,
+        val ort: String?,
+        val rule: String?,
+        val text: String?,
+        val fix: String?,
+    ) {
+        fun toMap() =
+            linkedMapOf(
+                "id" to id,
+                "sicht" to sight,
+                "schwere" to severity,
+                "ort" to ort,
+                "regel" to rule,
+                "befund" to text,
+                "fix" to fix,
+                "status" to "offen",
+                "nachweis" to null,
+            )
+    }
 
     fun list(
         root: Path,
@@ -49,13 +92,15 @@ internal object ReviewList {
         }
         val findings = answer.list("befunde")
         val commit = Git(runner, "review-list").ok(root, "rev-parse", "HEAD")
+        val machine = ReviewFiles.machineRows(input)
+        val all = findings.map { it.toListed() } + machineFindings(input, findings)
         val list =
             mapOf(
                 "pr" to pr,
                 "typ" to "daten",
                 "art" to input.str("art"),
-                "sichten" to sights(answer, findings),
-                "befunde" to findings.map { f -> findingFields(f) },
+                "sichten" to sights(answer, findings, machine),
+                "befunde" to all.map { it.toMap() },
             )
         Files.createDirectories(target.parent)
         // `nachweis: null` muss in der Datei stehen (Schema), `RunFiles.yaml` lässt Nullwerte weg.
@@ -65,29 +110,46 @@ internal object ReviewList {
             .writeValue(target.toFile(), list)
         Files.copy(target, copy, StandardCopyOption.REPLACE_EXISTING)
         Files.writeString(dir.resolve(ReviewFiles.COMMIT), "$commit\n")
-        return ReviewListResult(target, copy, findings.size)
+        return ReviewListResult(target, copy, all.size)
     }
 
-    private fun findingFields(f: JsonNode) =
-        linkedMapOf(
-            "id" to f.str("id"),
-            "sicht" to f.str("sicht"),
-            "schwere" to f.str("schwere"),
-            "ort" to f.str("ort"),
-            "regel" to f.str("regel"),
-            "befund" to f.str("befund"),
-            "fix" to f.str("fix"),
-            "status" to "offen",
-            "nachweis" to null,
-        )
+    private fun JsonNode.toListed() =
+        ListedFinding(str("id"), str("sicht"), str("schwere"), str("ort"), str("regel"), str("befund"), str("fix"))
+
+    /** Befunde der Vorabprüfung bekommen die nächsten freien IDs nach denen des `pruefer`. */
+    private fun machineFindings(
+        input: JsonNode,
+        taken: List<JsonNode>,
+    ): List<ListedFinding> {
+        var last = taken.mapNotNull { it.str("id")?.removePrefix("B-")?.toIntOrNull() }.maxOrNull() ?: 0
+        return input.list("maschinell").flatMap { it.list("befunde") }.map { f ->
+            val row = f["zeile"].asInt()
+            val basis = MACHINE_BASIS.getValue(row)
+            ListedFinding(
+                "B-%02d".format(++last),
+                ReviewFiles.sightOf(row),
+                basis.severity,
+                f.str("ort"),
+                basis.rule,
+                f.str("befund"),
+                f.str("fix"),
+            )
+        }
+    }
 
     private fun sights(
         answer: JsonNode,
         findings: List<JsonNode>,
+        machine: Map<String, Map<Int, String>>,
     ): List<Map<String, String>> {
-        val answers = answer.list("checkliste").map { it["antworten"] }
+        val answers =
+            answer.list("checkliste").map { e ->
+                ReviewFiles.ROWS.associateWith { row ->
+                    listOfNotNull(machine[e.str("eintrag")]?.get(row), e["antworten"][row.toString()].asText())
+                }
+            }
         return ReviewFiles.ROWS_BY_SIGHT.map { (sight, rows) ->
-            val touched = answers.any { a -> rows.any { a[it.toString()].asText() != "nicht betroffen" } }
+            val touched = answers.any { a -> rows.any { row -> a.getValue(row).any { it != "nicht betroffen" } } }
             if (touched || findings.any { it.str("sicht") == sight }) {
                 mapOf("sicht" to sight, "ergebnis" to "geprueft")
             } else {

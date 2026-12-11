@@ -50,10 +50,15 @@ abstract class CheckTestBase {
             "prefixes: {gemSpec_KT: KT}\nproposedPrefixes: {}\nids:\n  - {candidate: K-1, id: F-KT-001, source: gemSpec_KT, change: neu}\n",
         )
         write("proposal.md", PROPOSAL)
-        write("review-input.yaml", "pr: 1\nart: neu\nchanged: [data/facts/gemSpec_KT.yaml]\n")
+        write(
+            "review-input.yaml",
+            "pr: 1\nart: neu\nchanged: [data/facts/gemSpec_KT.yaml]\n" +
+                "maschinell: [{eintrag: data/facts/gemSpec_KT.yaml, antworten: {\"11\": nicht betroffen, \"12\": nicht betroffen}, befunde: []}]\n",
+        )
         write(
             "review-answer.yaml",
-            "checkliste:\n  - eintrag: data/facts/gemSpec_KT.yaml\n    antworten: {" + (1..14).joinToString(", ") { "$it: ok" } +
+            "checkliste:\n  - eintrag: data/facts/gemSpec_KT.yaml\n    antworten: {" +
+                (1..14).joinToString(", ") { "$it: ok" } +
                 "}\nbefunde: []\n",
         )
         copyFixtureData(root)

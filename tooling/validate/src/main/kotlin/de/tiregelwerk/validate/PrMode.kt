@@ -72,10 +72,18 @@ object PrMode {
         return out
     }
 
-    private fun entries(text: String): Map<String, JsonNode> {
+    /** Einträge einer Datei nach ID: eine Liste (Fakten) oder ein einzelner Eintrag (Modell, Quelle). */
+    fun entries(text: String): Map<String, JsonNode> {
         val root = CatalogLoader.yaml.readTree(text)
         return (if (root.isArray) root.toList() else listOf(root)).associateBy { it.path("id").asText() }
     }
+
+    /** Alle Fakten, die ein Eintrag nennt: sein `basedOn`, das der älteren Stände (`previous`) und das der Schritte eines Ablaufs. */
+    fun basedOnIds(node: JsonNode): List<String> =
+        (
+            node.path("basedOn").toList() + node.path("previous").flatMap { it.path("basedOn") } +
+                node.path("steps").flatMap { it.path("basedOn") }
+        ).map { it.asText() }
 
     private fun basedOnFact(
         root: Path,
@@ -86,11 +94,7 @@ object PrMode {
         return Files.walk(dir).use { s ->
             s.filter { it.extension == "yaml" }.toList().flatMap { p ->
                 val node = CatalogLoader.yaml.readTree(p.toFile())
-                if (node
-                        .path(
-                            "basedOn",
-                        ).any { it.asText() == fact }
-                ) {
+                if (fact in basedOnIds(node)) {
                     listOf(p.relativeTo(root).toString() to node.path("id").asText())
                 } else {
                     emptyList()
