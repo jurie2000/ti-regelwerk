@@ -235,6 +235,18 @@ class SourcesCheckTest {
     }
 
     @Test
+    fun `der Hash hängt am Text, nicht am Markup, Leerraum oder an Stil und Skript`() {
+        fun hash(html: String) = SourcesChecker.hashOf(html.toByteArray(), true)
+        val old = "<html><body><h1>1 Titel</h1><p>Das Terminal MUSS <b>alpha</b> tun.</p><p>Zweiter Satz.</p></body></html>"
+        val reissued =
+            "<!doctype html><html><head><style>p{}</style><script>var t=1;</script></head><body><header>Kopf</header>\n" +
+                "<h1>1   Titel</h1>\n<p>Das Terminal MUSS <strong>alpha</strong>\n tun.</p>\n<p>Zweiter Satz.</p><footer>Fuß</footer></body></html>"
+        assertEquals(hash(old), hash(reissued))
+        assertNotEquals(hash(old), hash(old.replace("alpha", "beta")))
+        assertNotEquals(hash(old), hash(old.replace("MUSS", "SOLL")))
+    }
+
+    @Test
     fun `Größenlimit und HTTP-Fehler ergeben unklar mit Notiz`() {
         assertEquals("unklar", check("/gross/gemSpec_G_V1.0.0", maxBytes = 1024).status)
         assertTrue(check("/gross/gemSpec_G_V1.0.0", maxBytes = 1024).note!!.contains("Größenlimit"))

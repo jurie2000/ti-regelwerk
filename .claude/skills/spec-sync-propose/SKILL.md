@@ -32,7 +32,9 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 2. **Entwurf je Modus** (ein Lauf, ein Modus):
    - `neu`: Quelle (`factPrefix` aus `proposedPrefixes`, unverändert; vorhandene nie ändern), Fakten, Modell-Einträge. Status
      `offen` oder `plausibel`; `bestätigt` nur, wenn ein Fakt die Aussage direkt trägt.
-   - `spec`: neue Fakten mit neuen IDs, alte `entfallen`. Betroffene Modell-Einträge: alten Stand nach
+   - `spec`: nur bei einer neuen Fassung der Quelle (`sources.yaml`: andere `newVersion` als `oldVersion`). Hat die Quelle dieselbe Version
+     (auch bei anderem Hash), hat sich die TI nicht geändert: `abweichend` ist dann kein `spec`, der Kandidat kommt nur in `proposal.md`
+     unter „Folgelauf“ (eigener `korrektur`-Lauf), `check --step propose` verlangt diese Nennung. Neue Fakten mit neuen IDs, alte `entfallen`. Betroffene Modell-Einträge: alten Stand nach
      `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`: alter Fakt `id` auf
      `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
    - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und unveränderter Gültigkeit (`validFrom`, `validUntil`).
@@ -100,7 +102,7 @@ Feste Überschriften (Ebene 2), in dieser Reihenfolge, keine anderen, keine fehl
 `## Quellen` (Version, Art, Bereich) · `## Fakten` · `## Modell-Einträge` (Tabelle „Eintrag · Änderung · Beleg“, Beleg = Fakt-ID, Fundstelle
 mit Link) · `## Geprüft, unverändert:` · `## Geklärt` (mit Fundstelle) · `## Folgelauf` · `## Offene Punkte`.
 - `followUp` aus `verified.yaml` nimmst du **nicht** auf und bewertest es nicht; es steht unter `## Folgelauf` (Quelle, Abschnitt, Aussage).
-- Jeder belegte Kandidat, der nicht als Fakt in `data/` steht (weggelassene Dopplung, nicht aufgenommene Lücke, nicht berichtigte Abweichung), wird in `proposal.md` mit Kandidaten-ID oder Fakt-ID genannt, unter `## Folgelauf` oder `### Entscheidung` (eine Dopplung in einer Zeile mit „Weggelassen“). Sonst meldet `check --step propose` ihn als fehlend. Nur bei `abweichend` im Modus `spec` genügt die Nennung nicht: neuer Fakt mit `newId` und alter Fakt `entfallen` stehen immer in `data/`.
+- Jeder belegte Kandidat, der nicht als Fakt in `data/` steht (weggelassene Dopplung, nicht aufgenommene Lücke, nicht berichtigte Abweichung), wird in `proposal.md` mit Kandidaten-ID oder Fakt-ID genannt, unter `## Folgelauf` oder `### Entscheidung` (eine Dopplung in einer Zeile mit „Weggelassen“). Sonst meldet `check --step propose` ihn als fehlend. Nur bei `abweichend` im Modus `spec` mit neuer Version der Quelle genügt die Nennung nicht: neuer Fakt mit `newId` und alter Fakt `entfallen` stehen immer in `data/`.
 - `## Offene Punkte` hat genau drei Unterüberschriften (Ebene 3): `### Entscheidung` (Auslegung), `### Quelle fehlt` (Dokument fehlt im Lauf),
   `### Datenmodell` (Lücken wie fehlendes `kind`, „Teil von“, Rollen; neue Werte gehören in einen eigenen PR mit Beleg).
 Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst entscheiden.

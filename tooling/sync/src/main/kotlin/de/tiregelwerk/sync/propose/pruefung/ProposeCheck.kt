@@ -130,6 +130,13 @@ private fun CheckContext.entry(
         "neu" -> written(mode, at, a.id, candidate, facts, mentioned)
         "abweichend" ->
             when (mode) {
+                // Gleiche Version wie im Bestand: die TI hat sich nicht geändert, `abweichend` ist ein Fehler bei uns (CLAUDE.md).
+                "spec" if sameVersion(a.source) ->
+                    if (!mentioned) {
+                        out +=
+                            "$at: Quelle ${a.source} hat keine neue Version, abweichend ist kein spec: in proposal.md nennen (Folgelauf, korrektur)"
+                    }
+
                 "spec" -> {
                     val newId = a.newId
                     if (newId == null) {
@@ -332,4 +339,12 @@ private fun split(
         }
     }
     return result.map { it.first to it.second.toString() }
+}
+
+/** Hat [source] laut `sources.yaml` dieselbe Version wie im Bestand? Ohne `sources.yaml` oder ohne den Eintrag: nein (wie bisher). */
+private fun CheckContext.sameVersion(source: String): Boolean {
+    if (!Files.exists(dir.resolve("sources.yaml"))) return false
+    val entry = entries("sources.yaml", "sources").firstOrNull { it.textAt("id") == source } ?: return false
+    val old = entry["oldVersion"]?.asText()?.takeIf { it.isNotBlank() && it != "null" }
+    return old != null && old == entry["newVersion"]?.asText()
 }

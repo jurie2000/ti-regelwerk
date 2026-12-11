@@ -104,6 +104,6 @@ Du musst nicht jedes Mal die ganze Pipeline starten. Je nachdem, was du prüfen 
 | Nur die Klärung eines vagen Satzes | `/spec-sync --stop-after klaeren <Satz>` | Kein Lauf und kein Worktree, am Ende steht `runs/auftrag-entwurf.yaml` |
 | Nur die Belege zu einem Satz | `./gradlew -q :tooling:sync:run --args="find --text '<Satz>'"` | YAML aus `data/`, ohne LLM |
 | Die Pipeline bis zu einem Schritt | `/spec-sync <Auftrag> --stop-after <schritt>` | Echter Lauf, der danach anhält, `data/` bleibt unverändert |
-| Alle Schritte ohne Netz und LLM | `dry-run --run <id> --fixtures <verzeichnis> --root <repo> --stop-after <schritt>` | Feste Dateien statt LLM, siehe `src/test/resources/dryrun` |
+| Alle Schritte ohne Netz und LLM | `dry-run --run <id> --fixtures <verzeichnis> --root <repo> --stop-after <schritt>` | Feste Dateien statt LLM, siehe `src/test/resources/dryrun`. Je Lauf ein frisches Repo (gewollt): `discover` lehnt eine schon aufgenommene Quelle ab, `pr` den vorhandenen Branch |
 
 Alles Genauere steht in der README des jeweiligen Schritts. Die der Klärung beschreibt unter „Allein ausprobieren“ drei Wege mit Beispielen.

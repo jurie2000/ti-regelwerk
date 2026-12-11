@@ -6,6 +6,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.Page
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.describe
 import de.tiregelwerk.sync.gemeinsam.umsetzung.sha256Hex
+import org.jsoup.Jsoup
 import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
@@ -108,11 +109,20 @@ class SourcesChecker(
     }
 
     companion object {
-        /** HTML ohne Navigation, Kopf, Fuß, Skripte und Stile (ändert sich ohne inhaltliche Änderung); PDF: rohe Bytes. */
+        /**
+         * HTML: Hash des Textes ohne Navigation, Kopf, Fuß, Seitenleiste, Skripte und Stile, Leerraum normiert. Eine neu
+         * veröffentlichte Seite mit anderem Markup, aber gleichem Text, behält so ihren Hash. PDF: rohe Bytes.
+         */
         fun hashOf(
             body: ByteArray,
             html: Boolean,
-        ): String = sha256Hex(if (html) NOISE.replace(String(body, Charsets.UTF_8), "").toByteArray(Charsets.UTF_8) else body)
+        ): String = sha256Hex(if (html) visibleText(String(body, Charsets.UTF_8)).toByteArray(Charsets.UTF_8) else body)
+
+        private fun visibleText(html: String): String {
+            val doc = Jsoup.parse(html)
+            doc.select("nav, header, footer, aside, script, style").remove()
+            return doc.body().text()
+        }
 
         /** Dateiname der geladenen Quelle unter `runs/<id>/raw/`. */
         fun rawName(
@@ -123,11 +133,6 @@ class SourcesChecker(
         private val VERSION = Regex("""[_/]V?(\d+\.\d+\.\d+(?:-\d+)?)(?![\d.])""")
         private val TITLE_VERSION = Regex("""(?<![\d.])(\d+\.\d+\.\d+(?:-\d+)?)(?![\d.])""")
         private val TITLE = Regex("""<title[^>]*>(.*?)</title>""", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
-        private val NOISE =
-            Regex(
-                """<(nav|header|footer|script|style)\b.*?</\1>""",
-                setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
-            )
     }
 }
 

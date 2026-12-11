@@ -98,6 +98,33 @@ class ProposeCheckTest : CheckTestBase() {
         assertEquals("", check())
     }
 
+    private fun sources(
+        old: String,
+        new: String,
+    ) = write("sources.yaml", "sources:\n- {id: gemSpec_KT, oldVersion: $old, newVersion: $new, status: geändert}\n")
+
+    @Test
+    fun `spec abweichend bei gleicher Version ist kein spec und gehört in proposal`() {
+        mode("spec")
+        sources("3.17.1", "3.17.1")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        facts(fact("F-KT-001", text = "Alt."))
+        assertTrue("hat keine neue Version, abweichend ist kein spec" in check(), check())
+        write("proposal.md", PROPOSAL.replace("## Folgelauf\n\nKeine.", "## Folgelauf\n\nK-1: abweichend, korrektur-Lauf."))
+        assertEquals("", check())
+    }
+
+    @Test
+    fun `spec abweichend bei neuer Version verlangt weiter neuen Fakt und alten entfallen`() {
+        mode("spec")
+        sources("3.17.1", "3.18.0")
+        ids(entry("K-1", "F-KT-001", "abweichend", "F-KT-002"))
+        facts(fact("F-KT-001", text = "Alt."))
+        val p = check()
+        assertTrue("Fakt F-KT-002 fehlt" in p, p)
+        assertTrue("alter Fakt F-KT-001 hat nicht den Status entfallen" in p, p)
+    }
+
     @Test
     fun `korrektur nimmt Lücke als Fakt oder als Nennung in proposal`() {
         mode("korrektur")
