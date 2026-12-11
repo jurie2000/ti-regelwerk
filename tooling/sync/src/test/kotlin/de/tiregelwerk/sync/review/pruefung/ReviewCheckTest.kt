@@ -11,7 +11,11 @@ import kotlin.test.assertEquals
 class ReviewCheckTest : CheckTestBase() {
     private val file = "data/model/components/a.yaml"
 
-    private fun answers(overrides: Map<Int, String> = emptyMap()) = (1..14).joinToString(", ") { "$it: \"${overrides[it] ?: "ok"}\"" }
+    /** Zeilen 11 und 12 entscheidet in diesen Tests das Werkzeug (`maschinell`), der `pruefer` beantwortet sie nicht. */
+    private val decided = listOf(11, 12)
+
+    private fun answers(overrides: Map<Int, String> = emptyMap()) =
+        (1..14).filter { it !in decided }.joinToString(", ") { "$it: \"${overrides[it] ?: "ok"}\"" }
 
     private fun finding(
         id: String = "B-01",
@@ -28,11 +32,16 @@ class ReviewCheckTest : CheckTestBase() {
     private fun check() = problems("review")
 
     @org.junit.jupiter.api.BeforeEach
-    fun input() {
+    fun prepare() {
         root.resolve(file).parent.createDirectories()
         root.resolve(file).writeText("id: a\n")
-        write("review-input.yaml", "pr: 5\nart: spec\nchanged: [$file]\n")
+        input()
     }
+
+    private fun input(
+        head: String = "pr: 5\nart: spec\n",
+        machine: String = "[{eintrag: $file, antworten: {\"11\": ok, \"12\": nicht betroffen}, befunde: []}]",
+    ) = write("review-input.yaml", "${head}changed: [$file]\nmaschinell: $machine\n")
 
     @Test
     fun `vollständige Antwort ohne Befunde ist gültig`() {
@@ -48,11 +57,13 @@ class ReviewCheckTest : CheckTestBase() {
 
     @Test
     fun `fehlende Zeile und fehlender Eintrag werden gemeldet`() {
-        answer("  - eintrag: $file\n    antworten: {${(1..13).joinToString(", ") { "$it: ok" }}}\n")
+        answer("  - eintrag: $file\n    antworten: {${(1..13).filter { it !in decided }.joinToString(", ") { "$it: ok" }}}\n")
         assertEquals("review-answer.yaml: checkliste $file: Zeile 14 fehlt", check())
         answer("  - eintrag: data/x.yaml\n    antworten: {${answers()}}\n")
         assertEquals(
             "review-answer.yaml: checkliste data/x.yaml: ist keine geänderte Datei aus review-input.yaml\n" +
+                "review-answer.yaml: checkliste data/x.yaml: Zeile 11 fehlt\n" +
+                "review-answer.yaml: checkliste data/x.yaml: Zeile 12 fehlt\n" +
                 "review-answer.yaml: checkliste ohne $file",
             check(),
         )
@@ -109,7 +120,7 @@ class ReviewCheckTest : CheckTestBase() {
     @Test
     fun `Eingabe braucht pr und eine bekannte art`() {
         answer()
-        write("review-input.yaml", "art: foo\nchanged: [$file]\n")
+        input(head = "art: foo\n")
         assertEquals(
             "review-input.yaml: pr fehlt oder ist keine Zahl\nreview-input.yaml: art muss neu, spec, korrektur sein (ist: foo)",
             check(),
@@ -186,6 +197,92 @@ class ReviewCheckTest : CheckTestBase() {
         failure("data/../build.gradle.kts:x", "ort muss mit einer Datei unter data/ beginnen (ist: data/../build.gradle.kts:x)")
         failure("/etc/passwd", "ort muss mit einer Datei unter data/ beginnen (ist: /etc/passwd)")
         failure("data/model:x", "ort data/model gibt es nicht")
+    }
+
+    private val at = "review-input.yaml: maschinell $file"
+
+    @Test
+    fun `maschinell fehlt oder ist keine Liste`() {
+        write("review-input.yaml", "pr: 5\nart: spec\nchanged: [$file]\n")
+        answer("  - eintrag: $file\n    antworten: {${(1..14).joinToString(", ") { "$it: ok" }}}\n")
+        assertEquals("review-input.yaml: Liste `maschinell` fehlt (agent-input erneut ausführen)", check())
+    }
+
+    @Test
+    fun `maschinell nennt jede geänderte Datei genau einmal`() {
+        answer()
+        val entry = "{eintrag: $file, antworten: {\"11\": ok, \"12\": ok}, befunde: []}"
+        input(machine = "[$entry, $entry, {antworten: {}}, {eintrag: data/x.yaml, antworten: {}}]")
+        assertEquals(
+            "review-input.yaml: maschinell $file: doppelt\nreview-input.yaml: maschinell 3: eintrag fehlt\n" +
+                "review-input.yaml: maschinell data/x.yaml: ist keine geänderte Datei",
+            check(),
+        )
+        input(machine = "[]")
+        assertEquals(
+            "review-input.yaml: maschinell ohne $file\nreview-answer.yaml: checkliste $file: Zeile 11 fehlt\n" +
+                "review-answer.yaml: checkliste $file: Zeile 12 fehlt",
+            check(),
+        )
+    }
+
+    @Test
+    fun `maschinell erlaubt nur die Zeilen 10 bis 12 mit ok, nicht betroffen oder befund`() {
+        answer()
+        input(machine = "[{eintrag: $file, antworten: {\"11\": ok, \"12\": nicht betroffen, \"5\": ok, x: ok, \"10\": vielleicht}}]")
+        assertEquals(
+            "$at: Zeile 5 entscheidet das Werkzeug nicht (10 bis 12)\n$at: Zeile x entscheidet das Werkzeug nicht (10 bis 12)\n" +
+                "$at: Zeile 10: vielleicht ist weder ok, nicht betroffen noch befund\n" +
+                "review-answer.yaml: checkliste $file: Zeile 5 entscheidet das Werkzeug (review-input.yaml), nicht beantworten\n" +
+                "review-answer.yaml: checkliste $file: Zeile 10 entscheidet das Werkzeug (review-input.yaml), nicht beantworten",
+            check(),
+        )
+    }
+
+    @Test
+    fun `der pruefer beantwortet eine vom Werkzeug entschiedene Zeile nicht`() {
+        answer("  - eintrag: $file\n    antworten: {${answers()}, 11: ok}\n")
+        assertEquals(
+            "review-answer.yaml: checkliste $file: Zeile 11 entscheidet das Werkzeug (review-input.yaml), nicht beantworten",
+            check(),
+        )
+    }
+
+    @Test
+    fun `ist Zeile 10 offen, beantwortet sie der pruefer, sonst fehlt sie`() {
+        input(machine = "[{eintrag: $file, antworten: {\"11\": ok, \"12\": ok}, befunde: []}]")
+        answer("  - eintrag: $file\n    antworten: {${(1..9).joinToString(", ") { "$it: ok" }}, 13: ok, 14: ok}\n")
+        assertEquals("review-answer.yaml: checkliste $file: Zeile 10 fehlt", check())
+        input(
+            machine =
+                "[{eintrag: $file, antworten: {\"10\": befund, \"11\": ok, \"12\": ok}, " +
+                    "befunde: [{zeile: 10, ort: \"$file:a\", befund: b, fix: f}]}]",
+        )
+        assertEquals("", check())
+    }
+
+    @Test
+    fun `Befunde des Werkzeugs gehören zu einer Zeile mit befund und haben Ort, Text und Fix`() {
+        answer("  - eintrag: $file\n    antworten: {${(1..9).joinToString(", ") { "$it: ok" }}, 13: ok, 14: ok}\n")
+
+        fun machine(
+            rows: String,
+            findings: String,
+        ) = input(machine = "[{eintrag: $file, antworten: {$rows}, befunde: [$findings]}]")
+        machine("\"10\": befund, \"11\": ok, \"12\": ok", "")
+        assertEquals("$at: Zeile 10 ist befund, aber ohne Befund", check())
+        machine(
+            "\"10\": ok, \"11\": ok, \"12\": ok",
+            "{zeile: 10, ort: \"$file:a\", befund: b, fix: f}, {ort: \"$file:a\", befund: b, fix: f}",
+        )
+        assertContains(check(), "$at: Befund ohne Zeile mit befund (zeile: 10)")
+        assertContains(check(), "$at: Befund ohne Zeile mit befund (zeile: null)")
+        machine("\"10\": befund, \"11\": ok, \"12\": ok", "{zeile: 10, ort: \"$file:a\"}")
+        assertEquals("$at: Befund befund fehlt oder ist kein Text\n$at: Befund fix fehlt oder ist kein Text", check())
+        machine("\"10\": befund, \"11\": ok, \"12\": ok", "{zeile: 10, befund: b, fix: f}")
+        assertEquals("$at: Befund ort fehlt oder ist kein Text", check())
+        machine("\"10\": befund, \"11\": ok, \"12\": ok", "{zeile: 10, ort: \"data/nix.yaml:a\", befund: b, fix: f}")
+        assertEquals("$at: Befund: ort data/nix.yaml gibt es nicht", check())
     }
 
     @Test

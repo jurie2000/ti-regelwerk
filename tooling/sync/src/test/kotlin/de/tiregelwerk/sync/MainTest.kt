@@ -202,14 +202,17 @@ class MainTest {
             .resolve(
                 "state.json",
             ).writeText("{\"runId\":\"r1\",\"steps\":[],\"status\":\"running\",\"pr\":\"https://github.com/o/r/pull/4\"}")
-        rd.resolve("review-input.yaml").writeText("pr: 4\nart: korrektur\nchanged: [data/a.yaml]\n")
+        rd.resolve("review-input.yaml").writeText(
+            "pr: 4\nart: korrektur\nchanged: [data/a.yaml]\n" +
+                "maschinell: [{eintrag: data/a.yaml, antworten: {\"11\": nicht betroffen, \"12\": ok}, befunde: []}]\n",
+        )
         rd.resolve("review-answer.yaml").writeText("checkliste: []\nbefunde: []\n")
         val (bad, _, err) = cli("check", "--root", "$root", "--run", "r1", "--step", "review")
         assertEquals(1, bad)
         assertContains(err, "checkliste ohne data/a.yaml")
         assertEquals(1, cli("review-list", "--root", "$root", "--run", "r1").first)
         assertFalse(root.resolve("review").exists())
-        val rows = (1..14).joinToString(", ") { "$it: ok" }
+        val rows = (1..14).filter { it !in 11..12 }.joinToString(", ") { "$it: ok" }
         rd
             .resolve(
                 "review-answer.yaml",

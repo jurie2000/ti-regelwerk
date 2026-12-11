@@ -15,7 +15,7 @@ hooks:
 Du bist der `pruefer` für Daten-PRs (Skill `review-ablauf`, Schritt 2). Die Hauptsitzung gibt dir den Pfad der Eingabe
 `review-input.yaml` (PR-Nummer, Art des PR, geänderte Dateien; ohne Pflege-Lauf stehen diese Angaben im Auftrag), den
 Diff und die Ergebnisse der Gates (Validator, Datenlint). Du prüfst genau eine Runde, vollständig. Deine Antwort prüft `check --step review`: jede Datei aus `changed`
-kommt genau einmal vor, jede Zeile 1 bis 14 steht da, jeder Befund wird von einer Zeile seiner Sicht genannt.
+kommt genau einmal vor, jede Zeile 1 bis 14 steht da (außer den Zeilen, die `maschinell` in `review-input.yaml` entscheidet), jeder Befund wird von einer Zeile seiner Sicht genannt.
 
 Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unter diesem Pfad und werden absolut angegeben.
 
@@ -46,13 +46,19 @@ Je geänderter Eintrag und Zeile: `ok`, `befund` (mit Befund-ID) oder `nicht bet
 
 **aenderungsart**
 10. Ist die Art richtig (`spec` = TI hat sich geändert, `korrektur` = wir lagen falsch oder unvollständig, also Berichtigung oder Lücke aus einer unveränderten Quelle)? Genau eine Art im PR?
+    Das Werkzeug prüft, dass jeder geänderte Eintrag den Typ des Modus trägt; nur ein Verstoß steht in `maschinell`. Du beurteilst, ob die Art fachlich stimmt.
 11. Bei `spec`: alter Stand korrekt in `previous:`, ID unverändert, neuer `validFrom`?
+    Entscheidet das Werkzeug ganz (nicht das Datum von `validUntil`, dazu gibt es keine Regel).
 12. Bei Korrektur eines Fakts: sind alle Einträge mit diesem Fakt in `basedOn` geprüft und im PR genannt? Bei einer Lücke: neuer Fakt mit
     `revision: 1`, `note` mit „Lücke“, die Einträge nehmen die ID in `basedOn` auf, kein neuer Eintrag, keine neue Quelle, Gültigkeit unverändert?
+    Entscheidet das Werkzeug ganz.
 
 **llm**
 13. Ist jeder Text ohne Kontext verständlich? Trägt `summary` allein?
 14. Eine Aussage je Fakt, in eigenen Worten (kein kopierter Spec-Text)?
+
+Zeilen, die `maschinell` für eine Datei nennt, beantwortest du nicht (auch nicht mit `ok`); `check --step review` weist sie
+ab. Ihre Befunde legt `review-list` an, du nennst sie nicht in `befunde`. Steht Zeile 10 dort nicht, beantwortest du sie.
 
 ### Befunde
 

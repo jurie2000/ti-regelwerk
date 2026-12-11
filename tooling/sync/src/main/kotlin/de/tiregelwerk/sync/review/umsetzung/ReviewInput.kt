@@ -10,7 +10,8 @@ import java.nio.file.Path
 /**
  * Eingabe des `pruefer` (`agent-input --agent pruefer`): `review-input.yaml` mit PR-Nummer aus `state.json`, Art aus dem
  * Modus des Auftrags und den gegenüber [DEFAULT_BASE] (oder `--base`) geänderten, noch vorhandenen Dateien unter `data/`. Gelöschte
- * Dateien fehlen: Ein Archiv-Befehl verschiebt sie nach `archive/`, dort gibt es nichts zu prüfen.
+ * Dateien fehlen: Ein Archiv-Befehl verschiebt sie nach `archive/`, dort gibt es nichts zu prüfen. `maschinell` hält je Datei
+ * fest, was [ReviewMachine] von den Zeilen 10 bis 12 schon entschieden hat.
  */
 internal object ReviewInput {
     const val DEFAULT_BASE = "origin/main"
@@ -28,15 +29,18 @@ internal object ReviewInput {
         require(BASE.matches(base) && ".." !in base) { "agent-input: --base ist kein einfacher Git-Ref (ist: ${base.take(40)})" }
         val dir = RunFiles.runDir(root, runId)
         val mode = RunFiles.mode(RunFiles.auftrag(dir.resolve(RunFiles.AUFTRAG)))
+        val git = Git(runner, "agent-input")
         val changed =
-            Git(runner, "agent-input")
+            git
                 .ok(root, "diff", "--name-only", "--diff-filter=d", "$base...HEAD", "--", "data/")
                 .lines()
                 .filter { it.isNotBlank() }
                 .sorted()
         require(changed.isNotEmpty()) { "agent-input: kein geänderter Eintrag in data/ gegenüber $base, nichts zu prüfen" }
+        val pr = pr(dir)
+        val machine = ReviewMachine(root, dir.resolve("proposal.md"), mode, git, base).answers(changed)
         return dir.resolve(ReviewFiles.INPUT).also {
-            RunFiles.writeYaml(it, mapOf("pr" to pr(dir), "art" to mode, "changed" to changed))
+            RunFiles.writeYaml(it, mapOf("pr" to pr, "art" to mode, "changed" to changed, "maschinell" to machine))
         }
     }
 

@@ -31,6 +31,9 @@ class ReviewListTest : CheckTestBase() {
         ProcResult(exit, out, if (exit == 0) "" else "fatal: bad revision")
     }
 
+    private fun entry(path: String) =
+        root.resolve(path).also { it.parent.createDirectories() }.writeText("id: a\nlastChange: {type: spec}\n")
+
     private fun auftrag(mode: String = "spec") = write("auftrag.yaml", "mode: $mode\narea: Test\nkeywords: [a, b, c]\n")
 
     private fun state(pr: String = ",\"pr\":\"https://github.com/o/r/pull/7\"") =
@@ -49,27 +52,43 @@ class ReviewListTest : CheckTestBase() {
     }
 
     @Test
-    fun `agent-input schreibt PR, Art und geänderte Dateien`() {
+    fun `agent-input schreibt PR, Art, geänderte Dateien und den Maschinenteil`() {
         auftrag()
         state()
+        entry("data/b.yaml")
+        entry(file)
         val prompt = input(git("data/b.yaml\n$file\n"))
         assertContains(prompt, "Eingabe: ${root.toAbsolutePath().resolve("runs/r1/review-input.yaml")}")
-        assertEquals("pr: 7\nart: spec\nchanged:\n- data/b.yaml\n- $file\n", rd.resolve("review-input.yaml").readText())
-        assertEquals(listOf("git", "diff", "--name-only", "--diff-filter=d", "origin/main...HEAD", "--", "data/"), calls.single())
+        val tree = RunFiles.yaml.readTree(rd.resolve("review-input.yaml").toFile())
+        assertEquals(7, tree["pr"].asInt())
+        assertEquals("spec", tree["art"].asText())
+        assertEquals(listOf("data/b.yaml", file), tree["changed"].map { it.asText() })
+        // Jede Datei ist hier neu gegenüber der Basis: Zeile 10 offen, 11 und 12 nicht zu vergleichen.
+        assertEquals(listOf("data/b.yaml", file), tree["maschinell"].map { it["eintrag"].asText() })
+        assertEquals("nicht betroffen", tree["maschinell"][1]["antworten"]["11"].asText())
+        assertEquals(listOf("git", "diff", "--name-only", "--diff-filter=d", "origin/main...HEAD", "--", "data/"), calls.first())
+        assertEquals(listOf("git", "merge-base", "origin/main", "HEAD"), calls[1])
+        assertEquals(
+            listOf("git", "diff", "--name-only", "--no-renames", "--diff-filter=A", "origin/main...HEAD", "--", "data/"),
+            calls[2],
+        )
     }
 
     @Test
     fun `agent-input nimmt eine andere Basis und lehnt Schalter, Bereiche und andere Agents ab`() {
         auftrag()
         state()
+        entry(file)
         AgentInput.run(root, "r1", Agent.PRUEFER, runner = git("$file\n"), base = "origin/dev")
-        assertEquals("origin/dev...HEAD", calls.single()[4])
+        assertEquals("origin/dev...HEAD", calls.first()[4])
+        assertEquals(listOf("origin/dev", "HEAD"), calls[1].drop(2))
+        val before = calls.size
         listOf("--output=x", "a..b", "-x", "").forEach { base ->
             val e =
                 assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.PRUEFER, runner = git("$file\n"), base = base) }
             assertContains(e.message!!, "--base ist kein einfacher Git-Ref")
         }
-        assertEquals(1, calls.size, "ein ungültiger Ref erreicht git nicht")
+        assertEquals(before, calls.size, "ein ungültiger Ref erreicht git nicht")
         val other = assertThrows<IllegalArgumentException> { AgentInput.run(root, "r1", Agent.ABNAHME, base = "origin/dev") }
         assertEquals("--base gilt nur für den pruefer", other.message)
     }
@@ -103,11 +122,18 @@ class ReviewListTest : CheckTestBase() {
         rows: Map<Int, String> = emptyMap(),
         findings: String = "[]\n",
         pr: Int = 7,
+        machine: Map<Int, String> = mapOf(11 to "nicht betroffen", 12 to "nicht betroffen"),
+        machineFindings: String = "[]",
     ) {
         state()
         entries.forEach { root.resolve(it).also { f -> f.parent.createDirectories() }.writeText("id: a\n") }
-        write("review-input.yaml", "pr: $pr\nart: spec\nchanged: [${entries.joinToString()}]\n")
-        val answers = (1..14).joinToString(", ") { "$it: ${rows[it] ?: "ok"}" }
+        val decided = machine.entries.joinToString(", ") { "\"${it.key}\": ${it.value}" }
+        write(
+            "review-input.yaml",
+            "pr: $pr\nart: spec\nchanged: [${entries.joinToString()}]\nmaschinell:\n" +
+                entries.joinToString("") { "  - {eintrag: $it, antworten: {$decided}, befunde: $machineFindings}\n" },
+        )
+        val answers = (1..14).filter { it !in machine }.joinToString(", ") { "$it: ${rows[it] ?: "ok"}" }
         write(
             "review-answer.yaml",
             "checkliste:\n" + entries.joinToString("") { "  - eintrag: $it\n    antworten: {$answers}\n" } + "befunde: $findings",
@@ -148,8 +174,8 @@ class ReviewListTest : CheckTestBase() {
         val other = "data/model/components/b.yaml"
         prepare(entries = listOf(file, other))
         // Erster Eintrag: Zeilen 8 und 9 nicht betroffen; der zweite beantwortet sie mit ok, die Sicht gilt als geprüft.
-        val partly = (1..14).joinToString(", ") { "$it: ${if (it in 8..9) "nicht betroffen" else "ok"}" }
-        val all = (1..14).joinToString(", ") { "$it: ok" }
+        val partly = (1..14).filter { it !in 11..12 }.joinToString(", ") { "$it: ${if (it in 8..9) "nicht betroffen" else "ok"}" }
+        val all = (1..14).filter { it !in 11..12 }.joinToString(", ") { "$it: ok" }
         write(
             "review-answer.yaml",
             "checkliste:\n  - eintrag: $file\n    antworten: {$partly}\n  - eintrag: $other\n    antworten: {$all}\nbefunde: []\n",
@@ -159,6 +185,41 @@ class ReviewListTest : CheckTestBase() {
         assertEquals(0, tree["befunde"].size())
         assertEquals(setOf("geprueft"), tree["sichten"].map { it["ergebnis"].asText() }.toSet())
         assertEquals(emptyList(), reviewCheck())
+    }
+
+    @Test
+    fun `Befunde des Werkzeugs bekommen die nächsten IDs und die Zeilen des Werkzeugs zählen für die Sicht`() {
+        val finding = "[{zeile: 10, ort: \"$file:a\", befund: Der Typ passt nicht., fix: Typ setzen.}]"
+        prepare(
+            rows = mapOf(3 to "befund B-07") + (8..9).associateWith { "nicht betroffen" },
+            findings = oneFinding.replace("B-01", "B-07"),
+            machine = mapOf(10 to "befund", 11 to "ok", 12 to "nicht betroffen"),
+            machineFindings = finding,
+        )
+        assertEquals(2, ReviewList.list(root, "r1").findings)
+        val tree = RunFiles.yaml.readTree(root.resolve("review/7.yaml").toFile())
+        val machine = tree["befunde"][1]
+        assertEquals(listOf("B-07", "B-08"), tree["befunde"].map { it["id"].asText() })
+        assertEquals(
+            listOf("aenderungsart", "hoch", "$file:a", "CLAUDE.md", "Der Typ passt nicht.", "Typ setzen.", "offen"),
+            listOf("sicht", "schwere", "ort", "regel", "befund", "fix", "status").map { machine[it].asText() },
+        )
+        assertEquals(true, machine["nachweis"].isNull)
+        assertEquals(emptyList(), reviewCheck())
+    }
+
+    @Test
+    fun `eine Sicht ist geprüft, wenn nur das Werkzeug eine ihrer Zeilen mit ok beantwortet`() {
+        prepare(rows = mapOf(10 to "nicht betroffen"), machine = mapOf(11 to "ok", 12 to "nicht betroffen"))
+        ReviewList.list(root, "r1")
+        val tree = RunFiles.yaml.readTree(root.resolve("review/7.yaml").toFile())
+        assertEquals("geprueft", tree["sichten"].single { it["sicht"].asText() == "aenderungsart" }["ergebnis"].asText())
+        prepare(rows = mapOf(10 to "nicht betroffen"), machine = mapOf(11 to "nicht betroffen", 12 to "nicht betroffen"))
+        root.resolve("review").toFile().deleteRecursively()
+        rd.resolve("review-stand.yaml").toFile().delete()
+        ReviewList.list(root, "r1")
+        val again = RunFiles.yaml.readTree(root.resolve("review/7.yaml").toFile())
+        assertEquals("nicht-betroffen", again["sichten"].single { it["sicht"].asText() == "aenderungsart" }["ergebnis"].asText())
     }
 
     @Test
