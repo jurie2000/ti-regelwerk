@@ -12,7 +12,7 @@ Maßgeblich sind [`playbooks/spec-sync.yaml`](../../playbooks/spec-sync.yaml) (A
 
 `extract` und `verify` laufen je Arbeitspaket nacheinander in einem Lauf und einem PR. `--pakete <n|alle>` begrenzt die Pakete je Sitzung (Standard 3), `--weiter <Lauf-ID>` setzt einen Lauf beim nächsten offenen Paket fort (nur `preflight`, ohne klaeren bis sections), `--paket <n>` wählt ein bestimmtes Paket. `--stop-after klaeren` klärt nur den Auftrag und legt keinen Lauf an.
 
-**Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`.
+**Ohne `--stop-after` endet der Lauf nach `verify`**, `data/` bleibt unverändert. Bis zum PR: `--stop-after pr`. Mit Review und Abnahme: `--stop-after abnahme`. Beides greift erst, wenn alle Pakete abgeschlossen sind; bleiben Pakete offen (`--pakete`, `--paket`), wartet der Lauf und `propose` startet nicht. Für die ganze Kette in einer Sitzung `--pakete alle`, sonst `--weiter <Lauf-ID>`.
 
 Das erste Wort ist ein Hinweis auf den Modus. `klaeren` macht vor dem Lauf aus dem Satz den fertigen Auftrag mit Modus, Kennungen, Bereich und Stichworten, der Modus kann dabei mit deiner Bestätigung wechseln. Ohne Satz läuft `spec` über alle Quellen.
 

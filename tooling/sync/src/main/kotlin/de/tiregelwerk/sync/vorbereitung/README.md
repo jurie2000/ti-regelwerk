@@ -26,7 +26,7 @@ Aufruf im Haupt-Checkout:
 8. Lauf-ID und Worktree ausgeben. Die Hauptsitzung setzt beides in alle folgenden Aufrufe ein.
 
 Vor Schritt 1 prüft `prepare`, dass es im Haupt-Checkout läuft und die Auftragsdatei existiert. Bis einschließlich 4 entsteht bei
-einem Fehler nichts. Schlägt 5, 6 oder 7 fehl, bleibt der Worktree ohne Laufstatus stehen. Die Meldung nennt ihn samt Befehl zum Entfernen, der nächste Aufruf legt einen neuen an.
+einem Fehler nichts. Schlägt 5, 6 oder 7 fehl, entfernt `prepare` den Worktree wieder (`git worktree remove --force`, er enthält nur Neues dieses Aufrufs) und sagt das in der Meldung. Gelingt das Entfernen nicht, bleibt er ohne Laufstatus stehen und die Meldung nennt ihn samt Befehl. Der nächste Aufruf legt einen neuen an.
 
 ## Umsetzung: `umsetzung/Prepare.kt`
 
@@ -67,7 +67,7 @@ einem Fehler nichts. Schlägt 5, 6 oder 7 fehl, bleibt der Worktree ohne Laufsta
 |---|---|---|
 | Sitzung läuft im Haupt-Checkout (`--session`, sonst `CLAUDE_PROJECT_DIR`; ohne beides ungeprüft) | Agents und Hook kämen von woanders | `sessionProblems` |
 | `.claude/` und `playbooks/` in beiden Ordnern gleich | Es wirken andere Regeln als die freigegebenen | `sharedProblems` |
-| Nichts Unversioniertes dort im Haupt-Checkout (außer `.DS_Store` und `settings*.json`) | Ungeprüfte Agents oder Regeln wirken mit | `untrackedProblems` |
+| Nichts Unversioniertes dort im Haupt-Checkout (außer `.DS_Store`, `settings*.json` und registrierten Worktrees, etwa unter `.claude/worktrees/`) | Ungeprüfte Agents oder Regeln wirken mit | `untrackedProblems` |
 | Hooks nicht abgeschaltet (`disableAllHooks`) | Die Rechte-Sperre ist aus | `settingsProblems` |
 
 ### `HookCheck.kt`: Sperrt der Hook richtig?

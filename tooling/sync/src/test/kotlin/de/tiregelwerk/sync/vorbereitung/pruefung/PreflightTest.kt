@@ -125,6 +125,17 @@ class PreflightTest : VorbereitungTestBase() {
     }
 
     @Test
+    fun `registrierte Worktrees unter claude worktrees stören nicht, unregistrierte Ordner dort schon`() {
+        val other = main.resolve(".claude/worktrees/andere")
+        git(main, "worktree", "add", "--quiet", "--detach", "$other", "origin/main")
+        assertEquals(wt.toRealPath(), preflight())
+        mainFile(".claude/worktrees/fremd/agents/x.md", "x\n")
+        val message = failure()
+        assertContains(message, ".claude/worktrees/fremd/agents/x.md")
+        assertFalse(message.contains("worktrees/andere"))
+    }
+
+    @Test
     fun `disableAllHooks im Projekt und im Benutzerverzeichnis wird gemeldet`() {
         mainFile(".claude/settings.local.json", "{\"disableAllHooks\": true}")
         home

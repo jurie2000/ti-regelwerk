@@ -27,7 +27,7 @@ status:
 # Der ganze Ablauf eines Laufs steht hier. Der Command .claude/commands/spec-sync.md startet ihn nur und regelt die Eingabe.
 modi: [neu, spec, korrektur]
 optionen:
-  stop-after: "Nach diesem Schritt anhalten. Standard: verify. `klaeren` klärt nur den Auftrag und legt keinen Lauf an."
+  stop-after: "Nach diesem Schritt anhalten. Standard: verify. `klaeren` klärt nur den Auftrag und legt keinen Lauf an. Ab `verify` wirkt der Haltepunkt erst nach dem letzten Paket: bleiben Pakete offen (`--pakete`, auch `--paket`), wartet der Lauf und `propose` startet nicht. Für `pr` oder `abnahme` in einer Sitzung `--pakete alle`, sonst `--weiter <Lauf-ID>`."
   paket: "Ein bestimmtes Arbeitspaket für extract und verify, nicht zusammen mit `pakete`. Ohne `package-close` und `package-collect` läuft der Lauf mit diesem einen Paket bis `propose`, die übrigen bleiben für Folgeläufe. Ein schon abgeschlossenes Paket wird abgelehnt. Standard: die offenen Pakete der Reihe nach (`pakete`)."
   pakete: "Zahl 1 bis 999 der offenen Pakete, die diese Sitzung nacheinander bearbeitet, oder `alle`. Standard: 3."
   weiter: "Lauf-ID eines bestehenden Laufs: nur `preflight`, dann beim nächsten offenen Paket fortsetzen, ohne klaeren, prepare, discover, fetch und sections."
@@ -50,7 +50,7 @@ klaeren:
 vorbereitung:
   - "Im Haupt-Checkout: `./gradlew -q :tooling:sync:run --args=\"prepare --auftrag-datei runs/auftrag-entwurf.yaml\"` (leerer Satz: ohne `--auftrag-datei`)."
   - "`prepare` prüft den Auftrag gegen `data/` im Worktree. Meldungen: Auftrag in `klaeren` korrigieren, nicht in der Datei im Lauf."
-  - "Exit ungleich 0: keinen Agent starten, Meldungen nennen (auch einen Worktree ohne Laufstatus), anhalten."
+  - "Exit ungleich 0: keinen Agent starten, Meldungen nennen (auch einen Worktree ohne Laufstatus, falls `prepare` ihn nicht entfernen konnte), anhalten."
   - "`Lauf-ID` und `Worktree` aus der Ausgabe übernehmen. Alle weiteren Befehle arbeiten in `<Worktree>`."
   - "Jedem Subagent den absoluten Pfad von `<Worktree>` nennen."
 

@@ -53,10 +53,23 @@ internal class MainCheckoutCheck(
 
     /** Unversionierte (auch ignorierte) Dateien wirken in der Sitzung, fehlen aber im Vergleich der versionierten. */
     private fun untrackedProblems(main: Path): List<String> {
-        val untracked = files(main, "--others").map { main.resolve(it) }.filterNot { it.name == ".DS_Store" || isSettings(it) }
+        val worktrees = otherWorktrees(main)
+        val untracked =
+            files(main, "--others")
+                .map { main.resolve(it).toAbsolutePath().normalize() }
+                .filterNot { it.name == ".DS_Store" || isSettings(it) || worktrees.any(it::startsWith) }
         if (untracked.isEmpty()) return emptyList()
         return listOf("Unversionierte Dateien im Haupt-Checkout: ${untracked.joinToString()}. Abhilfe: entfernen oder per PR aufnehmen")
     }
+
+    /** Registrierte Worktrees außer dem Haupt-Checkout: ihr Inhalt wirkt nicht in der Sitzung des Haupt-Checkouts. */
+    private fun otherWorktrees(main: Path) =
+        git
+            .ok(main, "worktree", "list", "--porcelain")
+            .lines()
+            .filter { it.startsWith("worktree ") }
+            .map { Path.of(it.removePrefix("worktree ")).toAbsolutePath().normalize() }
+            .filter { it != main }
 
     private fun isSettings(file: Path) = file.name.startsWith("settings") && file.name.endsWith(".json")
 
