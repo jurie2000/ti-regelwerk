@@ -271,6 +271,10 @@ class PrTest {
 
         git("checkout", "-q", "main")
         git("branch", "-D", "sync/spec-2026-12-07-kartenterminal-und-konnektor")
+        // Remote-Branch des ersten Laufs entfernen: `branch -D` löscht nur den lokalen. Der zweite Commit hat denselben Baum,
+        // Text und Autor und unterscheidet sich nur im Zeitstempel. Ohne Löschen ist der Push nur in derselben Sekunde ein
+        // No-op, sonst lehnt das Remote ihn als non-fast-forward ab.
+        git("push", "origin", "--delete", "sync/spec-2026-12-07-kartenterminal-und-konnektor")
         repo.resolve("data/a.yaml").writeText("a: 2\n")
         repo
             .resolve("data/facts")
@@ -279,7 +283,8 @@ class PrTest {
             .writeText(fact)
         proposalFile.writeText(base + "x".repeat(65001 - base.length - sep - report))
         val over = Fake()
-        Pr.run(repo, "r1", over, today)
+        val second = Pr.run(repo, "r1", over, today)
+        assertEquals("https://github.com/x/y/pull/9", second.url, second.note)
         assertTrue(over.bodyAtCreate!!.contains("Gekürzt: 1 belegte Fakten"), "65001: kompakter Bericht im PR-Text")
         assertTrue(over.bodyAtCreate!!.length <= 65000)
         assertTrue(run.resolve("pruefbericht.md").readText().contains("| F-S-1 |"), "Datei bleibt vollständig")
