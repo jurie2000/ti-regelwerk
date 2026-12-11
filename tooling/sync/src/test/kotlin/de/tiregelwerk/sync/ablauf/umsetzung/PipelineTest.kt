@@ -98,11 +98,15 @@ class PipelineTest {
             "proposal.md",
             "pruefbericht.md",
             "pr-body.md",
-            "review/1.yaml",
+            "review-input.yaml",
+            "review-answer.yaml",
+            "review-stand.yaml",
             "abnahme.yaml",
             "state.json",
         ).forEach { assertTrue(run.resolve(it).exists(), "$it fehlt") }
         assertTrue(repo.resolve("runs/latest.json").exists())
+        assertTrue(repo.resolve("review/1.yaml").exists(), "Befundliste liegt wie im echten Lauf unter review/")
+        assertFalse(run.resolve("review").exists())
 
         val ids = run.resolve("fact-ids.yaml").readText()
         assertTrue(ids.contains("candidate: K-001") && ids.contains("id: F-DEMO-001") && ids.contains("DEMO"), ids)
@@ -156,7 +160,7 @@ class PipelineTest {
         val committed = sh("git", "diff", "--name-only", "main", "HEAD").lines()
         assertTrue(committed.isNotEmpty() && committed.all { it.startsWith("data/") }, "$committed")
         val ignored = sh("git", "ls-files", "--others", "--ignored", "--exclude-standard").lines()
-        assertTrue(ignored.all { it.startsWith("runs/") }, "$ignored")
+        assertTrue(ignored.all { it.startsWith("runs/") || it.startsWith("review/") }, "$ignored")
     }
 
     @Test
@@ -489,7 +493,31 @@ class PipelineTest {
         assertEquals("1 Befunde, alle Sichten beantwortet", note(latest, "review"))
         assertEquals("1 Befunde behoben oder widerlegt", note(latest, "fix"))
         assertEquals("abgenommen, Merge nach menschlicher Freigabe", note(latest, "abnahme"))
-        assertTrue(repo.resolve("runs/r1/review/1.yaml").readText().contains("status: behoben"), "Stand nach fix")
+        assertTrue(repo.resolve("review/1.yaml").readText().contains("status: behoben"), "Stand nach fix")
+        assertTrue(repo.resolve("runs/r1/review-stand.yaml").readText().contains("status: offen"), "Fixpunkt bleibt der Stand vor fix")
+        assertEquals("https://github.com/example/ti-regelwerk/pull/1", latest.pr)
+        val input = repo.resolve("runs/r1/review-input.yaml").readText()
+        assertEquals(
+            "pr: 1\nart: neu\nchanged:\n- data/facts/gemSpec_Demo.yaml\n- data/model/components/demo-kartenterminal.yaml\n" +
+                "- data/sources/gemSpec_Demo.yaml\n",
+            input,
+        )
+    }
+
+    @Test
+    fun `ohne PR-URL in der Fixture oder mit ungültiger scheitert der Schritt pr`() {
+        fx.resolve("llm/pr.yaml").writeText("anderes: x\n")
+        assertEquals("llm/pr.yaml: url fehlt", note(pipeline("a").run(), "pr"))
+        fx.resolve("llm/pr.yaml").writeText("url: https://example.org/pull/1\n")
+        switchToNewRepo("repo2")
+        val state = pipeline("b").run()
+        assertEquals("failed", status(state, "pr"))
+        assertTrue("Ungültige PR-URL" in note(state, "pr"), note(state, "pr"))
+        fx.resolve("llm/pr.yaml").deleteExisting()
+        switchToNewRepo("repo3")
+        val missing = pipeline("c").run()
+        assertEquals("failed", status(missing, "pr"))
+        assertEquals("Fixture llm/pr.yaml fehlt", note(missing, "pr"))
     }
 
     @Test
@@ -503,7 +531,8 @@ class PipelineTest {
             },
         )
         assertEquals("done", state.status)
-        assertFalse(repo.resolve("runs/r1/review").exists())
+        assertFalse(repo.resolve("review").exists())
+        assertFalse(repo.resolve("runs/r1/review-input.yaml").exists())
     }
 
     @Test
@@ -514,7 +543,7 @@ class PipelineTest {
 
     @Test
     fun `geänderte Befundliste hat Vorrang vor offenem Befund`() {
-        fx.resolve("llm/review-fix.yaml").writeText(fx.resolve("llm/review.yaml").readText().replace("schwere: niedrig", "schwere: mittel"))
+        fixture("review-fix.yaml", "schwere: niedrig", "schwere: mittel")
         val state = pipeline().run()
         assertEquals("waiting_for_human", status(state, "fix"))
         assertTrue(note(state, "fix").startsWith("Befundliste über status und nachweis hinaus geändert: B-01"), note(state, "fix"))
@@ -534,7 +563,7 @@ class PipelineTest {
         val state = pipeline().run()
         assertEquals("failed", status(state, "fix"))
         assertTrue("pr 2 weicht von 1 ab" in note(state, "fix"), note(state, "fix"))
-        assertFalse(repo.resolve("runs/r1/review/2.yaml").exists())
+        assertFalse(repo.resolve("review/2.yaml").exists())
     }
 
     @Test
@@ -560,28 +589,45 @@ class PipelineTest {
     }
 
     @Test
-    fun `ungültige Befundliste lässt review scheitern`() {
-        fx.resolve("llm/review.yaml").let { it.writeText(it.readText().replace("  - sicht: llm\n    ergebnis: geprueft\n", "")) }
+    fun `ungültiges review-answer lässt review scheitern und schreibt keine Befundliste`() {
+        fixture(
+            "review-answer.yaml",
+            "\"14\": ok\n  - eintrag: data/model",
+            "\"14\": ok\n  - eintrag: data/x.yaml\n    antworten: {}\n  - eintrag: data/model",
+        )
         val state = pipeline().run()
         assertEquals("failed", status(state, "review"))
-        assertTrue("Sicht llm fehlt" in note(state, "review"), note(state, "review"))
+        assertTrue("data/x.yaml: ist keine geänderte Datei" in note(state, "review"), note(state, "review"))
         assertEquals("pending", status(state, "fix"))
+        assertFalse(repo.resolve("review").exists())
+        assertFalse(repo.resolve("runs/r1/review-stand.yaml").exists())
     }
 
     @Test
-    fun `Befundliste ohne Zahl als pr lässt review scheitern und schreibt nichts außerhalb des Laufs`() {
-        fx.resolve("llm/review.yaml").let { it.writeText(it.readText().replace("pr: 1", "pr: ../../x")) }
+    fun `fehlendes review-answer lässt review scheitern`() {
+        fx.resolve("llm/review-answer.yaml").deleteExisting()
         val state = pipeline().run()
         assertEquals("failed", status(state, "review"))
-        assertTrue("keine Zahl" in note(state, "review"), note(state, "review"))
-        assertFalse(repo.resolve("runs/x.yaml").exists(), "nichts außerhalb von runs/r1")
+        assertEquals("Fixture llm/review-answer.yaml fehlt", note(state, "review"))
+    }
+
+    @Test
+    fun `Befundliste nach fix ohne Zahl als pr lässt fix scheitern und schreibt nichts außerhalb von review`() {
+        fixture("review-fix.yaml", "pr: 1", "pr: ../../x")
+        val state = pipeline().run()
+        assertEquals("failed", status(state, "fix"))
+        assertTrue("pr ../../x weicht von 1 ab" in note(state, "fix"), note(state, "fix"))
         assertFalse(repo.resolve("x.yaml").exists())
-        assertTrue(repo.resolve("runs/r1/review.yaml").exists(), "Fixture bleibt im Lauf liegen, nichts verschoben")
+        assertTrue(repo.resolve("review/1.yaml").readText().contains("status: offen"), "Befundliste unverändert")
     }
 
     @Test
     fun `offener Befund nach fix ist ein Haltepunkt`() {
-        fx.resolve("llm/review-fix.yaml").writeText(fx.resolve("llm/review.yaml").readText())
+        fixture(
+            "review-fix.yaml",
+            "status: behoben\n    nachweis: data/model/components/demo-kartenterminal.yaml",
+            "status: offen\n    nachweis: null",
+        )
         val state = pipeline().run()
         assertEquals("waiting_for_human", status(state, "fix"))
         assertEquals("1 Befunde offen", note(state, "fix"))

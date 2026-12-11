@@ -13,6 +13,7 @@ import de.tiregelwerk.sync.gemeinsam.pruefung.UNPRINTABLE
 import de.tiregelwerk.sync.gemeinsam.pruefung.auftrag
 import de.tiregelwerk.sync.gemeinsam.pruefung.requireCheck
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
@@ -22,6 +23,9 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
+import de.tiregelwerk.sync.review.umsetzung.ReviewFiles
+import de.tiregelwerk.sync.review.umsetzung.ReviewInput
+import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.sections.umsetzung.SectionsRunner
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourceResult
 import de.tiregelwerk.sync.sourcescheck.umsetzung.SourcesChecker
@@ -40,8 +44,10 @@ import java.time.LocalDate
  * Trockenlauf des Pflege-Ablaufs ohne Netz und ohne LLM.
  * Die Werkzeugschritte laufen echt (Quellen aus [fixtures]`/quellen`, Abruf nur für erlaubte Hosts); die LLM-Schritte
  * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf, Befundliste, Abnahme) werden durch Dateien aus
- * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch; die Befundliste des Review-Ablaufs
- * liegt deshalb unter `runs/<id>/review/<pr>.yaml` statt im PR-Branch. Jeder Schritt meldet seinen Status über `run-state`.
+ * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch, die PR-URL kommt aus `llm/pr.yaml`.
+ * `review` geht wie der echte Lauf über `agent-input`, `check --step review` und `review-list`, die Antwort des `pruefer`
+ * liefert `llm/review-answer.yaml`; die Befundliste liegt wie dort unter `review/<pr>.yaml`. `review-list` überschreibt
+ * nichts: Ein zweiter Trockenlauf braucht ein frisches Repo (ohnehin wegen des Branches). Jeder Schritt meldet seinen Status über `run-state`.
  */
 class Pipeline(
     private val root: Path,
@@ -226,19 +232,31 @@ class Pipeline(
 
     private fun pr(): Outcome {
         val r = Pr.run(root, runId, NoGhRunner, today)
+        // Ohne gh gibt es keine URL; die PR-Nummer braucht der Schritt `review` aus state.json.
+        val url = requireNotNull(fixtureTree("pr.yaml")["url"]?.asText()) { "llm/pr.yaml: url fehlt" }
+        store.update(runId, "pr", "running", pr = url)
         return Outcome.Done(r.url ?: "${r.branch} (lokal): ${r.note}")
     }
 
     private fun review(): Outcome {
-        val list = installReviewList("review.yaml", expectedPr = null)
+        // Der `pr`-Schritt legt genau einen Commit auf den Branch; sein Vorgänger ist die Basis (`origin/main` gibt es hier nicht).
+        val base = Git(NoGhRunner, "Trockenlauf").ok(root, "rev-parse", "HEAD~1")
+        AgentInput.run(root, runId, Agent.PRUEFER, runner = NoGhRunner, base = base)
+        copy(ReviewFiles.ANSWER)
+        val r = ReviewList.list(root, runId)
         requireValidReviewList()
-        return Outcome.Done("${Review.findings(list).size()} Befunde, alle Sichten beantwortet")
+        return Outcome.Done("${r.findings} Befunde, alle Sichten beantwortet")
     }
 
     /** Befundliste bleibt bis auf `status` und `nachweis` wie im Review (`rules/abnahme.md`, Zeile 2); keiner darf offen bleiben. */
     private fun fix(): Outcome {
-        val before = currentReviewList()
-        val after = installReviewList("review-fix.yaml", expectedPr = before["pr"].asText())
+        val pr = ReviewInput.pr(dir).toString()
+        val target = root.resolve("review/$pr.yaml")
+        val before = RunFiles.yaml.readTree(target.toFile())
+        val after = fixtureTree("review-fix.yaml")
+        val fixPr = after["pr"]?.asText().orEmpty()
+        require(fixPr == pr) { "Befundliste llm/review-fix.yaml: pr $fixPr weicht von $pr ab" }
+        Files.move(dir.resolve("review-fix.yaml"), target, StandardCopyOption.REPLACE_EXISTING)
         requireValidReviewList()
         return fixOutcome(Review.changes(before, after), Review.openCount(after), Review.findings(after).size())
     }
@@ -271,30 +289,10 @@ class Pipeline(
         }
     }
 
-    /**
-     * Verschiebt die Fixture [name] nach `runs/<id>/review/<pr>.yaml` und liefert sie. Mit [expectedPr] muss sie zur
-     * Befundliste des Reviews gehören; die PR-Nummer wird geprüft, bevor sie in den Pfad geht.
-     */
-    private fun installReviewList(
-        name: String,
-        expectedPr: String?,
-    ): JsonNode {
-        val node = fixtureTree(name)
-        val pr = node["pr"]?.asText().orEmpty()
-        require(PR_NUMBER.matches(pr)) { "Befundliste llm/$name: pr fehlt oder ist keine Zahl" }
-        require(expectedPr == null || pr == expectedPr) { "Befundliste llm/$name: pr $pr weicht von $expectedPr ab" }
-        Files.createDirectories(dir.resolve("review"))
-        Files.move(dir.resolve(name), dir.resolve("review/$pr.yaml"), StandardCopyOption.REPLACE_EXISTING)
-        return node
-    }
-
     private fun requireValidReviewList() {
-        val errors = Review.check(dir, schemaDir)
+        val errors = Review.check(root, schemaDir)
         require(errors.isEmpty()) { "Befundliste: ${errors.size} Fehler, erster: ${errors.first()}" }
     }
-
-    private fun currentReviewList(): JsonNode =
-        RunFiles.yaml.readTree(Files.list(dir.resolve("review")).use { s -> s.toList().single() }.toFile())
 
     /** Kopiert die Fixture [name] in den Lauf und liest sie. */
     private fun fixtureTree(name: String): JsonNode {
@@ -327,7 +325,6 @@ class Pipeline(
 
     private companion object {
         const val MAX_NOTE = 300
-        val PR_NUMBER = Regex("[0-9]{1,6}")
     }
 
     /** `git` läuft echt, `gh` ist gesperrt: Der Trockenlauf pusht nie und erstellt nie einen PR. */
