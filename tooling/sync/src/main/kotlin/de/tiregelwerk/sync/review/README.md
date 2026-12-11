@@ -57,7 +57,7 @@ nur `.yaml`-Dateien unter `data/model/`, `data/facts/` und `data/sources/`; `dat
 
 Das Einlesen (`PrMode.entries`) liegt im Validator und wird hier benutzt. Die `basedOn`-Sammlung (aktueller Stand, `previous`, `steps`)
 und das Lesen von `lastChange.type` an Einträgen stehen einmal in `EntryFields` (Modul `model`), für den YAML-Baum (`PrMode`, `ReviewSource`,
-`ArtRule`, `CorrectionRule`) und für das typisierte Modell (`Scope`); `ProposeCheck` und `Report` lesen `lastChange.type` von Fakten nullbar; `EntryFieldsTest` hält beide Sichten gleich. Zwei Typprüfungen bleiben, sie fragen Verschiedenes:
+`ArtRule`, `CorrectionRule`, `Report`) und für das typisierte Modell (`Scope`); nur `ProposeCheck` liest `lastChange.type` von Fakten nullbar; `EntryFieldsTest` hält beide Sichten gleich. Zwei Typprüfungen bleiben, sie fragen Verschiedenes:
 `PrMode` meldet einen PR, der `spec` und `korrektur` mischt (ohne den Modus zu kennen), die Zeile 10 den Typ, der vom Modus des Laufs abweicht.
 
 ## `review-init`: Hand-Fälle

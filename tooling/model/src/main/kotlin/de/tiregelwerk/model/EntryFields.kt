@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.JsonNode
  * Felder, die der Validator (am rohen YAML-Baum) und die Werkzeuge (am typisierten Modell) gleich lesen müssen. Ein Ort für die
  * Definition, `EntryFieldsTest` hält die beiden Sichten auf denselben Einträgen gleich. Das typisierte Modell kennt `steps` nur bei
  * einem [Flow]; der Baum liest `steps` an jedem Eintrag, denn nur Abläufe haben sie (`schema/flow.json`).
- * `ProposeCheck` und `Report` lesen `lastChange.type` von Fakten bewusst nullbar (fehlt es, ist das eine eigene Meldung).
+ * Nur `ProposeCheck` liest `lastChange.type` von Fakten (nicht von Modell-Einträgen) bewusst nullbar: fehlt es, ist das eine eigene Meldung.
  */
 object EntryFields {
     /** Alle Fakten, die ein Eintrag nennt: sein `basedOn`, das der älteren Stände (`previous`) und das der Schritte eines Ablaufs. */
