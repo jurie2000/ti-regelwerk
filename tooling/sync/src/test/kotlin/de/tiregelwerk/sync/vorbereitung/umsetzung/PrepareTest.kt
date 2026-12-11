@@ -60,6 +60,15 @@ class PrepareTest : VorbereitungTestBase() {
         assertEquals("2026-12-07T05:00:00Z", state.startedAt)
         assertEquals(RunState.STEPS.map { if (it == "discover") "running" else "pending" }, state.steps.map { it.status })
         assertContains(prepared.resolve("runs/20261207-050000/auftrag.yaml").readText(), "mode: spec")
+        // Der Worktree ist losgelöst (--detach): `prepare` legt keinen Branch an, den ein Fehler stehen lassen könnte.
+        assertEquals(
+            listOf(
+                git(main, "branch", "--show-current").out.trim(),
+            ),
+            git(main, "branch", "--format=%(refname:short)").out.lines().filter {
+                it.isNotBlank()
+            },
+        )
     }
 
     private fun auftragDatei(yaml: String): Path {
