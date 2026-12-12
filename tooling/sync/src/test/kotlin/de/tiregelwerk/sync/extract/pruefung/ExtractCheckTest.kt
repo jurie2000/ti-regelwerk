@@ -32,6 +32,23 @@ class ExtractCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `Zitat über eine Silbentrennung im Abschnittstext ist kein Fehler in extract`() {
+        val text = rd.resolve("text/gemSpec_KT").also { it.createDirectories() }
+        text.resolve("toc.yaml").writeText("sections:\n  - {number: \"1.1\", title: T, chars: 25, file: s1.txt}\n")
+        text.resolve("s1.txt").writeText("Das Termi-\nnal tut beta.")
+        write(
+            "candidates.yaml",
+            "- {id: K-1, source: gemSpec_KT, section: \"1.1\", quote: Terminal tut, statement: \"Ein Terminal tut beta.\"}\n",
+        )
+        assertEquals("", problems("extract"))
+        write(
+            "candidates.yaml",
+            "- {id: K-1, source: gemSpec_KT, section: \"1.1\", quote: Terminal tut gamma, statement: \"Ein Terminal tut beta.\"}\n",
+        )
+        assertEquals("candidates.yaml: K-1: Zitat steht nicht im Text des Abschnitts", problems("extract"))
+    }
+
+    @Test
     fun `fehlt dem Kandidaten source, section oder quote, meldet nur die Pflichtfeld-Regel`() {
         val text = rd.resolve("text/gemSpec_KT").also { it.createDirectories() }
         text.resolve("toc.yaml").writeText("sections:\n  - {number: \"1.1\", title: T, chars: 20, file: s1.txt}\n")
@@ -44,6 +61,11 @@ class ExtractCheckTest : CheckTestBase() {
         write("candidates.yaml", "- {id: K-1, source: gemSpec_KT, quote: beta, statement: \"Ein Terminal tut beta.\"}\n")
         problems("extract").also {
             assertTrue(it.startsWith("candidates.yaml: K-1: section fehlt"), it)
+            assertFalse("Zitat steht nicht" in it, it)
+        }
+        write("candidates.yaml", "- {id: K-1, section: \"1.1\", quote: beta, statement: \"Ein Terminal tut beta.\"}\n")
+        problems("extract").also {
+            assertTrue(it.startsWith("candidates.yaml: K-1: source fehlt"), it)
             assertFalse("Zitat steht nicht" in it, it)
         }
     }
