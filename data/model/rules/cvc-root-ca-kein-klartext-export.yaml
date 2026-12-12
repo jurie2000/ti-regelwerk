@@ -1,0 +1,9 @@
+id: cvc-root-ca-kein-klartext-export
+kind: constraint
+summary: Die CVC-Root-CA lässt ihre privaten Schlüssel nicht im Klartext aus dem Hardware-Sicherheitsmodul exportieren.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-044]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

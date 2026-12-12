@@ -28,6 +28,28 @@ terms:
     exceptions: [Connector Event Transport Protocol]
   - term: Kartenterminaldienst
     source: {id: gemSpec_Kon, version: "5.28.0"}
+  - term: CVC-Root-CA
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: Anbieter der CVC-Root-CA
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: TSP-CVC
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: CVC-CA
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: CVC-CA-Zertifikat
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: CV-Zertifikat
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: Cross-CV-Zertifikat
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: Hardware-Sicherheitsmodul
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: Ausgabepolicy
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: Sicherheitskonzept
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
+  - term: gematik
+    source: {id: gemSpec_CVC_Root, version: "1.9.1"}
 
 # Wertungen, Zukunft ohne Frist, Verweise. Ohne Beachtung der Groß- und Kleinschreibung.
 forbiddenWords:
