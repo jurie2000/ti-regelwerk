@@ -13,6 +13,9 @@
 - name: tooling
   color: "1d76db"
   description: Code, Schema, Workflows, keine Daten
+- name: regeln
+  color: "b60205"
+  description: Änderung an rules/ - menschliche Freigabe
 - name: check-updates
   color: "fbca04"
   description: Funde von check-updates - Pflege-Lauf spec-sync prüfen

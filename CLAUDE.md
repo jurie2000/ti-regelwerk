@@ -33,6 +33,9 @@
 - `rules/review-code.md`: Merge-Kriterien und Checkliste für Code-PRs.
 - `rules/abnahme.md`: feste Checkliste der Abnahme.
 - `rules/` nur in eigenen PRs der Art `regeln` ändern, menschliche Freigabe.
+  Ausnahme: Ein neuer Begriff mit Beleg in `rules/vocabulary.yaml` darf im
+  Daten-PR stehen (`rules/daten.md`, „name und id“). Der PR-Text nennt ihn, die
+  Freigabe des PR gilt auch für ihn. Bestehende Begriffe ändert nur ein `regeln`-PR.
 
 ## Abweichung vom globalen Workflow
 

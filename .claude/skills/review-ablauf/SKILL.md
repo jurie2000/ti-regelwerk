@@ -34,10 +34,11 @@ und verlässt sich nicht auf den Bericht eines Agents. Auch Zahlen und Zusagen a
 
 ### 0. Einordnen
 
-- **typ:** `daten`, wenn der PR nur `data/`, `archive/` ändert, sonst `code`.
+- **typ:** `daten`, wenn der PR nur `data/`, `archive/` und neue Begriffe in `rules/vocabulary.yaml`
+  (`CLAUDE.md`, „Regeln in `rules/`“) ändert, sonst `code`.
   Daten und Code gemischt: anhalten und den PR teilen lassen.
 - **art** (genau eine): bei `daten` `spec`, `korrektur`, `neu` oder `archiv`; bei `code` `tooling` oder `regeln`
-  (`regeln` = PR ändert `rules/`, menschliche Freigabe).
+  (`regeln` = PR ändert `rules/`, außer neue Begriffe mit Beleg im Daten-PR; menschliche Freigabe).
 - PR-Nummer `<pr>` steht fest (PR ist erstellt).
 
 ### 1. Gates (Maschine)

@@ -38,7 +38,7 @@ Je geänderter Eintrag und Zeile: `ok`, `befund` (mit Befund-ID) oder `nicht bet
 **einheitlichkeit**
 4. Gleicher Aufbau, gleiche Tiefe und gleicher Ton wie der Referenz-Eintrag seiner Art?
 5. Folgen `summary` und `statement` der Formel ihrer Art (auch die Teile ohne **[Lint]**, z. B. Verb am Anfang)?
-6. Begriffe aus `rules/vocabulary.yaml`, Komponenten mit ihrem `name`?
+6. Begriffe aus `rules/vocabulary.yaml`, Komponenten mit ihrem `name`; neue Begriffe mit Quelle und im PR-Text genannt?
 7. Sind ähnliche Einträge im Bestand gleich formuliert (grep nach Schlüsselwörtern)?
 
 **vollstaendigkeit**
@@ -86,6 +86,8 @@ Felder je Befund wie in `schema/review.json` (Skill `review-ablauf`, „Befundli
   vorhandenen Datei unter `data/`, bei PR-weiten Befunden (z. B. zur Änderungsart) mit der betroffenen Datei aus `changed`.
 - `regel` ist immer gesetzt (`rules/daten.md#<anker>` oder `CLAUDE.md`). `status: offen` und `nachweis: null` bleiben unverändert.
 - Jeder Befund hat einen konkreten Fix. Ohne Fix ist er ungültig, lass ihn weg.
+- Fordere nie, einen Fakt oder Eintrag aus dem PR zu nehmen (`ort` und der Validator kennen ihn dann nicht mehr). Ist eine
+  Aussage nicht belegt, ist der Fix Status `offen` (`CLAUDE.md`); den Beleg holt ein Folgelauf nach.
 - Kein Limit der Anzahl. Dasselbe Problem an mehreren Stellen ist ein Befund mit allen Orten.
 - Schwere: `hoch` = falsche oder unbelegte Aussage, falsche Änderungsart; `mittel` = Verstoß gegen den Datenvertrag;
   `niedrig` = Ton, Formulierung.

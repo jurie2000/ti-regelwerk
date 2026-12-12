@@ -67,8 +67,7 @@ Formel: `<Verb im Präsens, 3. Person Singular> <Objekt> ….`
 
 - `name` ist die Bezeichnung der gematik, wie sie in `rules/vocabulary.yaml`
   unter `terms` steht. Fehlt der Begriff dort, wird er im selben PR mit
-  Quelle ergänzt (PR-Art `regeln` ist dafür nicht nötig, solange nur ein
-  Begriff mit Beleg dazukommt).
+  Quelle ergänzt (Ausnahme und Pflichten: `CLAUDE.md`, „Regeln in `rules/`“).
 - **[Lint]** `id` ist Kebab-Case des `name`: Kleinbuchstaben, ä/ö/ü zu
   ae/oe/ue, ß zu ss, alles außer a-z0-9 wird `-`, mehrfache `-` zu einem,
   keine `-` am Anfang und Ende.

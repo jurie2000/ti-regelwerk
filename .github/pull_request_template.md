@@ -1,6 +1,6 @@
 ## Art (genau eine)
 
-Art: spec | korrektur | archiv | tooling
+Art: neu | spec | korrektur | archiv | tooling | regeln
 
 ## Zusammenfassung
 
