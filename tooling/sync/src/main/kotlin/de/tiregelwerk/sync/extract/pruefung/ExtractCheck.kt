@@ -7,6 +7,7 @@ import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
+import de.tiregelwerk.sync.verify.umsetzung.Locate
 
 /** Abschnittsnummer wie in `toc.yaml` (`4.2.1`, `Anhang A.1`). */
 private val SECTION = Regex("""\d+(?:\.\d+)*|Anhang [A-Z](?:\.\d+)*""")
@@ -18,6 +19,7 @@ internal fun CheckContext.extract() {
     val used = if (PackageState.merged(dir)) emptySet() else PackageState.usedIds(dir)
     candidates().forEach { (id, c) ->
         lint("candidates.yaml: ${show(id)}", c.textAt("statement"))
+        quote(id, c)
         if (id in
             used
         ) {
@@ -28,6 +30,19 @@ internal fun CheckContext.extract() {
         }
     }
     coverage()
+}
+
+/** Das Prüfzitat muss im Text des Abschnitts stehen; fehlt der Text noch, prüft erst `locate`. */
+private fun CheckContext.quote(
+    id: String,
+    c: JsonNode,
+) {
+    val source = c.textAt("source") ?: return
+    val section = c.textAt("section") ?: return
+    val quote = c.textAt("quote") ?: return
+    if (Locate.quoteFound(dir, source, section, quote) == false) {
+        out += "candidates.yaml: ${show(id)}: Zitat steht nicht im Text des Abschnitts"
+    }
 }
 
 private fun CheckContext.coverage() {

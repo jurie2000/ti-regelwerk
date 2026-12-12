@@ -200,6 +200,25 @@ class DataLintTest {
     }
 
     @Test
+    fun `Abschnittsverweis im Text wird gemeldet, die Referenz ohne Verweis bleibt ohne Meldung`() {
+        assertTrue(DataLint.check(copy(), rules).none { "Abschnittsverweis" in it.message })
+        broken(
+            facts,
+            "gleichzeitig nur mit einem Beispielzugang gepairt.",
+            "laut Kapitel 6.1 nur mit einem Beispielzugang gepairt.",
+            "statement",
+            "Abschnittsverweis 'Kapitel 6.1'",
+        )
+        broken(
+            facts,
+            "gleichzeitig nur mit einem Beispielzugang gepairt.",
+            "nach Abschnitt 3 nur mit einem Beispielzugang gepairt.",
+            "statement",
+            "Abschnittsverweis 'Abschnitt 3'",
+        )
+    }
+
+    @Test
     fun `ids of components and flows`() {
         broken(zugang, "id: beispielzugang", "id: bsp-zugang", "id", "'beispielzugang'")
         broken(flow, "id: karte-lesen", "id: karte-auslesen", "id", "'karte-lesen'")

@@ -14,6 +14,9 @@ import java.nio.file.Path
 /** Dokumenttyp der Release-Pakete und `art` ihrer Einstiegsseite. */
 internal const val RELEASE_DOC_TYPE = "release"
 
+/** Ab so vielen Katalogeinträgen gilt ein Stichwort mit Treffern bei mehr als der Hälfte als zu breit. */
+private const val BROAD_MIN_ENTRIES = 10
+
 internal const val DISCOVER_RULES = "rules/discover.yaml"
 
 /** Einstiegsseite aus `rules/discover.yaml`. */
@@ -59,12 +62,18 @@ class Discoverer(
     /** Treffer der Hinweise ohne Version aus dem letzten [discover]-Aufruf (`<Titel> (<URL>): <Ursache>`). */
     val unresolvedVersions: List<String> get() = _unresolvedVersions
 
+    private val _broadHints = mutableListOf<String>()
+
+    /** Stichworte des letzten [discover]-Aufrufs, die mehr als die Hälfte des Katalogs treffen und darum nichts eingrenzen. */
+    val broadHints: List<String> get() = _broadHints
+
     fun discover(
         entryPages: List<EntryPage>,
         hints: List<String>,
     ): List<CatalogEntry> {
         _skippedLinks.clear()
         _unresolvedVersions.clear()
+        _broadHints.clear()
         entryPages.forEach { fetcher.requireAllowed(URI.create(it.url), "Einstiegsseite") }
         val found = linkedMapOf<String, CatalogEntry>()
         for (entry in entryPages) {
@@ -74,13 +83,34 @@ class Discoverer(
             }
         }
         val needles = hints.map { it.lowercase() }.filter { it.isNotBlank() }
+        _broadHints += findBroad(found.values, needles)
         return found.values.map { doc -> if (isHit(doc, needles)) resolveVersion(doc.copy(hit = true)) else doc }
     }
 
+    /** Titel oder URL-Pfad, nicht der Host: `gematik` steht in jeder URL. */
     private fun isHit(
         doc: CatalogEntry,
         needles: List<String>,
-    ) = needles.any { it in doc.title.lowercase() || it in doc.url.lowercase() }
+    ): Boolean {
+        val title = doc.title.lowercase()
+        val path = pathOf(doc)
+        return needles.any { it in title || it in path }
+    }
+
+    private fun pathOf(doc: CatalogEntry) = runCatching { URI.create(doc.url).path.orEmpty() }.getOrDefault("").lowercase()
+
+    /** Meldungen zu Stichworten, die mehr als die Hälfte der [docs] treffen (erst ab [BROAD_MIN_ENTRIES] Einträgen). */
+    private fun findBroad(
+        docs: Collection<CatalogEntry>,
+        needles: List<String>,
+    ): List<String> {
+        if (docs.size < BROAD_MIN_ENTRIES) return emptyList()
+        val hay = docs.map { it.title.lowercase() to pathOf(it) }
+        return needles.mapNotNull { n ->
+            val matches = hay.count { (title, path) -> n in title || n in path }
+            "'$n' trifft $matches von ${docs.size} Einträgen".takeIf { matches * 2 > docs.size }
+        }
+    }
 
     /**
      * Links einer einzelnen Einstiegsseite ohne Versionsauflösung, für `check-updates`. Anders als [discover] zählen auf
@@ -88,6 +118,7 @@ class Discoverer(
      */
     fun listed(entry: EntryPage): List<CatalogEntry> {
         _skippedLinks.clear()
+        _broadHints.clear()
         val page = fetcher.fetch(URI.create(entry.url), "Einstiegsseite ${entry.url}")
         return documentLinks(page, releases = entry.art == RELEASE_DOC_TYPE).distinctBy { it.url }.map { it.copy(foundOn = entry.url) }
     }

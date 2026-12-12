@@ -137,6 +137,42 @@ class DiscoverTest {
     }
 
     @Test
+    fun `der Host zählt nicht als Treffer`() {
+        assertTrue(discoverer().discover(pages(), listOf("localhost")).none { it.hit }, "der Host steht in jeder URL")
+    }
+
+    /** Katalog mit [total] Dokumenten, von denen [matching] den Namensanfang `gemSpec_Breit` tragen; liefert die Warnungen. */
+    private fun broad(
+        total: Int,
+        matching: Int,
+        d: Discoverer = discoverer(),
+    ): List<String> {
+        val links =
+            (1..total).joinToString("") { n ->
+                val name = if (n <= matching) "gemSpec_Breit$n" else "gemSpec_Andere$n"
+                """<a href="/docs/gemSpec/$name/">$name</a>"""
+            }
+        serve("/breit-$total-$matching/", "<html><body>$links</body></html>")
+        d.discover(listOf(EntryPage("$base/breit-$total-$matching/", "spezifikation")), listOf("gemSpec_Breit"))
+        return d.broadHints
+    }
+
+    @Test
+    fun `ein Stichwort für mehr als die Hälfte des Katalogs wird gemeldet, genau die Hälfte und kleine Kataloge nicht`() {
+        assertEquals(emptyList(), broad(total = 10, matching = 5), "genau die Hälfte")
+        assertEquals(listOf("'gemspec_breit' trifft 6 von 10 Einträgen"), broad(total = 10, matching = 6))
+        assertEquals(emptyList(), broad(total = 9, matching = 9), "unter 10 Einträgen")
+    }
+
+    @Test
+    fun `broadHints gilt je discover-Aufruf`() {
+        val d = discoverer()
+        assertEquals(1, broad(total = 12, matching = 12, d = d).size)
+        d.discover(pages(), listOf("gemSpec_KT"))
+        assertEquals(emptyList(), d.broadHints, "der zweite Aufruf setzt die Liste zurück")
+    }
+
+    @Test
     fun `Hinweis passt auch auf den Titel, Groß- und Kleinschreibung egal`() {
         val kon = discoverer().discover(pages(), listOf("KONNEKTOR")).first { it.title.startsWith("Konnektor") }
         assertEquals("5.0.0", kon.version)

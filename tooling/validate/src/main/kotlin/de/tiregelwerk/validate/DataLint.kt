@@ -274,7 +274,8 @@ class Vocabulary(
         val t = exceptions.fold(text) { acc, e -> acc.replace(e, " ") }
         return forbidden.filter { it.second.containsMatchIn(t) }.map { "verbotenes Synonym '${it.first}', Begriff der gematik verwenden" } +
             aliasOnly.filter { it.second.containsMatchIn(t) }.map { "Abkürzung '${it.first}' nur in aliases, im Text den name verwenden" } +
-            words.filter { it.second.containsMatchIn(t) }.map { "verbotenes Wort '${it.first}'" }
+            words.filter { it.second.containsMatchIn(t) }.map { "verbotenes Wort '${it.first}'" } +
+            sectionRef.findAll(t).map { "Abschnittsverweis '${it.value}' im Text, die Fundstelle gehört in section" }.toList()
     }
 
     fun keywords(text: String) = keywords.filter { it.second.containsMatchIn(text) }.map { it.first }
@@ -283,6 +284,16 @@ class Vocabulary(
 
     companion object {
         private const val SUFFIX = "(?:e|em|en|er|es|n|s)?"
+
+        /**
+         * Verweis auf Kapitel oder Abschnitt der Quelle (`rules/daten.md`, „statement“): „Kapitel 6.1“, „Abschnitt 3“,
+         * „Kap. A.1“, „Anhang A.1“. Ohne Nummer („Abschnitt eins“) und als Wortteil („Unterabschnitt 3“) zählt es nicht.
+         */
+        private val sectionRef =
+            Regex(
+                """(?<![\p{L}\p{N}])(?:(?:Kapitel|Kap\.|Abschnitt|Abschn\.)\s*(?:\d+|[A-Z]\.\d+)(?:\.\d+)*|Anhang\s+[A-Z]\.\d+(?:\.\d+)*)""",
+                RegexOption.IGNORE_CASE,
+            )
 
         private fun word(
             w: String,

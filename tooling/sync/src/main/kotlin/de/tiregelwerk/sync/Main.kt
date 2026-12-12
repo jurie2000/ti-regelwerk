@@ -34,6 +34,9 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.Path
 import kotlin.system.exitProcess
 
+/** So viele nicht aufgelöste Versionen zeigt `discover` einzeln, der Rest wird gezählt. */
+private const val UNRESOLVED_SHOWN = 5
+
 private const val USAGE =
     """Aufruf:
   run-state --run <id> --step <id> --status <wert> [--note <text>] [--pr <url>] [--auftrag <text>] [--rest skipped] [--root <pfad>]
@@ -96,7 +99,12 @@ internal val COMMANDS =
                 if (catalog == null) out.println("übersprungen: der Katalog wird nur im Modus neu gebraucht")
                 catalog?.forEach { out.println("${it.docType}: ${it.title} ${it.version ?: "-"}") }
                 discoverer.skippedLinks.forEach { out.println("Warnung: ungültiger Link übersprungen: $it") }
-                discoverer.unresolvedVersions.forEach { out.println("Warnung: Version nicht aufgelöst: $it") }
+                discoverer.broadHints.forEach { out.println("Warnung: Stichwort grenzt nicht ein: $it") }
+                val unresolved = discoverer.unresolvedVersions
+                unresolved.take(UNRESOLVED_SHOWN).forEach { out.println("Warnung: Version nicht aufgelöst: $it") }
+                if (unresolved.size > UNRESOLVED_SHOWN) {
+                    out.println("Warnung: Version nicht aufgelöst: ${unresolved.size - UNRESOLVED_SHOWN} weitere")
+                }
             },
         "scope" to
             Command(listOf("run"), listOf("root")) { o, out ->

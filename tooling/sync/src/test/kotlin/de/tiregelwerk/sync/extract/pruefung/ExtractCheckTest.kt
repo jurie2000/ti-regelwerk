@@ -2,6 +2,8 @@ package de.tiregelwerk.sync.extract.pruefung
 
 import de.tiregelwerk.sync.ablauf.pruefung.CheckTestBase
 import org.junit.jupiter.api.Test
+import kotlin.io.path.createDirectories
+import kotlin.io.path.writeText
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -14,6 +16,57 @@ class ExtractCheckTest : CheckTestBase() {
         val p = problems("extract")
         listOf("K-1: section fehlt oder ist kein Text", "Kandidat K-1 doppelt", "read 1: section").forEach {
             assertTrue(it in p, "$it fehlt in:\n$p")
+        }
+    }
+
+    @Test
+    fun `Zitat, das nicht im Abschnittstext steht, wird in extract gemeldet`() {
+        write("candidates.yaml", candidate("K-1"))
+        assertEquals("", problems("extract"), "ohne Text prüft erst locate")
+        val text = rd.resolve("text/gemSpec_KT").also { it.createDirectories() }
+        text.resolve("toc.yaml").writeText("sections:\n  - {number: \"1.1\", title: T, chars: 20, file: s1.txt}\n")
+        text.resolve("s1.txt").writeText("Das Terminal tut beta.")
+        assertEquals("candidates.yaml: K-1: Zitat steht nicht im Text des Abschnitts", problems("extract"))
+        text.resolve("s1.txt").writeText("Das Terminal tut  ALPHA.")
+        assertEquals("", problems("extract"), "Leerzeichen und Groß-/Kleinschreibung zählen nicht")
+    }
+
+    @Test
+    fun `Zitat über eine Silbentrennung im Abschnittstext ist kein Fehler in extract`() {
+        val text = rd.resolve("text/gemSpec_KT").also { it.createDirectories() }
+        text.resolve("toc.yaml").writeText("sections:\n  - {number: \"1.1\", title: T, chars: 25, file: s1.txt}\n")
+        text.resolve("s1.txt").writeText("Das Termi-\nnal tut beta.")
+        write(
+            "candidates.yaml",
+            "- {id: K-1, source: gemSpec_KT, section: \"1.1\", quote: Terminal tut, statement: \"Ein Terminal tut beta.\"}\n",
+        )
+        assertEquals("", problems("extract"))
+        write(
+            "candidates.yaml",
+            "- {id: K-1, source: gemSpec_KT, section: \"1.1\", quote: Terminal tut gamma, statement: \"Ein Terminal tut beta.\"}\n",
+        )
+        assertEquals("candidates.yaml: K-1: Zitat steht nicht im Text des Abschnitts", problems("extract"))
+    }
+
+    @Test
+    fun `fehlt dem Kandidaten source, section oder quote, meldet nur die Pflichtfeld-Regel`() {
+        val text = rd.resolve("text/gemSpec_KT").also { it.createDirectories() }
+        text.resolve("toc.yaml").writeText("sections:\n  - {number: \"1.1\", title: T, chars: 20, file: s1.txt}\n")
+        text.resolve("s1.txt").writeText("Das Terminal tut beta.")
+        write("candidates.yaml", "- {id: K-1, source: gemSpec_KT, section: \"1.1\", statement: \"Ein Terminal tut beta.\"}\n")
+        problems("extract").also {
+            assertTrue(it.startsWith("candidates.yaml: K-1: quote fehlt"), it)
+            assertFalse("Zitat steht nicht" in it, it)
+        }
+        write("candidates.yaml", "- {id: K-1, source: gemSpec_KT, quote: beta, statement: \"Ein Terminal tut beta.\"}\n")
+        problems("extract").also {
+            assertTrue(it.startsWith("candidates.yaml: K-1: section fehlt"), it)
+            assertFalse("Zitat steht nicht" in it, it)
+        }
+        write("candidates.yaml", "- {id: K-1, section: \"1.1\", quote: beta, statement: \"Ein Terminal tut beta.\"}\n")
+        problems("extract").also {
+            assertTrue(it.startsWith("candidates.yaml: K-1: source fehlt"), it)
+            assertFalse("Zitat steht nicht" in it, it)
         }
     }
 
