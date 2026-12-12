@@ -144,6 +144,16 @@ class SelectionCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `checked bei leerem Katalog muss 0 sein`() {
+        write("catalog.yaml", "entries: []\n")
+        write("selection.yaml", "selected: []\n")
+        write("selection-review.yaml", "checked: 0\ngaps: []\n")
+        assertEquals("", problems("discover"))
+        write("selection-review.yaml", "checked: 1\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked nennt 1 Einträge, der Katalog hat 0", problems("discover"))
+    }
+
+    @Test
     fun `Grund einer Lücke höchstens 200 Zeichen, ohne ihn zu wiederholen`() {
         catalog()
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
