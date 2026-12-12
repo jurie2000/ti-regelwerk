@@ -36,6 +36,24 @@ class LocateTest {
     private fun found(quote: String) = Locate.find(text, quote)?.let { text.substring(it) }
 
     @Test
+    fun `quoteFound liefert null, wenn es nichts zu prüfen gibt, sonst ob das Zitat im Abschnitt steht`() {
+        val dir = root.resolve("text/gemSpec_KT").also { it.createDirectories() }
+        assertNull(Locate.quoteFound(root, "gemSpec_KT", "1.1", "alpha"), "kein Inhaltsverzeichnis")
+        dir.resolve("toc.yaml").writeText(
+            "sections:\n  - {number: \"1.1\", title: T, chars: 5, file: s1.txt}\n  - {number: \"2\", title: T, chars: 5, file: ../x.txt}\n",
+        )
+        assertNull(Locate.quoteFound(root, "gemSpec_KT", "9.9", "alpha"), "Abschnitt nicht im Inhaltsverzeichnis")
+        assertNull(Locate.quoteFound(root, "gemSpec_KT", "1.1", "alpha"), "Textdatei fehlt")
+        assertNull(Locate.quoteFound(root, "gemSpec_KT", "2", "alpha"), "ungültiger Dateiname")
+        assertNull(Locate.quoteFound(root, "../x", "1.1", "alpha"), "ungültige Quelle")
+        dir.resolve("s1.txt").writeText("Das Termi-\nnal tut Alpha.")
+        assertNull(Locate.quoteFound(root, "gemSpec_KT", "1.1", "  "), "leeres Zitat")
+        assertEquals(true, Locate.quoteFound(root, "gemSpec_KT", "1.1", "alpha"))
+        assertEquals(true, Locate.quoteFound(root, "gemSpec_KT", "1.1", "Terminal tut"), "Silbentrennung")
+        assertEquals(false, Locate.quoteFound(root, "gemSpec_KT", "1.1", "beta"))
+    }
+
+    @Test
     fun `Zitat wird gefunden, tolerant bei Leerzeichen, Umbruch, Groß- und Kleinschreibung`() {
         assertEquals("Das eHealth-Kartenterminal KANN Schnittstellen", found("das  eHealth-Kartenterminal\nkann schnittstellen"))
         assertEquals("genau einem Konnek-\ntor gepairt", found("genau einem Konnektor gepairt"))

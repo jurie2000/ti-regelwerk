@@ -48,4 +48,28 @@ class VocabularyTest {
     fun `die echte Datei liest sich mit Synonymen`() {
         assertEquals(true, Vocabulary.read(Path.of("../../rules/vocabulary.yaml")).synonyms.isNotEmpty())
     }
+
+    private fun refs(text: String) = read("terms: []\n").violations(text).filter { it.startsWith("Abschnittsverweis") }
+
+    @Test
+    fun `Abschnittsverweise werden in allen Schreibweisen gefunden`() {
+        fun msg(found: String) = "Abschnittsverweis '$found' im Text, die Fundstelle gehört in section"
+        assertEquals(listOf(msg("Kap. 6.1.2")), refs("Laut Kap. 6.1.2 gilt das."))
+        assertEquals(listOf(msg("KAPITEL 4")), refs("KAPITEL 4 regelt das."))
+        assertEquals(listOf(msg("Abschn. A.1")), refs("Wie in Abschn. A.1 gilt das."))
+        assertEquals(listOf(msg("Anhang A.1")), refs("Laut Anhang A.1 gilt das."))
+        assertEquals(listOf(msg("Kapitel 6.1")), refs("Das gilt nach Kapitel 6.1."), "der Satzpunkt gehört nicht zum Verweis")
+        assertEquals(listOf(msg("Kapitel 3"), msg("Abschnitt 4.1")), refs("Kapitel 3 und Abschnitt 4.1 nennen das."))
+    }
+
+    @Test
+    fun `Wortteile, Texte ohne Nummer und Anhang ohne Unterpunkt sind kein Abschnittsverweis`() {
+        listOf(
+            "Kapitelmarke 6.1 gilt.",
+            "Unterabschnitt 3 gilt.",
+            "Der Abschnitt eins gilt.",
+            "Ein Kapitel ohne Nummer gilt.",
+            "Anhang A gilt.",
+        ).forEach { assertEquals(emptyList(), refs(it), it) }
+    }
 }

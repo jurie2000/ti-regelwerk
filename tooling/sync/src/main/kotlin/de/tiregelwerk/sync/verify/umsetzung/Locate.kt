@@ -279,9 +279,30 @@ object Locate {
         }
     }
 
+    /** Eintrag des Abschnitts in `text/<quelle>/toc.yaml`; `null`, wenn das Inhaltsverzeichnis oder der Eintrag fehlt. */
+    private fun tocEntry(
+        dir: Path,
+        source: String,
+        section: String,
+    ): TocEntry? {
+        val tocFile = dir.resolve("text/$source/toc.yaml")
+        if (!Files.exists(tocFile)) return null
+        return RunFiles.yaml
+            .readValue<Toc>(tocFile.toFile())
+            .sections
+            .firstOrNull { it.number == section }
+    }
+
+    private fun sectionPath(
+        dir: Path,
+        source: String,
+        entry: TocEntry,
+    ): Path = dir.resolve("text/$source/${entry.file}")
+
     /**
-     * Steht das Prüfzitat im Text des Abschnitts? `null`, wenn der Text noch fehlt (`sections` nicht gelaufen, Abschnitt
-     * nicht im Inhaltsverzeichnis): dann prüft erst `locate`.
+     * Steht das Prüfzitat im Text des Abschnitts? `null`, wenn es nichts zu prüfen gibt: Der Text fehlt noch (`sections`
+     * nicht gelaufen, Abschnitt nicht im Inhaltsverzeichnis, Datei fehlt) oder das Zitat ist leer. Dann prüft erst `locate`
+     * bzw. die Pflichtfeld-Regeln.
      */
     fun quoteFound(
         dir: Path,
@@ -289,16 +310,10 @@ object Locate {
         section: String,
         quote: String,
     ): Boolean? {
-        if (!RunFiles.SOURCE_ID.matches(source)) return null
-        val tocFile = dir.resolve("text/$source/toc.yaml")
-        if (!Files.exists(tocFile)) return null
-        val entry =
-            RunFiles.yaml
-                .readValue<Toc>(tocFile.toFile())
-                .sections
-                .firstOrNull { it.number == section } ?: return null
+        if (quote.isBlank() || !RunFiles.SOURCE_ID.matches(source)) return null
+        val entry = tocEntry(dir, source, section) ?: return null
         if (!Toc.FILE.matches(entry.file)) return null
-        val file = dir.resolve("text/$source/${entry.file}")
+        val file = sectionPath(dir, source, entry)
         if (!Files.exists(file)) return null
         return find(Files.readString(file), quote) != null
     }
@@ -327,16 +342,17 @@ object Locate {
         fun missing(reason: String) = LocateResult(c.id, "nicht_auffindbar", reason, confidence = "mittel", warnings = warnings)
         if (!RunFiles.SOURCE_ID.matches(c.source)) return missing("Ungültige Quellen-ID: ${c.source}")
         val source = sources.firstOrNull { it.id == c.source } ?: return missing("Quelle ${c.source} nicht in sources.yaml")
-        val tocFile = dir.resolve("text/${c.source}/toc.yaml")
-        if (!Files.exists(tocFile)) return missing("Kein Inhaltsverzeichnis für ${c.source} (sections gelaufen?)")
+        if (!Files.exists(
+                dir.resolve("text/${c.source}/toc.yaml"),
+            )
+        ) {
+            return missing("Kein Inhaltsverzeichnis für ${c.source} (sections gelaufen?)")
+        }
         val entry =
-            RunFiles.yaml
-                .readValue<Toc>(tocFile.toFile())
-                .sections
-                .firstOrNull { it.number == c.section }
+            tocEntry(dir, c.source, c.section)
                 ?: return missing("Abschnitt ${c.section} nicht im Inhaltsverzeichnis von ${c.source}")
         if (!Toc.FILE.matches(entry.file)) throw IOException("Ungültiger Dateiname im Inhaltsverzeichnis: ${entry.file}")
-        val text = Files.readString(dir.resolve("text/${c.source}/${entry.file}"))
+        val text = Files.readString(sectionPath(dir, c.source, entry))
         val locator = locator(entry, text, c.quote, source.resolvedUrl) ?: return missing("Zitat nicht im Abschnitt ${c.section} gefunden")
         val position = positionWarnings(text, c.quote)
         val confidence = if (position.isEmpty()) confidence(locator) else "mittel"

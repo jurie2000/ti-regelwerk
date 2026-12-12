@@ -95,8 +95,8 @@ sourceHints: [gemSpec_Kon, gemSpec_KT]
 - `mode`: genau einer von `neu`, `spec`, `korrektur`.
 - `ids`: nur bei `korrektur`, mindestens eine, jede aus `data/` (Fakt-ID `F-KT-001`, Eintrags-ID, Quellen-ID `gemSpec_KT`). Sonst leer.
 - `area`: der Bereich in einem Satz, bei `korrektur` die strittige Aussage des Fakts.
-- `keywords`: 3 bis 10, auch Kürzel und Langform, denn `discover` und `fetch` (Baustein `scope`) suchen per Teilstring. Bei `spec` ohne Quelle leer: alle Quellen.
-- `sourceHints`: Dokumentnamen, nicht nur Fachwörter. Die Quelle jedes genannten Fakts und jede Quellen-Kennung gehört dazu (bei Einträgen suchst du sie selbst).
+- `keywords`: 3 bis 10, auch Kürzel und Langform, denn `discover` und `fetch` (Baustein `scope`) suchen per Teilstring. `discover` vergleicht mit Titel und URL-Pfad, nicht mit dem Host: Ein Stichwort wie `gematik` trifft nichts oder alles und grenzt nicht ein. Bei `spec` ohne Quelle leer: alle Quellen.
+- `sourceHints`: Dokumentnamen, nicht nur Fachwörter (`discover` vergleicht sie mit Titel und URL-Pfad, nicht mit Host oder Query). Die Quelle jedes genannten Fakts und jede Quellen-Kennung gehört dazu (bei Einträgen suchst du sie selbst).
   Bei `spec` und `korrektur` muss jeder Name eine Quelle in `data/` treffen. Bei `neu` darf keine schon in `data/` stehen,
   das wäre `spec`. Namen neuer Quellen stammen aus Modellwissen, `discover` und der `lueckenpruefer` fangen falsche ab.
 

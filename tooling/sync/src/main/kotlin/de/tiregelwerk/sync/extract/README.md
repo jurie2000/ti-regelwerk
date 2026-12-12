@@ -19,7 +19,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 ## Prüfung
 
-- Script `check --step extract` (`pruefung/ExtractCheck.kt`): Pflichtfelder, Textregeln für Aussagen, Prüfzitat im Text des Abschnitts (sobald `sections` gelaufen ist), nur Abschnitte des Pakets.
+- Script `check --step extract` (`pruefung/ExtractCheck.kt`): Pflichtfelder, Textregeln für Aussagen, Prüfzitat im Text des Abschnitts (sobald `sections` gelaufen ist; nutzt `Locate.quoteFound` aus `verify`), nur Abschnitte des Pakets.
 - Script `coverage` (`pruefung/Coverage.kt`): jede Anforderung und jeder längere Text ist aufgenommen oder begründet verworfen.
   Gibt es zu einer Anforderung weitere Fassungen (`A_1` und `A_1-02`), nennt die `note` ihres Kandidaten jede andere Fassung mit ID.
 

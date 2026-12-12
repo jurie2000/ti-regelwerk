@@ -130,6 +130,45 @@ class MainTest {
         )
     }
 
+    /** Ausgabe von `discover` für [docs] Dokumente, die alle das Stichwort `gemSpec_D` treffen und keine Dokumentseite haben. */
+    private fun discoverOut(docs: Int): String {
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("runs/r1/auftrag.yaml").writeText("mode: neu\nsourceHints: [gemSpec_D]\n")
+        root.resolve("rules").createDirectories()
+        root.resolve("rules/discover.yaml").writeText(
+            "entryPages:\n  - {url: \"https://gemspec.gematik.de/docs/gemSpec/\", art: spezifikation}\n",
+        )
+        val site = root.resolve("fixtures/gemspec.gematik.de/docs/gemSpec").also { it.createDirectories() }
+        site.resolve("index.html").writeText((1..docs).joinToString("") { """<a href="/docs/gemSpec/gemSpec_D$it/">gemSpec_D$it</a>""" })
+        val (code, out, _) = cli("discover", "--root", "$root", "--run", "r1", "--fixtures", "${root.resolve("fixtures")}")
+        assertEquals(0, code)
+        return out
+    }
+
+    private fun String.unresolved() = lines().filter { it.startsWith("Warnung: Version nicht aufgelöst:") }
+
+    @Test
+    fun `discover zeigt bis zu fünf nicht aufgelöste Versionen einzeln und zählt den Rest`() {
+        discoverOut(5).unresolved().also {
+            assertEquals(5, it.size)
+            assertTrue(it.none { l -> "weitere" in l })
+        }
+        root.resolve("runs/r1").toFile().deleteRecursively()
+        discoverOut(6).unresolved().also {
+            assertEquals(6, it.size)
+            assertEquals("Warnung: Version nicht aufgelöst: 1 weitere", it.last())
+        }
+        root.resolve("runs/r1").toFile().deleteRecursively()
+        assertEquals("Warnung: Version nicht aufgelöst: 2 weitere", discoverOut(7).unresolved().last())
+    }
+
+    @Test
+    fun `discover warnt bei einem Stichwort, das mehr als die Hälfte des Katalogs trifft`() {
+        assertContains(discoverOut(12), "Warnung: Stichwort grenzt nicht ein: 'gemspec_d' trifft 12 von 12 Einträgen")
+        root.resolve("runs/r1").toFile().deleteRecursively()
+        assertFalse("grenzt nicht ein" in discoverOut(9), "unter 10 Einträgen keine Warnung")
+    }
+
     @Test
     fun `discover meldet in spec und korrektur übersprungen und endet mit 0`() {
         root.resolve("runs/r1").createDirectories()

@@ -32,6 +32,23 @@ class ExtractCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `fehlt dem Kandidaten source, section oder quote, meldet nur die Pflichtfeld-Regel`() {
+        val text = rd.resolve("text/gemSpec_KT").also { it.createDirectories() }
+        text.resolve("toc.yaml").writeText("sections:\n  - {number: \"1.1\", title: T, chars: 20, file: s1.txt}\n")
+        text.resolve("s1.txt").writeText("Das Terminal tut beta.")
+        write("candidates.yaml", "- {id: K-1, source: gemSpec_KT, section: \"1.1\", statement: \"Ein Terminal tut beta.\"}\n")
+        problems("extract").also {
+            assertTrue(it.startsWith("candidates.yaml: K-1: quote fehlt"), it)
+            assertFalse("Zitat steht nicht" in it, it)
+        }
+        write("candidates.yaml", "- {id: K-1, source: gemSpec_KT, quote: beta, statement: \"Ein Terminal tut beta.\"}\n")
+        problems("extract").also {
+            assertTrue(it.startsWith("candidates.yaml: K-1: section fehlt"), it)
+            assertFalse("Zitat steht nicht" in it, it)
+        }
+    }
+
+    @Test
     fun `höchstens 15 verschiedene gelesene Abschnitte je Paket`() {
         fun reads(n: Int) = (1..n).joinToString("") { "  - {source: gemSpec_KT, section: \"$it\"}\n" }
         write("coverage.yaml", "read:\n" + reads(15) + "  - {source: gemSpec_KT, section: \"15\"}\nrejected: []\n")
