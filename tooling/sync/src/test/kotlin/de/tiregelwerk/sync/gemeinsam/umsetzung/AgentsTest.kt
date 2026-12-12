@@ -149,6 +149,30 @@ class AgentsTest {
     }
 
     @Test
+    fun `pruefer schreibt nur review-answer yaml, abnahme gar nichts`() {
+        allowed("pruefer", "Write", file("runs/r1/review-answer.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/review-input.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/candidates.yaml"))
+        blocked("pruefer", "Write", file("data/model/components/x.yaml"))
+        blocked("pruefer", "Write", file("rules/vocabulary.yaml"))
+        blocked("pruefer", "Write", file("review/1.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/../../review-answer.yaml"))
+        blocked("abnahme", "Write", file("runs/r1/review-answer.yaml"))
+    }
+
+    @Test
+    fun `bearbeiter schreibt data, proposal md und rules vocabulary yaml, sonst nichts in rules`() {
+        allowed("bearbeiter", "Write", file("rules/vocabulary.yaml"))
+        allowed("bearbeiter", "Edit", file("rules/vocabulary.yaml"))
+        allowed("bearbeiter", "Write", file("data/facts/gemSpec_X.yaml"))
+        allowed("bearbeiter", "Write", file("runs/r1/proposal.md"))
+        blocked("bearbeiter", "Write", file("rules/daten.md"))
+        blocked("bearbeiter", "Write", file("rules/abnahme.md"))
+        blocked("bearbeiter", "Write", file("rules/referenz/data/facts/gemSpec_Beispiel.yaml"))
+        blocked("bearbeiter", "Write", file("runs/r1/review-answer.yaml"))
+    }
+
+    @Test
     fun `gegenpruefer liest verify-input yaml, ändert nur verified yaml`() {
         allowed("gegenpruefer", "Read", file("runs/r1/verify-input.yaml"))
         blocked("gegenpruefer", "Edit", file("runs/r1/verify-input.yaml"))

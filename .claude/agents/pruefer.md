@@ -1,7 +1,7 @@
 ---
 name: pruefer
 description: Review eines Daten-PRs (Skill review-ablauf, Schritt 2). Prüft geänderte Einträge in data/ in einer Runde aus allen Sichten gegen rules/daten.md und die Referenz-Einträge und gibt eine vollständige Befundliste zurück. Nur lesend. Code-PRs prüft die Review-Pipeline nach CONTRIBUTING.md, nicht dieser Agent.
-tools: Read, Glob, Grep
+tools: Read, Glob, Grep, Write
 model: opus
 effort: high
 hooks:
@@ -101,7 +101,9 @@ Felder je Befund wie in `schema/review.json` (Skill `review-ablauf`, „Befundli
 
 ## Antwort
 
-Nur YAML, zwei Schlüssel:
+Nur YAML, zwei Schlüssel. Im Pflege-Lauf schreibst du sie selbst nach `review-answer.yaml` im Verzeichnis der
+`review-input.yaml` (`runs/<Lauf-ID>/`, Profil `pruefer` in `.claude/rechte.md`) und nennst in der Nachricht nur den Pfad.
+Ohne Pflege-Lauf (kein `review-input.yaml`) schreibst du nichts und gibst das YAML als Nachricht zurück.
 
 ```yaml
 checkliste:

@@ -40,8 +40,8 @@ weiter; `preflight` fängt das vor dem Lauf ab.
 | `extractor` | `extractor` | Projekt | `runs/<id>/candidates.yaml`, `runs/<id>/coverage.yaml` | nein |
 | `gegenpruefer` | `gegenpruefer` | nur `runs/<id>/text/`, `runs/<id>/verify-input.yaml` | `runs/<id>/verified.yaml` | nein |
 | `lueckenpruefer` | `lueckenpruefer` | nur `runs/<id>/auftrag.yaml`, `runs/<id>/catalog.yaml`, `runs/<id>/selection.yaml`, `runs/<id>/selection-review.yaml` | `runs/<id>/selection-review.yaml` | nein |
-| `bearbeiter` | `bearbeiter` | Projekt | `data/`, `runs/<id>/proposal.md` | `./gradlew` offline, Suche |
-| `pruefer` | `pruefer` | Projekt | nichts | nein |
+| `bearbeiter` | `bearbeiter` | Projekt | `data/`, `rules/vocabulary.yaml`, `runs/<id>/proposal.md` | `./gradlew` offline, Suche |
+| `pruefer` | `pruefer` | Projekt | `runs/<id>/review-answer.yaml` | nein |
 | `abnahme` | `abnahme` | Projekt | nichts | nein |
 | `reviewer` | mitgebrachte Review-Agents aus `REVIEW_AGENTS` | Projekt, `~/.claude/review-pakete/` | nichts | Suche, `./gradlew` offline, lesendes `git` |
 

@@ -36,14 +36,18 @@ PROFILES = {
     },
     "bearbeiter": {
         "read": [r"(?!\.git(/|$)|archive(/|$)).*"],
-        "write": [r"data/.+", rf"{RUN}/proposal\.md"],
+        # `rules/vocabulary.yaml`: neue Begriffe mit Beleg dürfen im Daten-PR stehen (CLAUDE.md, „Regeln in rules/“).
+        "write": [r"data/.+", r"rules/vocabulary\.yaml", rf"{RUN}/proposal\.md"],
         "bash": True,
     },
-    # Review und Abnahme (Skill review-ablauf, Schritte 2 und 5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
-    **{
-        name: {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False}
-        for name in ("pruefer", "abnahme")
+    # Review (Skill review-ablauf, Schritt 2): liest das Projekt und schreibt nur seine Antwort, kein Bash.
+    "pruefer": {
+        "read": [r"(?!\.git(/|$)|archive(/|$)).*"],
+        "write": [rf"{RUN}/review-answer\.yaml"],
+        "bash": False,
     },
+    # Abnahme (Skill review-ablauf, Schritt 5): nur lesend, kein Bash; Ergebnis geht als Antwort an die Hauptsitzung.
+    "abnahme": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": False},
     # Mitgebrachte Review-Agents (REVIEW_AGENTS, Skill review-ablauf, Schritt 2): nur lesend. Sie lesen fremden PR-Inhalt
     # (Prompt-Injection), darum eng: gradlew nur Tests/Kover offline, git nur lesend per Allowlist, sonst Suche.
     "reviewer": {"read": [r"(?!\.git(/|$)|archive(/|$)).*"], "write": [], "bash": True, "strict_bash": True},

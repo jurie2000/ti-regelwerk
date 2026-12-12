@@ -23,6 +23,7 @@ import kotlin.io.path.name
 enum class Agent {
     EXTRACTOR,
     GEGENPRUEFER,
+    LUECKENPRUEFER,
     BEARBEITER,
     PRUEFER,
     ABNAHME,
@@ -77,12 +78,18 @@ object AgentInput {
             when (agent) {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: PackageState.open(dir).firstOrNull() ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
+                Agent.LUECKENPRUEFER -> luecken(dir)
                 Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
                 Agent.PRUEFER -> listOf("Eingabe: ${ReviewInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)}")
                 Agent.ABNAHME -> AbnahmeInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)
             }
         return (head + agentLines).joinToString("\n")
     }
+
+    /** Der `lueckenpruefer` liest vier feste Dateien selbst und schreibt `selection-review.yaml`; es gibt keine eigene Eingabe. */
+    private fun luecken(dir: Path): List<String> =
+        listOf(RunFiles.AUFTRAG, "catalog.yaml", "selection.yaml").map { "Eingabe: ${required(dir, it)}" } +
+            "Ausgabe: ${dir.resolve("selection-review.yaml")}"
 
     private fun writeVerifyInput(dir: Path): Path {
         val candidates = Locate.readCandidates(required(dir, "candidates.yaml"))

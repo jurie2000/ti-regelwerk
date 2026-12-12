@@ -46,6 +46,28 @@ class AgentInputTest {
     }
 
     @Test
+    fun `lueckenpruefer bekommt die drei Eingaben und den Ausgabepfad, ohne dass eine Datei entsteht`() {
+        file("auftrag.yaml", "mode: neu")
+        file("catalog.yaml", "entries: []")
+        file("selection.yaml", "selected: []")
+        val lines = prompt(Agent.LUECKENPRUEFER).lines()
+        listOf(
+            "auftrag.yaml",
+            "catalog.yaml",
+            "selection.yaml",
+        ).forEach { assertContains(lines, "Eingabe: ${root.resolve("runs/r1/$it")}") }
+        assertContains(lines, "Ausgabe: ${root.resolve("runs/r1/selection-review.yaml")}")
+        assertFalse(root.resolve("runs/r1/selection-review.yaml").exists())
+    }
+
+    @Test
+    fun `lueckenpruefer ohne Katalog oder Auswahl nennt die fehlende Datei`() {
+        file("auftrag.yaml", "mode: neu")
+        file("selection.yaml", "selected: []")
+        assertContains(failure(Agent.LUECKENPRUEFER), "catalog.yaml fehlt")
+    }
+
+    @Test
     fun `verify-input enthält Kandidat und Fundstelle, aber nie note, confidence oder warnings`() {
         file(
             "candidates.yaml",

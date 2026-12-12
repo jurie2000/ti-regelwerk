@@ -105,6 +105,18 @@ class MainTest {
     }
 
     @Test
+    fun `ein zerlegter Wert mit Leerzeichen wird benannt, nicht als fehlende Option gemeldet`() {
+        val (code, _, err) = cli("run-state", "--run", "r1", "--step", "discover", "--status", "done", "--note", "Ein", "Satz")
+        assertEquals(2, code)
+        assertContains(err, "Unerwartetes Argument 'Satz'")
+        assertContains(err, "einfache Anführungszeichen")
+        assertFalse("--step fehlt" in err)
+        val (code2, _, err2) = cli("run-state", "--run", "r1", "--step", "discover", "--status", "done", "--note")
+        assertEquals(2, code2)
+        assertContains(err2, "Option ohne Wert: --note")
+    }
+
+    @Test
     fun `preflight endet bei Abweichung mit 1, bei falschem Aufruf mit 2`() {
         val (code, _, err) = cli("preflight", "--root", "${root.resolve("fehlt")}", "--session", "$root")
         assertEquals(1, code)

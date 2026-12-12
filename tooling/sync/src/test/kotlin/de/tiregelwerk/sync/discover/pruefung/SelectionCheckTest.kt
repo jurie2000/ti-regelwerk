@@ -107,6 +107,20 @@ class SelectionCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `checked des lueckenpruefer muss der Zahl der Katalogeinträge entsprechen, wenn er es nennt`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
+        write("selection-review.yaml", "checked: 3\ngaps: []\n")
+        assertEquals("", problems("discover"))
+        write("selection-review.yaml", "gaps: []\n")
+        assertEquals("", problems("discover"), "ohne checked keine Meldung")
+        write("selection-review.yaml", "checked: 2\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked nennt 2 Einträge, der Katalog hat 3", problems("discover"))
+        write("selection-review.yaml", "checked: viele\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked ist keine Zahl", problems("discover"))
+    }
+
+    @Test
     fun `Grund einer Lücke höchstens 200 Zeichen, ohne ihn zu wiederholen`() {
         catalog()
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")

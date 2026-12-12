@@ -265,6 +265,13 @@ internal fun parseOptions(
     known: List<String>,
 ): Result<Map<String, String>> =
     runCatching {
+        // Ein Wort ohne `--` an Namensposition: meist ein Wert mit Leerzeichen, den Gradle (`--args`) oder die Shell zerlegt hat.
+        args.filterIndexed { i, a -> i % 2 == 0 && !a.startsWith("--") }.firstOrNull()?.let {
+            throw IllegalArgumentException(
+                "Unerwartetes Argument '$it': Werte mit Leerzeichen in einfache Anführungszeichen setzen, " +
+                    "bei gradle: --args=\"run-state … --note 'Text mit Leerzeichen'\"",
+            )
+        }
         require(args.size % 2 == 0) { "Option ohne Wert: ${args.last()}" }
         val result = mutableMapOf<String, String>()
         args.chunked(2).forEach { (name, value) ->
