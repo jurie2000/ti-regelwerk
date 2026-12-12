@@ -1,0 +1,9 @@
+id: cvc-root-ca-vier-augen-prinzip
+kind: constraint
+summary: Die CVC-Root-CA lässt Zugriffe auf ihr Hardware-Sicherheitsmodul nur im Vier-Augen-Prinzip zu.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-054]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

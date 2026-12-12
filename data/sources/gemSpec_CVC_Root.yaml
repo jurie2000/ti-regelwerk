@@ -1,0 +1,9 @@
+id: gemSpec_CVC_Root
+factPrefix: CVCROOT
+title: Spezifikation CVC-Root
+url: https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/
+version: "1.9.1"
+retrieved: 2026-12-12
+sha256: "e9905d16cc1727e471f3222ec5748324b733a370a753013461be49d263f590e7"
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

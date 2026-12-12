@@ -1,0 +1,938 @@
+- id: F-CVCROOT-001
+  source: gemSpec_CVC_Root
+  section: "2.1.1"
+  statement: CV-Zertifikate werden zur C2C-Authentisierung von elektronischer Gesundheitskarte, Heilberufsausweis und Security Module Card verwendet.
+  locator: {section: "2.1.1", anchor: "2.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#2.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-002
+  source: gemSpec_CVC_Root
+  section: "2.1.1"
+  statement: CV-Zertifikate dienen der vorgeschriebenen gegenseitigen Überprüfung und Authentifizierung zwischen elektronischer Gesundheitskarte und Heilberufsausweis oder Security Module Card.
+  locator: {section: "2.1.1", anchor: "2.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#2.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-003
+  source: gemSpec_CVC_Root
+  section: "3.1.1"
+  statement: Der Anbieter der CVC-Root-CA betreibt die CVC-Root-CA als technischer Dienstleister im Auftrag der gematik.
+  locator: {section: "3.1.1", anchor: "3.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-004
+  source: gemSpec_CVC_Root
+  section: "3.1.1"
+  statement: Die CVC-Root-CA generiert die CVC-CA-Zertifikate für die CVC-CAs der zweiten Ebene.
+  locator: {section: "3.1.1", anchor: "3.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-005
+  source: gemSpec_CVC_Root
+  section: "3.1.1"
+  statement: Die CVC-Root-CA stellt sicher, dass sie ein CVC-CA-Zertifikat für eine CVC-CA der zweiten Ebene nur generiert, wenn der TSP-CVC aktuell gültig von der gematik zugelassen und registriert ist.
+  locator: {section: "3.1.1", anchor: "3.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-006
+  source: gemSpec_CVC_Root
+  section: "3.1.1"
+  statement: Die CVC-Root-CA stellt sicher, dass sie ein CVC-CA-Zertifikat nur generiert, wenn die gematik, sofern erforderlich, die nötige Sektorqualifizierung eingeholt hat.
+  locator: {section: "3.1.1", anchor: "3.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-007
+  source: gemSpec_CVC_Root
+  section: "3.1.1"
+  statement: Die CVC-Root-CA stellt sicher, dass das Ausstellen eines CVC-CA-Zertifikats gemäß den Vorgaben aus Kapitel 6.1 geschieht.
+  locator: {section: "3.1.1", anchor: "3.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-008
+  source: gemSpec_CVC_Root
+  section: "3.1.1"
+  statement: Der Anbieter der CVC-Root-CA veröffentlicht den aktuellen öffentlichen Schlüssel der CVC-Root-CA.
+  locator: {section: "3.1.1", anchor: "3.1.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-009
+  source: gemSpec_CVC_Root
+  section: "3.1.2"
+  statement: Ein TSP-CVC muss bei der gematik im Zuge eines organisatorischen Verfahrens zugelassen werden.
+  locator: {section: "3.1.2", anchor: "3.1.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-010
+  source: gemSpec_CVC_Root
+  section: "3.1.2"
+  statement: Die durch einen TSP-CVC betriebenen CVC-CAs müssen bei der gematik im Zuge eines organisatorischen Verfahrens registriert werden.
+  locator: {section: "3.1.2", anchor: "3.1.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-011
+  source: gemSpec_CVC_Root
+  section: "3.1.2"
+  statement: Ein TSP-CVC muss das CVC-CA-Zertifikat zur Generierung der CV-Zertifikate für eine Chipkarte vom Anbieter der CVC-Root-CA beziehen.
+  locator: {section: "3.1.2", anchor: "3.1.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.1.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-012
+  source: gemSpec_CVC_Root
+  section: "3.4"
+  statement: Das Sperren und Nachladen von CV-Zertifikaten der Kartengeneration 2 wird aktuell nicht unterstützt.
+  locator: {section: "3.4", anchor: "3.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#3.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-013
+  source: gemSpec_CVC_Root
+  section: "5.1"
+  statement: Der Anbieter der CVC-Root-CA muss für die Produktion von CVC-CA-Zertifikaten eine Ausgabepolicy erstellen.
+  locator: {section: "5.1", anchor: "5.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-014
+  source: gemSpec_CVC_Root
+  section: "5.1"
+  statement: Der Anbieter der CVC-Root-CA muss die Einhaltung der Ausgabepolicy durch geeignete Maßnahmen sicherstellen.
+  locator: {section: "5.1", anchor: "5.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-015
+  source: gemSpec_CVC_Root
+  section: "5.1"
+  statement: Die Ausgabepolicy enthält Anforderungen an die Sicherheit und den Betrieb einer CVC-Root-CA, die der Anbieter der CVC-Root-CA einhält.
+  locator: {section: "5.1", anchor: "5.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-016
+  source: gemSpec_CVC_Root
+  section: "5.1"
+  statement: Die Darstellung, wie die Anforderungen der Ausgabepolicy, insbesondere die Sicherheitsanforderungen, erfüllt werden, ist Gegenstand des Sicherheitskonzepts.
+  locator: {section: "5.1", anchor: "5.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-017
+  source: gemSpec_CVC_Root
+  section: "5.1"
+  statement: Der Anbieter der CVC-Root-CA muss eine Ausgabepolicy erstellen, die mindestens Angaben zum Betrieb der CA, zu organisatorischen und technischen Sicherheitsanforderungen und zur Identifizierung von Antragstellern enthält.
+  locator: {section: "5.1", anchor: "5.1", requirement: TIP1-A_5173, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5173"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-018
+  source: gemSpec_CVC_Root
+  section: "5.1"
+  statement: Die Ausgabepolicy der CVC-Root-CA muss mindestens Festlegungen von Namensregelungen zur CVC-Root-CA, Angaben zu Zertifikatsprofilen sowie wirtschaftliche und rechtliche Angelegenheiten mit Angaben zur Haftung enthalten.
+  locator: {section: "5.1", anchor: "5.1", requirement: TIP1-A_5173, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5173"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-019
+  source: gemSpec_CVC_Root
+  section: "5.2"
+  statement: Der Anbieter der CVC-Root-CA erstellt für den Betrieb der CVC-Root-CA ein Sicherheitskonzept, das den Gesamtprozess von der Beantragung bis zur Ausgabe von CVC-CA-Zertifikaten an den Antragsteller beschreibt.
+  locator: {section: "5.2", anchor: "5.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-020
+  source: gemSpec_CVC_Root
+  section: "5.2"
+  statement: Auf Verlangen der gematik weist der Anbieter der CVC-Root-CA die Einhaltung der im Sicherheitskonzept beschriebenen Maßnahmen nach.
+  locator: {section: "5.2", anchor: "5.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-021
+  source: gemSpec_CVC_Root
+  section: "5.2"
+  statement: Sind mehrere Organisationen am Prozess von der Beantragung bis zur Ausgabe von CVC-CA-Zertifikaten beteiligt, sind im Sicherheitskonzept der CVC-Root-CA ihre technischen und organisatorischen Schnittstellen und Maßnahmen samt Absicherung zu beschreiben.
+  locator: {section: "5.2", anchor: "5.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-022
+  source: gemSpec_CVC_Root
+  section: "5.2"
+  statement: Der Anbieter der CVC-Root-CA muss im Sicherheitskonzept beschreiben, wie Betrieb sowie Antrags- und Ausgabeprozess organisiert sind und wie die Sicherheitsmaßnahmen bei den einzelnen Organisationen greifen.
+  locator: {section: "5.2", anchor: "5.2", requirement: TIP1-A_5175, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5175"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-023
+  source: gemSpec_CVC_Root
+  section: "5.3"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass er seinen Betrieb nur dann aufnimmt, wenn er über eine gültige Zulassung der gematik verfügt.
+  locator: {section: "5.3", anchor: "5.3", requirement: TIP1-A_5176, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5176"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-024
+  source: gemSpec_CVC_Root
+  section: "5.4"
+  statement: Die Einhaltung der Mindestanforderungen an Betrieb und Ausgabe von CVC-CA-Zertifikaten wird im Rahmen der Zulassung der CVC-Root-CA geprüft.
+  locator: {section: "5.4", anchor: "5.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-025
+  source: gemSpec_CVC_Root
+  section: "5.4.1"
+  statement: Für die CVC-Root-CA sind keine Anforderungen an die Verfügbarkeit vorgegeben, abgesehen vom Backup-Hardware-Sicherheitsmodul nach TIP1-A_5249 und der Pflicht, die gematik bei dauerhaftem Verlust der Verfügbarkeit sofort zu informieren.
+  locator: {section: "5.4.1", anchor: "5.4.1", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.1"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-026
+  source: gemSpec_CVC_Root
+  section: "5.4.1"
+  statement: Bei einem dauerhaften Verlust der Verfügbarkeit des Produktivsystems oder des Testsystems der CVC-Root-CA muss der Anbieter der CVC-Root-CA die gematik sofort über den Verlust informieren.
+  locator: {section: "5.4.1", anchor: "5.4.1", requirement: TIP1-A_5182, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5182"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-027
+  source: gemSpec_CVC_Root
+  section: "5.4.2"
+  statement: Der Anbieter der CVC-Root-CA muss das Schlüsselmanagement der CVC-Root-CA in seinem Sicherheitskonzept beschreiben und umsetzen.
+  locator: {section: "5.4.2", anchor: "5.4.2", requirement: TIP1-A_5184, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5184"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-028
+  source: gemSpec_CVC_Root
+  section: "5.4.2"
+  statement: Für jedes kryptographische Objekt, zum Beispiel einen Schlüssel, müssen die relevanten Abläufe während des kompletten Lebenszyklus festgelegt und dokumentiert werden.
+  locator: {section: "5.4.2", anchor: "5.4.2", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.2"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-029
+  source: gemSpec_CVC_Root
+  section: "5.4.2"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass die Lebensdauer des Schlüsselpaares der CVC-Root-CA eine Gültigkeitsdauer von zehn Jahren nicht überschreitet.
+  locator: {section: "5.4.2", anchor: "5.4.2", requirement: TIP1-A_5185, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5185"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-030
+  source: gemSpec_CVC_Root
+  section: "5.4.2"
+  statement: Mit Ablauf der Gültigkeitsdauer darf der private Schlüssel der CVC-Root-CA nicht mehr für das Erstellen von Signaturen von CVC-CA-Zertifikaten der zweiten Ebene eingesetzt werden.
+  locator: {section: "5.4.2", anchor: "5.4.2", requirement: TIP1-A_5186, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5186"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-031
+  source: gemSpec_CVC_Root
+  section: "5.4.2"
+  statement: Der Anbieter der CVC-Root-CA darf den privaten Schlüssel der CVC-Root-CA nicht mehr verwenden, nachdem die gematik seine Zulassung widerrufen hat.
+  locator: {section: "5.4.2", anchor: "5.4.2", requirement: TIP1-A_5187, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5187"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-032
+  source: gemSpec_CVC_Root
+  section: "5.4.2"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass nicht mehr benötigte Schlüssel einer CVC-Root-CA sicher gelöscht werden.
+  locator: {section: "5.4.2", anchor: "5.4.2", requirement: TIP1-A_5188, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5188"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-033
+  source: gemSpec_CVC_Root
+  section: "5.4.3"
+  statement: Wird dem Anbieter der CVC-Root-CA die Zulassung der gematik entzogen, muss er alle privaten Schlüssel der CVC-Root-CA zur Erzeugung von CVC-CA-Zertifikaten nach expliziter Anordnung der gematik vernichten.
+  locator: {section: "5.4.3", anchor: "5.4.3", requirement: TIP1-A_5189, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5189"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-034
+  source: gemSpec_CVC_Root
+  section: "5.4.3"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass die Vernichtung von Schlüsseln durch physisches Löschen des privaten Schlüssels innerhalb des Hardware-Sicherheitsmoduls oder durch dauerhaftes Sperren aller möglichen Zugriffe darauf realisiert wird.
+  locator: {section: "5.4.3", anchor: "5.4.3", requirement: TIP1-A_5190, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5190"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-035
+  source: gemSpec_CVC_Root
+  section: "5.4.3"
+  statement: Der Anbieter der CVC-Root-CA muss der gematik die Vernichtung aller Schlüsselpaare schriftlich innerhalb von fünf Werktagen nach Eingang der Benachrichtigung über den Widerruf der Zulassung bestätigen.
+  locator: {section: "5.4.3", anchor: "5.4.3", requirement: TIP1-A_5191, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5191"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-036
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss für die Sicherheit des Schlüsselpaares einer CVC-Root-CA ein Hardware-Sicherheitsmodul einsetzen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5192, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5192"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-037
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss die Generierung eines neuen Schlüsselpaares in dem verwendeten Hardware-Sicherheitsmodul vornehmen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5193, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5193"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-038
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass der private Schlüssel für die Erzeugung von Zertifikaten nicht auslesbar in einem Hardware-Sicherheitsmodul gespeichert wird, außer für die Erstellung eines Schlüssel-Backups.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5194, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5194"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-039
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass nach Verwendung des privaten Schlüssels keine Artefakte der Bearbeitung im System hinterlassen werden, die eine Kompromittierung des Schlüssels ermöglichen oder erleichtern.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5194, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5194"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-040
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA darf nicht eine Chipkarte als Hardware-Sicherheitsmodul einsetzen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5195, keyword: DARF NICHT, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5195"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-041
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss die ordnungsgemäße Sicherung des privaten Schlüssels der CVC-Root-CA nach dem aktuellen Stand der Technik gewährleisten.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5196, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5196"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-042
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss die Anforderungen an kryptographische Module im Rahmen seines betreiberspezifischen Sicherheitskonzepts definieren.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5196, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5196"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-043
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss gewährleisten, dass alle kryptographischen Berechnungen mit einem privaten Schlüssel der CVC-Root-CA intern in einem Hardware-Sicherheitsmodul durchgeführt werden.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5197, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5197"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-044
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss gewährleisten, dass private Schlüssel der CVC-Root-CA nicht im Klartext aus dem Hardware-Sicherheitsmodul exportiert werden können.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5197, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5197"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-045
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Als Hardware-Sicherheitsmodul muss die CVC-Root-CA ein Modul einsetzen, dessen Eignung durch eine erfolgreiche Evaluierung nachgewiesen wurde.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5198, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5198"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-046
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Als Evaluierungsschemata für das Hardware-Sicherheitsmodul der CVC-Root-CA kommen Common Criteria, ITSEC oder Federal Information Processing Standard in Frage.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5198, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5198"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-047
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Die Prüftiefe der Evaluierung des Hardware-Sicherheitsmoduls der CVC-Root-CA muss mindestens FIPS 140-2 Level 3, Common Criteria EAL 4+ mit hohem Angriffspotenzial oder ITSEC E3 der Stärke „hoch“ entsprechen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5198, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5198"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-048
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der private Schlüssel der CVC-Root-CA darf nicht mehr verwendet werden, wenn für seine Aufgaben ein neues Schlüsselpaar generiert und alle erforderlichen Maßnahmen zur Migration auf die neuen Root-Schlüssel abgeschlossen sind.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-049
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der private Schlüssel der CVC-Root-CA darf nicht mehr verwendet werden, wenn der Betrieb der CVC-Root-CA nach Entzug der Zulassung durch die gematik eingestellt wird.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-050
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss Hardware-Sicherheitsmodule einsetzen, die mindestens Funktionen zur Generierung und zur Aktivierung eines Schlüsselpaares und zum kryptographisch abgesicherten Import und Export eines privaten Schlüssels bieten.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5199, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5199"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-051
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Die Hardware-Sicherheitsmodule der CVC-Root-CA müssen außerdem Funktionen zum physikalischen Löschen eines Schlüsselpaares, zur m-von-n-Aktivierung und zum Erstellen eines Zertifikats mit interaktiv einzugebenden Zertifikatsdaten bieten.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5199, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5199"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-052
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass das Hardware-Sicherheitsmodul nur nach einer erfolgreichen Benutzerauthentisierung genutzt werden kann.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5200, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5200"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-053
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA kann das genaue Vorgehen bei der Benutzerauthentisierung festlegen.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-054
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass alle Zugriffe auf das Hardware-Sicherheitsmodul und die direkt zu dessen Administration verwendeten IT-Systeme im Vier-Augen-Prinzip erfolgen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5380, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5380"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-055
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss ein Hardware-Sicherheitsmodul einsetzen, das mehrere Schlüsselpaare speichern kann.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5201, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5201"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-056
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Das Hardware-Sicherheitsmodul der CVC-Root-CA muss über eine Funktion zur Aktivierung eines einzelnen spezifischen Schlüsselpaares verfügen, das nach der Auswahl zur Erzeugung von Zertifikaten verwendet wird.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5201, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5201"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-057
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass geheime und private Schlüssel nicht an andere Organisationen oder an nicht berechtigte Personen weitergegeben werden.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5202, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5202"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-058
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss für das Hardware-Sicherheitsmodul der CVC-Root-CA ein Backup-Hardware-Sicherheitsmodul vorhalten.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5203, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5203"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-059
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss bei der Übertragung von Schlüsselmaterial auf ein Backup-Hardware-Sicherheitsmodul sicherstellen, dass Vertraulichkeit und Integrität privater Schlüssel zu jedem Zeitpunkt gewährleistet sind.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5204, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5204"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-060
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss im Rahmen des mit dem BSI abgestimmten Konzepts „Verfahren zur Sicherung der CVC-Root-CA“ die dort definierten Mitwirkungspflichten erfüllen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5205, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5205"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-061
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss im Rahmen des Sicherungskonzepts das für das Erzeugen von CVC-Sub-CA-Zertifikaten verwendete Schlüsselpaar für die Übergabe an die gematik exportieren.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5205, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5205"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-062
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss eine Verfahrensbeschreibung zur Datensicherung des Schlüsselpaars der CVC-Root-CA erstellen und mit der gematik abstimmen.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5206, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5206"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-063
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Die Verfahrensbeschreibung zur Datensicherung beinhaltet mindestens die Beschreibung des zu sichernden Schlüsselmaterials, Erzeugung, Speicherung, Lagerung, (Wieder-)Einbringung, organisatorische Maßnahmen, beteiligte Rollen und die Übergabe des Schlüsselmaterials an die gematik.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5206, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5206"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-064
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss zur Wiederherstellung des Schlüsselmaterials einen Mechanismus zur Verfügung stellen, der die Anwendung der m-von-n-Aktivierung sicherstellt.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5207, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5207"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-065
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Bei der m-von-n-Aktivierung kann der private Schlüssel in mehrere Schlüsselteile ausgelagert werden, zum Beispiel auf Chipkarten, und zur Rekonstruktion sind m von n Schlüsselteilen erforderlich.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-066
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Das Rollenkonzept zur Datensicherung des Schlüsselpaars der CVC-Root-CA muss beinhalten, dass jeder Geheimnisträger nur für die Verwahrung der ihm zugeordneten Schlüsselteile verantwortlich ist.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-067
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Das Rollenkonzept zur Datensicherung des Schlüsselpaars der CVC-Root-CA muss beinhalten, dass mindestens m Geheimnisträger zusammenkommen müssen, um den Schlüssel zu rekonstruieren.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-068
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass aktuell genutzte CVC-Root-Schlüsselpaare für Produktiv- und Test-PKI eines anderen Anbieters durch sein eigenes CVC-Root-CA-System unterstützt werden können.
+  locator: {section: "5.4.4", anchor: "5.4.4", requirement: TIP1-A_5208, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5208"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-069
+  source: gemSpec_CVC_Root
+  section: "5.4.4"
+  statement: Das genaue Verfahren zum Import aktuell genutzter CVC-Root-Schlüsselpaare wird zwischen dem Anbieter der CVC-Root-CA und der gematik abgestimmt.
+  locator: {section: "5.4.4", anchor: "5.4.4", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.4"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-070
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Ein Wechsel der CVC-Root-CA zu einem neuen Schlüsselpaar mit größerer Schlüssellänge, gegebenenfalls mit neuem Algorithmus, wird als Generationswechsel bezeichnet.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-071
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Hat das neue Schlüsselpaar der CVC-Root-CA die gleiche Länge wie das alte, wird der Wechsel als Versionswechsel bezeichnet.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-072
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Bei einem Versionswechsel der CVC-Root-CA werden die genutzten kryptographischen Algorithmen nicht geändert.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-073
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Im Falle einer Kompromittierung eines Schlüsselpaares der CVC-Root-CA ist ein Versionswechsel als alleinige Maßnahme nicht ausreichend.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-074
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Zwischen zwei Root-Versionen der CVC-Root-CA wird eine zweiseitige Cross-Zertifizierung vorgenommen, damit die C2C-Authentisierung zwischen zwei Chipkarten nach einem Wechsel der Root-Version weiter möglich ist.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-075
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Im Falle eines Wechsels der Schlüsselversion muss die CVC-Root-CA mit ihrem aktuellen privaten Schlüssel ein Cross-CV-Zertifikat über ihren neuen öffentlichen Schlüssel erzeugen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5212, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5212"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-076
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Beim Cross-CV-Zertifikat über den neuen öffentlichen Schlüssel ist das CED-Feld gleich der aktuellen Zeit und das CXD-Feld gleich dem Ende der Gültigkeit der neuen Root-Version.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5212, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5212"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-077
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Bei einem Wechsel der Schlüsselversion muss die CVC-Root-CA mit dem neuen Schlüsselpaar ein Cross-CV-Zertifikat über den alten öffentlichen Schlüssel erzeugen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5212, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5212"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-078
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Beim Cross-CV-Zertifikat über den alten öffentlichen Schlüssel ist das CED-Feld gleich der aktuellen Zeit und das CXD-Feld gleich dem Ende der zehnjährigen Laufzeit der alten Root, also dem CXD des selbstsignierten Root-Zertifikats der alten Root.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5212, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5212"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-079
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Im Falle eines Wechsels der Schlüsselversion muss die CVC-Root-CA die erzeugten Cross-CV-Zertifikate und selbstsignierten Root-Zertifikate auf einem Server der CVC-Root-CA Dritten zur Verfügung stellen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5213, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5213"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-080
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Im Falle eines Wechsels der Schlüsselversion muss die CVC-Root-CA für alle danach zu erzeugenden CVC-CA-Zertifikate ihr neues Schlüsselpaar verwenden.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5214, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5214"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-081
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Im Falle eines planmäßigen Wechsels der Schlüsselversion muss die CVC-Root-CA den Wechsel zwei Jahre nach dem letzten Wechsel vornehmen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5215, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5215"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-082
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Im Falle eines planmäßigen Wechsels der Schlüsselversion muss die CVC-Root-CA spätestens zwei Wochen nach dem Wechsel die Cross-CV-Zertifikate und das selbstsignierte Root-Zertifikat veröffentlichen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5216, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5216"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-083
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Die gematik muss die Entscheidung über die Durchführung eines planmäßigen Wechsels der Schlüsselversion spätestens vier Monate vor dem geplanten Termin treffen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5217, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5217"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-084
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Bei einem ungeplanten Wechsel der Schlüsselversion durch Betreiberwechsel, Änderungen im Kryptokatalog oder Notfallszenario kann der Anbieter der CVC-Root-CA den Wechsel außerhalb des geplanten Turnus vornehmen.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5218, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5218"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-085
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Ein Versionswechsel beim Schlüsselpaar der CVC-Root-CA wird auch als Wechsel der Root-Version bezeichnet.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-086
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Alle CV-Zertifikate, die direkt oder indirekt von einem bestimmten Schlüsselpaar der Root-CA abhängen, gehören zur gleichen Root-Version.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-087
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Unabhängig davon, ob eine neue Schlüsselgeneration oder Schlüsselversion erstellt wird, muss jede Generierung eines Schlüssels der CVC-Root-CA durch die gematik angeordnet werden.
+  locator: {section: "5.4.6", anchor: "5.4.6", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.6"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-088
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass eine Schlüsselgenerierung ausschließlich nach Anordnung durch die gematik erfolgen kann.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5219, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5219"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-089
+  source: gemSpec_CVC_Root
+  section: "5.4.6"
+  statement: Der Anbieter der CVC-Root-CA muss überprüfen, ob der Auftrag der gematik mindestens Datum, Namen von zwei verantwortlichen Mitarbeitern der gematik, Indikator der Art der Schlüsselerzeugung, Vorgabe für Länge und Algorithmus und Unterschriften der zwei Mitarbeiter enthält.
+  locator: {section: "5.4.6", anchor: "5.4.6", requirement: TIP1-A_5219, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5219"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-090
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Der Anbieter der CVC-Root-CA muss seine Aktivitäten revisionssicher protokollieren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5220, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5220"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-091
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Die CVC-Root-CA muss mindestens Generierung und Aktivierung von Schlüsselpaaren, Löschung, Export und Import privater Schlüssel, Sperrung der Zugriffe auf private Schlüssel, Erzeugung von CVC-CA-Zertifikaten und Zugriffe auf ihren privaten Schlüssel protokollieren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5220, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5220"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-092
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Die CVC-Root-CA muss bei jedem protokollierten Ereignis Datum und Uhrzeit sowie den Typ des Ereignisses protokollieren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5221, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5221"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-093
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Die CVC-Root-CA muss bei jedem protokollierten Ereignis die Namen der beteiligten Mitarbeiter protokollieren, die das Hardware-Sicherheitsmodul freigeschaltet haben.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5221, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5221"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-094
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Beim Erzeugen eines neuen Schlüsselpaares muss die CVC-Root-CA zusätzlich das Datum des Auftrags der gematik, die Namen der beiden verantwortlichen Mitarbeiter der gematik und den Fingerprint des öffentlichen Root-Schlüssels des neuen Schlüsselpaars protokollieren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5222, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5222"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-095
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Bei der Aktivierung eines Schlüsselpaares muss die CVC-Root-CA zusätzlich das Datum des Auftrags der gematik, die Namen der beiden verantwortlichen Mitarbeiter der gematik und den Fingerprint des öffentlichen Root-Schlüssels des aktivierten Schlüsselpaars protokollieren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5223, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5223"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-096
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Beim initialen Erzeugen eines CVC-CA-Zertifikats muss die CVC-Root-CA zusätzlich Name und Anschrift des beantragenden TSP-CVC, Datum des Antrags, Name der CVC-CA und Fingerprint über deren öffentlichen Schlüssel protokollieren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5224, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5224"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-097
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: "Beim initialen Erzeugen eines CVC-CA-Zertifikats muss die CVC-Root-CA zusätzlich Name und Geburtsdatum des Mitarbeiters des TSP-CVC, den signierten CVC-PKCS#10-Request, bei Kartengeneration 2 den Inhalt des Feldes CHAT und das erstellte Zertifikat protokollieren."
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5224, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5224"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-098
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass nachträglich anhand der Protokolle nachvollzogen werden kann, wann wie viele CVC-CA-Zertifikate für welchen TSP-CVC erzeugt wurden.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5225, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5225"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-099
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass alle Protokolldaten bei Erstellung, Verarbeitung und Speicherung geeignet gegen mögliche Manipulationen geschützt werden.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5226, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5226"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-100
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Der Schutz der Protokolldaten durch den Anbieter der CVC-Root-CA beinhaltet auch den Schutz vor Verlust von Protokolldaten.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5226, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5226"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-101
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Auf Antrag muss die CVC-Root-CA Vertretern der gematik Einblick in die Protokolle gewähren.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5227, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5227"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-102
+  source: gemSpec_CVC_Root
+  section: "5.4.7"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass die Protokolldaten in menschenlesbarer Form vorliegen.
+  locator: {section: "5.4.7", anchor: "5.4.7", requirement: TIP1-A_5227, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5227"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-103
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Anbieter der CVC-Root-CA muss in seinem organisatorischen Teil des Sicherheitskonzepts mindestens die Rollen Leiter CVC-Root-CA, Sicherheitsbeauftragter CVC-Root-CA, Zertifizierer, Datenschutzbeauftragter und Geheimnisträger unterscheiden.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5228, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5228"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-104
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Sicherheitsbeauftragte CVC-Root-CA ist eine vom Leiter CVC-Root-CA ernannte Person, die die Aufgabe Informationssicherheit koordiniert und vorantreibt.
+  locator: {section: "5.4.8", anchor: "5.4.8", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.8"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-105
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Die Rolle Zertifizierer ist für das Generieren von CVC-CA-Zertifikaten für zugelassene TSP-CVCs zuständig.
+  locator: {section: "5.4.8", anchor: "5.4.8", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.8"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-106
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Datenschutzbeauftragte ist eine vom Leiter CVC-Root-CA bestellte Person, die für den datenschutzrechtlich korrekten Umgang mit personenbezogenen Daten verantwortlich ist.
+  locator: {section: "5.4.8", anchor: "5.4.8", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.8"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-107
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Die Rolle Geheimnisträger ist verantwortlich für die Organisation zur Verwahrung von Schlüsselteilen.
+  locator: {section: "5.4.8", anchor: "5.4.8", link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#5.4.8"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-108
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Anbieter der CVC-Root-CA muss in seinem Sicherheitskonzept die genauen Aufgaben der Rollen beschreiben.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5229, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5229"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-109
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Im Sicherheitskonzept muss geklärt werden, welche Rollen nicht durch eine einzelne Person ausgeübt werden dürfen (Rollenausschlussmatrix).
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5229, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5229"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-110
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Im Sicherheitskonzept muss insbesondere dargestellt werden, welche Funktionen des Hardware-Sicherheitsmoduls durch eine Rolle genutzt werden können.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5229, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5229"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-111
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Anbieter der CVC-Root-CA muss der gematik die verantwortlichen Mitarbeiter für die Rollen Leiter CVC-Root-CA, Sicherheitsbeauftragter CVC-Root-CA und Zertifizierer mitteilen.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5230, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5230"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-112
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Für die Rolle Leiter CVC-Root-CA muss der Anbieter der CVC-Root-CA der gematik auch einen Stellvertreter nennen.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5230, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5230"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-113
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Anbieter der CVC-Root-CA muss der gematik Änderungen an der Zuordnung von Rollen mitteilen.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5230, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5230"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-114
+  source: gemSpec_CVC_Root
+  section: "5.4.8"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass keine einzelne Person zwei Rollen ausüben kann, die für diese Person Zugriffe auf das Hardware-Sicherheitsmodul im Vier-Augen-Prinzip ermöglichen.
+  locator: {section: "5.4.8", anchor: "5.4.8", requirement: TIP1-A_5231, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5231"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-115
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss die definierten Prozesse umsetzen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5232, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5232"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-116
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss das Hardware-Sicherheitsmodul in einem geschützten Bereich der Betriebsstätte unterbringen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-117
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Zum geschützten Bereich der Betriebsstätte der CVC-Root-CA dürfen nur autorisierte Mitarbeiter Zugang haben, Besucher nur in deren Begleitung.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-118
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Beim Zugang zum geschützten Bereich der Betriebsstätte der CVC-Root-CA muss der Mitarbeiter eindeutig identifiziert werden.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-119
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Zugang zum geschützten Bereich der Betriebsstätte der CVC-Root-CA muss protokolliert werden.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-120
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Alle Zugänge zum geschützten Bereich der Betriebsstätte der CVC-Root-CA müssen in geeigneter Weise gegen Einbruch gesichert sein.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-121
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der geschützte Bereich der Betriebsstätte der CVC-Root-CA muss alarmüberwacht werden, wenn kein berechtigter Mitarbeiter anwesend ist.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-122
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Besuchern ist der Zugang zum geschützten Bereich der Betriebsstätte der CVC-Root-CA nur in Begleitung autorisierter Mitarbeiter und nur zu notwendigen, im Sicherheitskonzept beschriebenen Zwecken erlaubt.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5233, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5233"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-123
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Eine CVC-Root-CA kann verteilt in mehreren geschützten Bereichen betrieben werden.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5234, keyword: KANN, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5234"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-124
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss Maßnahmen beschreiben, ergreifen und nachweisen, die verhindern, dass ein Hardware-Sicherheitsmodul oder Backup-Hardware-Sicherheitsmodul aus einem der geschützten Bereiche unautorisiert entfernt werden kann.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5235, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5235"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-125
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Haben zur CVC-Root-CA gehörende Arbeitsplatzrechner oder Systeme außerhalb des geschützten Bereichs Zugriff auf Systeme im geschützten Bereich, muss der Anbieter der CVC-Root-CA diese Zugriffe und die Kommunikation geeignet gegen Manipulation und unautorisierte Nutzung schützen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5236, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5236"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-126
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Haben zur CVC-Root-CA gehörende Arbeitsplatzrechner oder Systeme außerhalb des geschützten Bereichs Zugriff auf Systeme im geschützten Bereich, muss der Anbieter der CVC-Root-CA für diese Rechner und Systeme das gleiche Sicherheitsniveau wie für die CVC-Root-CA einhalten.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5236, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5236"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-127
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss den sicheren Betrieb von Systemkomponenten gewährleisten.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-128
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss für Systemkomponenten eine Benutzerauthentisierung umsetzen, deren Sicherheitsniveau mindestens dem eines Logins mit Benutzername und Passwort entspricht.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-129
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss zum sicheren Betrieb von Systemkomponenten mindestens eine Zugriffskontrolle umsetzen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-130
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss zum sicheren Betrieb von Systemkomponenten mindestens eine sichere Administration und Konfiguration der Komponenten sicherstellen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-131
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss zum sicheren Betrieb von Systemkomponenten mindestens Maßnahmen zur Systemhärtung ergreifen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-132
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss zum sicheren Betrieb von Systemkomponenten mindestens Updates, insbesondere Sicherheitsupdates, zeitnah einspielen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-133
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss zum sicheren Betrieb von Systemkomponenten mindestens aktuelle Virenschutzprogramme einsetzen.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5237, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5237"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}
+- id: F-CVCROOT-134
+  source: gemSpec_CVC_Root
+  section: "5.4.9"
+  statement: Der Anbieter der CVC-Root-CA muss sicherstellen, dass die CVC-Root-CA hinsichtlich der Signaturidentitäten vollständig getrennt von anderen Systemen und deren Signaturidentitäten aufgebaut und betrieben wird.
+  locator: {section: "5.4.9", anchor: "5.4.9", requirement: TIP1-A_5372, keyword: MUSS, link: "https://gemspec.gematik.de/docs/gemSpec/gemSpec_CVC_Root/gemSpec_CVC_Root_V1.9.1/#TIP1-A_5372"}
+  revision: 1
+  lastChange: {type: neu, date: 2026-12-12}

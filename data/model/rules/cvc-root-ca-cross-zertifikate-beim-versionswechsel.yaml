@@ -1,0 +1,9 @@
+id: cvc-root-ca-cross-zertifikate-beim-versionswechsel
+kind: constraint
+summary: Die CVC-Root-CA erzeugt beim Wechsel der Schlüsselversion Cross-CV-Zertifikate über alten und neuen Schlüssel.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-075, F-CVCROOT-077]
+status: plausibel
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}
