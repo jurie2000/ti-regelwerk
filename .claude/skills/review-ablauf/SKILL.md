@@ -75,7 +75,8 @@ weiteren Meldungen den Schritt `review` auf `failed` setzen (Playbook `regeln.ch
 
 **Daten ohne Pflege-Lauf** (Daten-PR von Hand, etwa `archiv`): Es gibt keinen Pflege-Lauf, die Lauf-ID ist `review-<pr>`
 wie bei Code (siehe unten). Den `pruefer` mit PR-Nummer, `art`, geänderten Dateien, Diff und Gate-Meldungen im Auftrag
-starten, seine Antwort selbst nach `review/<pr>.yaml` übertragen und vor dem Fix `review-init --pr <pr>` ausführen
+starten. Er schreibt hier keine Datei (es gibt kein `review-input.yaml`) und gibt `checkliste` und `befunde` als Nachricht
+zurück. Seine Antwort selbst nach `review/<pr>.yaml` übertragen und vor dem Fix `review-init --pr <pr>` ausführen
 (legt `review-stand.yaml` und `review-commit.txt` an).
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist

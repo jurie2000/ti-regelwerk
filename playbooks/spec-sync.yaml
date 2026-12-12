@@ -107,7 +107,7 @@ schritte:
       - "Nur im Modus `neu` läuft der Schritt, sonst meldet das Tool „übersprungen“ und ruft nichts ab: Der Katalog dient nur der Auswahl neuer Quellen."
       - "Tool `discover`: Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen."
       - "Skill `spec-sync-discover`: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
-      - "`agent-input --run <Lauf-ID> --agent lueckenpruefer` nennt die drei Eingaben und die Ausgabe, dann Subagent `lueckenpruefer`: schreibt `selection-review.yaml` (`checked` muss der Zahl der Katalogeinträge entsprechen, sonst meldet `check`)."
+      - "`agent-input --run <Lauf-ID> --agent lueckenpruefer` nennt die drei Eingaben und die Ausgabe, dann Subagent `lueckenpruefer`: schreibt `selection-review.yaml` (nennt er `checked`, muss es der Zahl der Katalogeinträge entsprechen, sonst meldet `check`)."
       - "Skill `spec-sync-discover` Schritt 6: jede Lücke entscheiden."
       - "`check --step discover`."
     haltepunkt:

@@ -86,7 +86,7 @@ object AgentInput {
         return (head + agentLines).joinToString("\n")
     }
 
-    /** Der `lueckenpruefer` liest vier feste Dateien selbst und schreibt `selection-review.yaml`; es gibt keine eigene Eingabe. */
+    /** Der `lueckenpruefer` liest drei feste Dateien selbst und schreibt `selection-review.yaml`; es gibt keine eigene Eingabedatei. */
     private fun luecken(dir: Path): List<String> =
         listOf(RunFiles.AUFTRAG, "catalog.yaml", "selection.yaml").map { "Eingabe: ${required(dir, it)}" } +
             "Ausgabe: ${dir.resolve("selection-review.yaml")}"

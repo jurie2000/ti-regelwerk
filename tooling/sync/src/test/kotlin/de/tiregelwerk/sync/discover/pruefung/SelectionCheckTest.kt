@@ -121,6 +121,29 @@ class SelectionCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `checked in anderen Formen und ohne Katalog`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
+        listOf(
+            "\"3\"" to "checked ist keine Zahl",
+            "3.0" to "checked ist keine Zahl",
+            "[3]" to "checked ist keine Zahl",
+            "-1" to "checked nennt -1 Einträge, der Katalog hat 3",
+            "0" to "checked nennt 0 Einträge, der Katalog hat 3",
+            "null" to "",
+        ).forEach { (value, message) ->
+            write("selection-review.yaml", "checked: $value\ngaps: []\n")
+            val expected = if (message.isEmpty()) "" else "selection-review.yaml: $message"
+            assertEquals(expected, problems("discover"), "checked: $value")
+        }
+        rd.resolve("catalog.yaml").toFile().delete()
+        write("selection-review.yaml", "checked: 7\ngaps: []\n")
+        assertEquals("", problems("discover"), "ohne Katalog gibt es nichts zu vergleichen")
+        write("selection-review.yaml", "checked: x\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked ist keine Zahl", problems("discover"))
+    }
+
+    @Test
     fun `Grund einer Lücke höchstens 200 Zeichen, ohne ihn zu wiederholen`() {
         catalog()
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
