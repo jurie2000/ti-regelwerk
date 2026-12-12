@@ -15,10 +15,10 @@ darin steht, nach der Kette `fetch` → `sections` → `extract`.
 
 Zuerst baut ein Kotlin-Tool den Katalog, ganz ohne LLM. Es ruft die drei festen Übersichtsseiten aus
 `rules/discover.yaml` ab (Spezifikationsübersicht, Produkttypsteckbriefe, Release-Pakete) und nimmt nur die Links auf
-Dokumentseiten mit, jeweils Titel und URL. Dann vergleicht es jeden Titel und jede URL mit den `keywords` und
+Dokumentseiten mit, jeweils Titel und URL. Dann vergleicht es jeden Titel und jeden URL-Pfad (nicht den Host) mit den `keywords` und
 `sourceHints` des Auftrags. Enthält einer ein solches Wort, bekommt der Eintrag `hit: true`. Nur bei Treffern ruft das
 Tool zusätzlich die Dokumentseite auf und löst die neueste Version auf, etwa `gemSpec_KT_V3.17.1`. Das Ergebnis ist
-`catalog.yaml`.
+`catalog.yaml`. Trifft ein Stichwort mehr als die Hälfte des Katalogs (ab 10 Einträgen), warnt `discover`, weil es nichts eingrenzt.
 
 Danach wählt das LLM mit dem Skill `spec-sync-discover` aus dem Katalog: je Dokument aufnehmen oder ausschließen, mit
 einem Satz Begründung, der auf den Bereich des Auftrags Bezug nimmt. Jeden Treffer muss es entscheiden. Es darf nur

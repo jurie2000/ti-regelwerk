@@ -137,6 +137,17 @@ class DiscoverTest {
     }
 
     @Test
+    fun `Host zählt nicht als Treffer, ein Stichwort für mehr als die Hälfte des Katalogs wird gemeldet`() {
+        val d = discoverer()
+        assertTrue(d.discover(pages(), listOf("localhost")).none { it.hit }, "der Host steht in jeder URL")
+        assertTrue(d.broadHints.isEmpty(), "unter 10 Einträgen gibt es keine Warnung")
+        val many = (1..12).joinToString("") { """<a href="/docs/gemSpec/gemSpec_Breit$it/">gemSpec_Breit$it</a>""" }
+        serve("/docs/gemBreit/", "<html><body>$many</body></html>")
+        d.discover(listOf(EntryPage("$base/docs/gemBreit/", "spezifikation")), listOf("gemSpec_Breit", "gemSpec_Breit1"))
+        assertEquals(listOf("'gemspec_breit' trifft 12 von 12 Einträgen"), d.broadHints)
+    }
+
+    @Test
     fun `Hinweis passt auch auf den Titel, Groß- und Kleinschreibung egal`() {
         val kon = discoverer().discover(pages(), listOf("KONNEKTOR")).first { it.title.startsWith("Konnektor") }
         assertEquals("5.0.0", kon.version)

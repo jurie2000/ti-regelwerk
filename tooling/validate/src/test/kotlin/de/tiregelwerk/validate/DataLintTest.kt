@@ -195,6 +195,24 @@ class DataLintTest {
     @Test
     fun `vocabulary forbidden words in all texts`() {
         broken(terminal, "Ausführliche Beschreibung", "Wichtig: Beschreibung", "description", "'wichtig'")
+    }
+
+    @Test
+    fun `Abschnittsverweis im Text wird gemeldet`() {
+        broken(
+            facts,
+            "gleichzeitig nur mit einem Beispielzugang gepairt.",
+            "laut Kapitel 6.1 nur mit einem Beispielzugang gepairt.",
+            "statement",
+            "Abschnittsverweis 'Kapitel 6.1'",
+        )
+        broken(
+            facts,
+            "gleichzeitig nur mit einem Beispielzugang gepairt.",
+            "nach Abschnitt 3 nur mit einem Beispielzugang gepairt.",
+            "statement",
+            "Abschnittsverweis 'Abschnitt 3'",
+        )
         broken(terminal, "note: Ab 2027 ist", "note: Künftig ist", "lastChange.note", "'künftig'")
         broken(rule, "ist gleichzeitig nur", "ist, siehe oben, gleichzeitig nur", "summary", "'siehe'")
     }

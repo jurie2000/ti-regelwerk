@@ -279,6 +279,30 @@ object Locate {
         }
     }
 
+    /**
+     * Steht das Prüfzitat im Text des Abschnitts? `null`, wenn der Text noch fehlt (`sections` nicht gelaufen, Abschnitt
+     * nicht im Inhaltsverzeichnis): dann prüft erst `locate`.
+     */
+    fun quoteFound(
+        dir: Path,
+        source: String,
+        section: String,
+        quote: String,
+    ): Boolean? {
+        if (!RunFiles.SOURCE_ID.matches(source)) return null
+        val tocFile = dir.resolve("text/$source/toc.yaml")
+        if (!Files.exists(tocFile)) return null
+        val entry =
+            RunFiles.yaml
+                .readValue<Toc>(tocFile.toFile())
+                .sections
+                .firstOrNull { it.number == section } ?: return null
+        if (!Toc.FILE.matches(entry.file)) return null
+        val file = dir.resolve("text/$source/${entry.file}")
+        if (!Files.exists(file)) return null
+        return find(Files.readString(file), quote) != null
+    }
+
     /** Liest `candidates.yaml`, `sources.yaml` und `text/<quelle>/toc.yaml`; schreibt `located.yaml`. */
     fun run(
         root: Path,
