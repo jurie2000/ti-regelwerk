@@ -38,7 +38,7 @@ Je geänderter Eintrag und Zeile: `ok`, `befund` (mit Befund-ID) oder `nicht bet
 **einheitlichkeit**
 4. Gleicher Aufbau, gleiche Tiefe und gleicher Ton wie der Referenz-Eintrag seiner Art?
 5. Folgen `summary` und `statement` der Formel ihrer Art (auch die Teile ohne **[Lint]**, z. B. Verb am Anfang)?
-6. Begriffe aus `rules/vocabulary.yaml`, Komponenten mit ihrem `name`?
+6. Begriffe aus `rules/vocabulary.yaml`, Komponenten mit ihrem `name`; neue Begriffe mit Quelle und im PR-Text genannt?
 7. Sind ähnliche Einträge im Bestand gleich formuliert (grep nach Schlüsselwörtern)?
 
 **vollstaendigkeit**
