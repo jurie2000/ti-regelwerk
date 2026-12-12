@@ -1,0 +1,9 @@
+id: cvc-root-ca-versionswechsel-alle-zwei-jahre
+kind: constraint
+summary: Die CVC-Root-CA nimmt einen planmäßigen Wechsel der Schlüsselversion zwei Jahre nach dem letzten Wechsel vor.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-081]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

@@ -1,0 +1,9 @@
+id: cvc-root-ca-keine-chipkarte-als-sicherheitsmodul
+kind: exclusion
+summary: Die CVC-Root-CA setzt keine Chipkarte als Hardware-Sicherheitsmodul ein.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-040]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

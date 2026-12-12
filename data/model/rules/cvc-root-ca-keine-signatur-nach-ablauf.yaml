@@ -1,0 +1,9 @@
+id: cvc-root-ca-keine-signatur-nach-ablauf
+kind: constraint
+summary: Die CVC-Root-CA signiert mit einem abgelaufenen privaten Schlüssel keine CVC-CA-Zertifikate mehr.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-030]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

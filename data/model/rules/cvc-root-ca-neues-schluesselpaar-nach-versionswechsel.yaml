@@ -1,0 +1,9 @@
+id: cvc-root-ca-neues-schluesselpaar-nach-versionswechsel
+kind: constraint
+summary: Die CVC-Root-CA erzeugt nach einem Wechsel der Schlüsselversion alle CVC-CA-Zertifikate mit dem neuen Schlüsselpaar.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-080]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

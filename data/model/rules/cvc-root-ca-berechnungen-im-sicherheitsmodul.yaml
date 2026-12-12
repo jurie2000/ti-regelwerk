@@ -1,0 +1,9 @@
+id: cvc-root-ca-berechnungen-im-sicherheitsmodul
+kind: constraint
+summary: Die CVC-Root-CA führt alle Berechnungen mit ihrem privaten Schlüssel in einem Hardware-Sicherheitsmodul aus.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-043]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

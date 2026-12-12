@@ -1,0 +1,11 @@
+id: cvc-root-ca
+name: CVC-Root-CA
+kind: service
+summary: Generiert die CVC-CA-Zertifikate für die CVC-CAs der zweiten Ebene.
+description: Der Anbieter der CVC-Root-CA betreibt die CVC-Root-CA als technischer Dienstleister im Auftrag der gematik.
+aliases: [CVC_Root, CVC-Root]
+basedOn: [F-CVCROOT-003, F-CVCROOT-004]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}

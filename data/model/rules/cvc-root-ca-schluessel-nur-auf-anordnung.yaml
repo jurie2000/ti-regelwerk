@@ -1,0 +1,9 @@
+id: cvc-root-ca-schluessel-nur-auf-anordnung
+kind: constraint
+summary: Die CVC-Root-CA erzeugt einen neuen Schlüssel nur auf Anordnung der gematik.
+subjects: [cvc-root-ca]
+basedOn: [F-CVCROOT-087, F-CVCROOT-088]
+status: bestätigt
+validFrom: 2023-06-09
+revision: 1
+lastChange: {type: neu, date: 2026-12-12}
