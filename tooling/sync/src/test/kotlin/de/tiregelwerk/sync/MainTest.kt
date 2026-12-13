@@ -105,6 +105,37 @@ class MainTest {
     }
 
     @Test
+    fun `parseOptions Randfälle, der erste Fehler gewinnt`() {
+        val known = listOf("run", "note")
+
+        fun msg(vararg a: String) = parseOptions(a.toList(), known).exceptionOrNull()!!.message!!
+        assertEquals(emptyMap(), parseOptions(emptyList(), known).getOrThrow())
+        assertEquals(mapOf("note" to ""), parseOptions(listOf("--note", ""), known).getOrThrow(), "ein leerer Wert ist erlaubt")
+        assertEquals(mapOf("run" to "r1", "note" to "a"), parseOptions(listOf("--run", "r1", "--note", "a"), known).getOrThrow())
+        assertContains(msg("foo"), "Unerwartetes Argument 'foo'")
+        assertContains(msg("--note", "Ein", "Satz", "--run", "r1"), "Unerwartetes Argument 'Satz' nach '--note Ein'")
+        assertContains(msg("--note", "A", "B", "C"), "Unerwartetes Argument 'B' nach '--note A'")
+        assertContains(msg("--run"), "Option ohne Wert: --run")
+        assertContains(msg("--note", "--"), "Wert fehlt für --note")
+        assertContains(msg("--note", "--x"), "Wert fehlt für --note")
+        assertContains(msg("--run", "a", "--run", "b"), "Option doppelt: --run")
+        assertContains(msg("--zzz", "a"), "Unbekannte Option: --zzz")
+        assertContains(msg("foo", "--zzz"), "Unerwartetes Argument 'foo'")
+    }
+
+    @Test
+    fun `ein zerlegter Wert mit Leerzeichen wird benannt, nicht als fehlende Option gemeldet`() {
+        val (code, _, err) = cli("run-state", "--run", "r1", "--step", "discover", "--status", "done", "--note", "Ein", "Satz")
+        assertEquals(2, code)
+        assertContains(err, "Unerwartetes Argument 'Satz'")
+        assertContains(err, "einfache Anführungszeichen")
+        assertFalse("--step fehlt" in err)
+        val (code2, _, err2) = cli("run-state", "--run", "r1", "--step", "discover", "--status", "done", "--note")
+        assertEquals(2, code2)
+        assertContains(err2, "Option ohne Wert: --note")
+    }
+
+    @Test
     fun `preflight endet bei Abweichung mit 1, bei falschem Aufruf mit 2`() {
         val (code, _, err) = cli("preflight", "--root", "${root.resolve("fehlt")}", "--session", "$root")
         assertEquals(1, code)

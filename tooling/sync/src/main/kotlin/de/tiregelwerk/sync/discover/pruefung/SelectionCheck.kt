@@ -51,7 +51,7 @@ internal fun CheckContext.selection(mode: String?) {
     excluded.forEachIndexed { i, s -> if (s.urlOutside(listed)) out += "selection.yaml: excluded ${i + 1}: URL nicht im Katalog" }
     catalog?.let { undecidedHits(it, covered) }
     when {
-        Files.exists(dir.resolve(SELECTION_REVIEW)) -> gaps(covered, listed)
+        Files.exists(dir.resolve(SELECTION_REVIEW)) -> gaps(covered, listed, catalog?.size)
         mode == "neu" && selected.isNotEmpty() -> out += "${SELECTION_REVIEW} fehlt: lueckenpruefer ist nicht gelaufen"
     }
 }
@@ -68,7 +68,9 @@ private fun CheckContext.undecidedHits(
 private fun CheckContext.gaps(
     covered: Set<String>,
     listed: Set<String>?,
+    catalogSize: Int?,
 ) {
+    checked(catalogSize)
     entries(SELECTION_REVIEW, "gaps").forEachIndexed { i, g ->
         val at = "${SELECTION_REVIEW}: Lücke ${i + 1}"
         fields(at, g, "url", "reason")
@@ -77,6 +79,16 @@ private fun CheckContext.gaps(
             g.urlOutside(listed) -> out += "$at: URL nicht im Katalog"
             g.urlOutside(covered) -> out += "$at: steht weder unter selected noch unter excluded"
         }
+    }
+}
+
+/** `checked` ist die Zahl der angesehenen Katalogeinträge; nennt der `lueckenpruefer` sie, muss sie dem Katalog entsprechen. */
+private fun CheckContext.checked(catalogSize: Int?) {
+    val checked = read(SELECTION_REVIEW)?.get("checked")?.takeUnless { it.isNull } ?: return
+    when {
+        !checked.isInt -> out += "$SELECTION_REVIEW: checked ist keine Zahl"
+        catalogSize != null && checked.asInt() != catalogSize ->
+            out += "$SELECTION_REVIEW: checked nennt ${checked.asInt()} Einträge, der Katalog hat $catalogSize"
     }
 }
 

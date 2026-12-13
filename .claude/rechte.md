@@ -40,8 +40,8 @@ weiter; `preflight` fängt das vor dem Lauf ab.
 | `extractor` | `extractor` | Projekt | `runs/<id>/candidates.yaml`, `runs/<id>/coverage.yaml` | nein |
 | `gegenpruefer` | `gegenpruefer` | nur `runs/<id>/text/`, `runs/<id>/verify-input.yaml` | `runs/<id>/verified.yaml` | nein |
 | `lueckenpruefer` | `lueckenpruefer` | nur `runs/<id>/auftrag.yaml`, `runs/<id>/catalog.yaml`, `runs/<id>/selection.yaml`, `runs/<id>/selection-review.yaml` | `runs/<id>/selection-review.yaml` | nein |
-| `bearbeiter` | `bearbeiter` | Projekt | `data/`, `runs/<id>/proposal.md` | `./gradlew` offline, Suche |
-| `pruefer` | `pruefer` | Projekt | nichts | nein |
+| `bearbeiter` | `bearbeiter` | Projekt | `data/`, `rules/vocabulary.yaml`, `runs/<id>/proposal.md` | `./gradlew` offline, Suche |
+| `pruefer` | `pruefer` | Projekt | `runs/<id>/review-answer.yaml` | nein |
 | `abnahme` | `abnahme` | Projekt | nichts | nein |
 | `reviewer` | mitgebrachte Review-Agents aus `REVIEW_AGENTS` | Projekt, `~/.claude/review-pakete/` | nichts | Suche, `./gradlew` offline, lesendes `git` |
 
@@ -57,7 +57,8 @@ weil die Shell sie sonst nach dem Hook expandiert.
 `-q`, `--console=plain` und `-p <Pfad>` (alias `--project-dir`, nur absolut und nur Projektwurzel oder Worktree des Projekts; bei
 vorhandenen Worktrees Pflicht). Kein `:tooling:sync:run` (es startet `pr` mit `git push` und `gh` sowie Netzabrufe), kein
 Aufruf ohne `--offline`, keine Init-Skripte, kein fremdes Projekt. Kein `git`; Branch, Commit und PR macht das Werkzeug
-`pr`.
+`pr`. In `rules/vocabulary.yaml` ergänzt er nur neue Begriffe mit Beleg (`CLAUDE.md`, „Regeln in `rules/`“), bestehende Einträge
+bleiben; der Hook erlaubt die ganze Datei und prüft das nicht, es prüfen `pruefer` (Zeile 6) und `abnahme`.
 
 **`reviewer`**, dazu:
 - `./gradlew <check|test|koverXmlReport|koverHtmlReport|koverVerify> --offline`, optional `--tests <Klasse>`, `-q`,

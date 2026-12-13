@@ -46,7 +46,7 @@ import java.time.LocalDate
  * (Auftrag, Auswahl, Kandidaten, Urteile, Entwurf, Befundliste, Abnahme) werden durch Dateien aus
  * [fixtures]`/llm` ersetzt. `gh` ist gesperrt: Es entsteht nur ein lokaler Branch, die PR-URL kommt aus `llm/pr.yaml`.
  * `review` geht wie der echte Lauf über `agent-input`, `check --step review` und `review-list`, die Antwort des `pruefer`
- * liefert `llm/review-answer.yaml`; die Befundliste liegt wie dort unter `review/<pr>.yaml`. `review-list` überschreibt
+ * liefert `llm/review-answer.yaml` (im echten Lauf schreibt der `pruefer` sie nach `runs/<Lauf-ID>/review-answer.yaml`); die Befundliste liegt wie dort unter `review/<pr>.yaml`. `review-list` überschreibt
  * nichts: Ein zweiter Trockenlauf braucht ein frisches Repo (`discover` lehnt eine schon aufgenommene Quelle ab, `pr` den vorhandenen Branch). Jeder Schritt meldet seinen Status über `run-state`.
  */
 class Pipeline(

@@ -149,6 +149,92 @@ class AgentsTest {
     }
 
     @Test
+    fun `pruefer schreibt nur review-answer yaml, abnahme gar nichts`() {
+        allowed("pruefer", "Write", file("runs/r1/review-answer.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/review-input.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/candidates.yaml"))
+        blocked("pruefer", "Write", file("data/model/components/x.yaml"))
+        blocked("pruefer", "Write", file("rules/vocabulary.yaml"))
+        blocked("pruefer", "Write", file("review/1.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/../../review-answer.yaml"))
+        blocked("abnahme", "Write", file("runs/r1/review-answer.yaml"))
+    }
+
+    @Test
+    fun `bearbeiter schreibt data, proposal md und rules vocabulary yaml, sonst nichts in rules`() {
+        allowed("bearbeiter", "Write", file("rules/vocabulary.yaml"))
+        allowed("bearbeiter", "Edit", file("rules/vocabulary.yaml"))
+        allowed("bearbeiter", "Write", file("data/facts/gemSpec_X.yaml"))
+        allowed("bearbeiter", "Write", file("runs/r1/proposal.md"))
+        blocked("bearbeiter", "Write", file("rules/daten.md"))
+        blocked("bearbeiter", "Write", file("rules/abnahme.md"))
+        blocked("bearbeiter", "Write", file("rules/referenz/data/facts/gemSpec_Beispiel.yaml"))
+        blocked("bearbeiter", "Write", file("runs/r1/review-answer.yaml"))
+    }
+
+    @Test
+    fun `die neuen Schreibrechte folgen keinen Symlinks`() {
+        root.resolve("rules").createDirectories()
+        root.resolve("rules/daten.md").writeText("x")
+        Files.createSymbolicLink(root.resolve("runs/r1/review-answer.yaml"), root.resolve("rules/daten.md"))
+        blocked("pruefer", "Write", file("runs/r1/review-answer.yaml"))
+        Files.createSymbolicLink(root.resolve("runs/r2"), root.resolve("rules"))
+        blocked("pruefer", "Write", file("runs/r2/review-answer.yaml"))
+        Files.createSymbolicLink(root.resolve("rules/vocabulary.yaml"), root.resolve("rules/daten.md"))
+        blocked("bearbeiter", "Write", file("rules/vocabulary.yaml"))
+    }
+
+    @Test
+    fun `die neuen Muster treffen nur den genauen Pfad`() {
+        listOf(
+            "runs/r1/review-answer.yaml.bak",
+            "runs/r1/review-answer.yml",
+            "runs/r1/review-answer-x.yaml",
+            "runs/r1/sub/review-answer.yaml",
+            "runs/review-answer.yaml",
+            "runs/.x/review-answer.yaml",
+            "runs/-x/review-answer.yaml",
+            "runs/${"a".repeat(65)}/review-answer.yaml",
+        ).forEach { blocked("pruefer", "Write", file(it)) }
+        allowed("pruefer", "Write", file("runs/${"a".repeat(64)}/review-answer.yaml"))
+        allowed("pruefer", "Edit", file("runs/r1/review-answer.yaml"))
+        listOf("rules/vocabulary.yaml.bak", "rules/vocabulary.yml", "rules/sub/vocabulary.yaml", "vocabulary.yaml")
+            .forEach { blocked("bearbeiter", "Write", file(it)) }
+    }
+
+    @Test
+    fun `die neuen Schreibrechte gelten im Worktree des Pflege-Laufs, nur mit absolutem Pfad`() {
+        val wt = worktree(root)
+        allowed("pruefer", "Write", file("$wt/runs/r1/review-answer.yaml"))
+        blocked("pruefer", "Write", file("$wt/data/x.yaml"))
+        blocked("pruefer", "Write", file("runs/r1/review-answer.yaml"))
+        blocked("pruefer", "Write", file("$wt/runs/r1/../../data/x.yaml"))
+        allowed("bearbeiter", "Write", file("$wt/rules/vocabulary.yaml"))
+        blocked("bearbeiter", "Write", file("$wt/rules/daten.md"))
+    }
+
+    @Test
+    fun `jeder Schreibpfad aus der Tabelle in rechte md ist für sein Profil im Hook erlaubt`() {
+        val rows =
+            claude
+                .resolve("rechte.md")
+                .readText()
+                .lines()
+                .filter { it.startsWith("| `") }
+        var checked = 0
+        for (row in rows) {
+            val cells = row.split("|").map { it.trim() }
+            val profile = cells[1].trim('`')
+            Regex("`([^`]+)`").findAll(cells[4]).map { it.groupValues[1] }.forEach { path ->
+                val concrete = path.replace("<id>", "r1").let { if (it.endsWith("/")) it + "x.yaml" else it }
+                allowed(profile, "Write", file(concrete))
+                checked++
+            }
+        }
+        assertEquals(8, checked, "extractor 2, gegenpruefer 1, lueckenpruefer 1, bearbeiter 3, pruefer 1")
+    }
+
+    @Test
     fun `gegenpruefer liest verify-input yaml, ändert nur verified yaml`() {
         allowed("gegenpruefer", "Read", file("runs/r1/verify-input.yaml"))
         blocked("gegenpruefer", "Edit", file("runs/r1/verify-input.yaml"))

@@ -21,7 +21,7 @@ Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unt
 
 ## Auftrag
 
-Arbeite nach dem Skill `spec-sync-luecken` und schreibe `runs/<id>/selection-review.yaml`.
+Arbeite nach dem Skill `spec-sync-luecken` und schreibe `runs/<id>/selection-review.yaml`. `checked` ist die Zahl aller Einträge in `catalog.yaml`; `check` vergleicht sie mit dem Katalog.
 
 ## Grenzen
 

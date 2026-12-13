@@ -107,6 +107,53 @@ class SelectionCheckTest : CheckTestBase() {
     }
 
     @Test
+    fun `checked des lueckenpruefer muss der Zahl der Katalogeinträge entsprechen, wenn er es nennt`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
+        write("selection-review.yaml", "checked: 3\ngaps: []\n")
+        assertEquals("", problems("discover"))
+        write("selection-review.yaml", "gaps: []\n")
+        assertEquals("", problems("discover"), "ohne checked keine Meldung")
+        write("selection-review.yaml", "checked: 2\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked nennt 2 Einträge, der Katalog hat 3", problems("discover"))
+        write("selection-review.yaml", "checked: viele\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked ist keine Zahl", problems("discover"))
+    }
+
+    @Test
+    fun `checked in anderen Formen und ohne Katalog`() {
+        catalog()
+        write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")
+        listOf(
+            "\"3\"" to "checked ist keine Zahl",
+            "3.0" to "checked ist keine Zahl",
+            "[3]" to "checked ist keine Zahl",
+            "-1" to "checked nennt -1 Einträge, der Katalog hat 3",
+            "0" to "checked nennt 0 Einträge, der Katalog hat 3",
+            "null" to "",
+        ).forEach { (value, message) ->
+            write("selection-review.yaml", "checked: $value\ngaps: []\n")
+            val expected = if (message.isEmpty()) "" else "selection-review.yaml: $message"
+            assertEquals(expected, problems("discover"), "checked: $value")
+        }
+        rd.resolve("catalog.yaml").toFile().delete()
+        write("selection-review.yaml", "checked: 7\ngaps: []\n")
+        assertEquals("", problems("discover"), "ohne Katalog gibt es nichts zu vergleichen")
+        write("selection-review.yaml", "checked: x\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked ist keine Zahl", problems("discover"))
+    }
+
+    @Test
+    fun `checked bei leerem Katalog muss 0 sein`() {
+        write("catalog.yaml", "entries: []\n")
+        write("selection.yaml", "selected: []\n")
+        write("selection-review.yaml", "checked: 0\ngaps: []\n")
+        assertEquals("", problems("discover"))
+        write("selection-review.yaml", "checked: 1\ngaps: []\n")
+        assertEquals("selection-review.yaml: checked nennt 1 Einträge, der Katalog hat 0", problems("discover"))
+    }
+
+    @Test
     fun `Grund einer Lücke höchstens 200 Zeichen, ohne ihn zu wiederholen`() {
         catalog()
         write("selection.yaml", "selected:\n  - {url: \"$kt\", reason: x}\n  - {url: \"$kon\", reason: y}\n")

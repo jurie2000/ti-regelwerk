@@ -57,7 +57,7 @@ vorbereitung:
 regeln:
   status:
     - "Vor jedem Schritt: `run-state --run <Lauf-ID> --step <schritt> --status running`."
-    - "Danach: `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>`."
+    - "Danach: `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>`. Enthält ein Wert Leerzeichen, steht er in einfachen Anführungszeichen (bei gradle: `--args=\"run-state … --note 'zwei Wörter'\"`), sonst meldet das Werkzeug ein unerwartetes Argument."
     - "`<status>` ist `done`, `failed`, `waiting_for_human` oder `skipped`."
   haltepunkt:
     - "Greift ein `haltepunkt` mit waiting_for_human: Frage knapp nennen und anhalten."
@@ -107,7 +107,7 @@ schritte:
       - "Nur im Modus `neu` läuft der Schritt, sonst meldet das Tool „übersprungen“ und ruft nichts ab: Der Katalog dient nur der Auswahl neuer Quellen."
       - "Tool `discover`: Katalog möglicher Dokumente aus gematik-Verzeichnissen bauen."
       - "Skill `spec-sync-discover`: jeden Treffer `hit` in `selection.yaml` aufnehmen oder begründet ausschließen."
-      - "Subagent `lueckenpruefer`: schreibt `selection-review.yaml`."
+      - "`agent-input --run <Lauf-ID> --agent lueckenpruefer` nennt die drei Eingaben und die Ausgabe, dann Subagent `lueckenpruefer`: schreibt `selection-review.yaml` (nennt er `checked`, muss es der Zahl der Katalogeinträge entsprechen, sonst meldet `check`)."
       - "Skill `spec-sync-discover` Schritt 6: jede Lücke entscheiden."
       - "`check --step discover`."
     haltepunkt:
@@ -217,7 +217,7 @@ schritte:
     agent: pruefer
     ablauf:
       - "Skill-Schritte 1 und 2 mit `typ: daten`: Gates, dann `agent-input` (schreibt `review-input.yaml` mit PR-Nummer, Art, geänderten Dateien und der Vorabprüfung der Zeilen 10 bis 12 unter `maschinell`), eine Review-Runde mit Agent `pruefer`, der alle 14 Zeilen beantwortet (die Vorabprüfung ist eine Hilfe)."
-      - "Antwort des `pruefer` unverändert nach `runs/<Lauf-ID>/review-answer.yaml`, dann `check --step review`."
+      - "Der `pruefer` schreibt seine Antwort selbst nach `runs/<Lauf-ID>/review-answer.yaml`, dann `check --step review`."
       - "Tool `review-list --run <Lauf-ID>`: schreibt die Befundliste `review/<pr>.yaml` (lokal, nicht committen; die Befunde aus `maschinell` kommen nach denen des `pruefer`) und die Kopie `runs/<Lauf-ID>/review-stand.yaml` als Fixpunkt für den Vergleich nach `fix`."
     haltepunkt:
       - "Gate rot -> zurück an `bearbeiter`, zählt nicht als Review-Runde"

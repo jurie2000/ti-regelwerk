@@ -68,14 +68,15 @@ Entscheidung der Pipeline. Eine zweite Review-Runde der Pipeline entfällt (Schr
 und melden.“ Bricht ein Agent ab, zählt sein Lauf nicht.
 
 **Daten im Pflege-Lauf:** `agent-input --run <Lauf-ID> --agent pruefer` schreibt `review-input.yaml` (PR-Nummer, `art`,
-geänderte Dateien, unter `maschinell` die Vorabprüfung der Zeilen 10 bis 12). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Seine Antwort
-unverändert nach `runs/<Lauf-ID>/review-answer.yaml` legen und `check --step review` ausführen. Bei Meldungen einmal per
-`SendMessage` an den `pruefer` zurückgeben, dessen neue Antwort unverändert über die Datei legen und erneut prüfen; bei
+geänderte Dateien, unter `maschinell` die Vorabprüfung der Zeilen 10 bis 12). Agent `pruefer` mit diesem Pfad, dem Diff und den Meldungen der Gates starten. Er schreibt seine Antwort selbst nach
+`runs/<Lauf-ID>/review-answer.yaml`; danach `check --step review` ausführen. Bei Meldungen einmal per
+`SendMessage` an den `pruefer` zurückgeben, er überschreibt die Datei, dann erneut prüfen; bei
 weiteren Meldungen den Schritt `review` auf `failed` setzen (Playbook `regeln.check`).
 
 **Daten ohne Pflege-Lauf** (Daten-PR von Hand, etwa `archiv`): Es gibt keinen Pflege-Lauf, die Lauf-ID ist `review-<pr>`
 wie bei Code (siehe unten). Den `pruefer` mit PR-Nummer, `art`, geänderten Dateien, Diff und Gate-Meldungen im Auftrag
-starten, seine Antwort selbst nach `review/<pr>.yaml` übertragen und vor dem Fix `review-init --pr <pr>` ausführen
+starten. Er schreibt hier keine Datei (es gibt kein `review-input.yaml`) und gibt `checkliste` und `befunde` als Nachricht
+zurück. Seine Antwort selbst nach `review/<pr>.yaml` übertragen und vor dem Fix `review-init --pr <pr>` ausführen
 (legt `review-stand.yaml` und `review-commit.txt` an).
 
 **Checkliste:** Jede Zeile der Checkliste in `rules/review-code.md` (Code) bzw. der Sichten des `pruefer` (Daten) ist

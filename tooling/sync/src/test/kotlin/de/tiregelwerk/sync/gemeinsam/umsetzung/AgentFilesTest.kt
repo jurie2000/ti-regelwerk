@@ -19,14 +19,18 @@ class AgentFilesTest {
     private val guard = claude.resolve("hooks/agent-guard.py")
 
     @Test
-    fun `die beiden Review-Agents haben Modell, nur lesende Werkzeuge und den Hook mit ihrem Profil`() {
-        val expected = mapOf("pruefer" to ("opus" to "high"), "abnahme" to ("opus" to "high"))
+    fun `die beiden Review-Agents haben Modell, Werkzeuge und den Hook mit ihrem Profil, nur der pruefer schreibt`() {
+        val expected =
+            mapOf(
+                "pruefer" to Triple("opus", "high", "Read, Glob, Grep, Write"),
+                "abnahme" to Triple("opus", "high", "Read, Glob, Grep"),
+            )
         for ((name, e) in expected) {
             val fm = frontmatter(name)
             assertEquals(name, fm["name"].asText())
             assertEquals(e.first, fm["model"].asText(), "$name: Modell")
             assertEquals(e.second, fm["effort"].asText(), "$name: effort")
-            assertEquals("Read, Glob, Grep", fm["tools"].asText(), "$name: Werkzeuge")
+            assertEquals(e.third, fm["tools"].asText(), "$name: Werkzeuge")
             assertGuardHook(fm, name, name)
         }
     }

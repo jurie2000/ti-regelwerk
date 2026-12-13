@@ -18,7 +18,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
    einstellbar wie beim Validator. Ohne PR (Schritt `pr` fehlt) oder ohne Änderung bricht der Befehl ab. Dazu schreibt es unter
    `maschinell` je Datei die Vorabprüfung der Zeilen 10 bis 12, siehe unten.
 2. Agent `pruefer` (Skill `review-ablauf`) antwortet mit `checkliste` und `befunde` für alle 14 Zeilen, auch 10 bis 12; die
-   Hauptsitzung legt die Antwort unverändert als `review-answer.yaml` ab. Die Vorabprüfung ist eine Hilfe, keine Entscheidung.
+   Agent schreibt die Antwort selbst als `review-answer.yaml`. Die Vorabprüfung ist eine Hilfe, keine Entscheidung.
 3. `check --step review` (`pruefung/ReviewCheck.kt`) prüft die Antwort und von `maschinell` nur die Form. `review-list`
    (`umsetzung/ReviewList.kt`) schreibt danach `review/<pr>.yaml` mit abgeleiteten Sichten und `nachweis: null` sowie die Kopie
    `review-stand.yaml` für den Vergleich nach `fix` und den geprüften Commit `review-commit.txt` für die Abnahme. Die Befunde aus `maschinell` hängt es nach denen des `pruefer` an
