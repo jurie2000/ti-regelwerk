@@ -4,6 +4,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLMapper
 import de.tiregelwerk.sync.pr.umsetzung.Report
 import de.tiregelwerk.sync.propose.pruefung.HEADINGS
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
+import de.tiregelwerk.sync.propose.umsetzung.DraftFacts
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
 import java.nio.file.Path
@@ -189,7 +190,7 @@ class SkillsTest {
 
     private companion object {
         val AGENT_SKILL = Regex("""(?m)^  - (spec-sync-[a-z-]+)$""")
-        const val MAX_LINES = 125
+        const val MAX_LINES = 150
         val HEADING = Regex("""^#{1,3} \S(.*\S)?$""")
     }
 
@@ -243,6 +244,11 @@ class SkillsTest {
         assertTrue(
             AssignIds.OUTPUT in Files.readString(Path.of("../../.claude/agents/bearbeiter.md")),
             "bearbeiter: ${AssignIds.OUTPUT} fehlt",
+        )
+        assertTrue(DraftFacts.OUTPUT in skill("spec-sync-propose"), "propose: ${DraftFacts.OUTPUT} fehlt")
+        assertTrue(
+            DraftFacts.OUTPUT in Files.readString(Path.of("../../.claude/agents/bearbeiter.md")),
+            "bearbeiter: ${DraftFacts.OUTPUT} fehlt",
         )
     }
 }

@@ -443,6 +443,15 @@ class AgentInputTest {
     fun `bearbeiter bekommt den Modus`() {
         file("auftrag.yaml", "mode: spec")
         assertContains(prompt(Agent.BEARBEITER), "Modus: spec")
+        assertFalse("Rohentwurf" in prompt(Agent.BEARBEITER))
+    }
+
+    @Test
+    fun `bearbeiter bekommt den Report von draft-facts, wenn er existiert`() {
+        file("auftrag.yaml", "mode: neu")
+        file("draft-report.yaml", "written: []\nskipped: []\n")
+        assertContains(prompt(Agent.BEARBEITER), "Rohentwurf: ")
+        assertContains(prompt(Agent.BEARBEITER), "draft-report.yaml")
     }
 
     @Test

@@ -21,6 +21,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
+import de.tiregelwerk.sync.propose.umsetzung.DraftFacts
 import de.tiregelwerk.sync.review.umsetzung.ReviewInit
 import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.scope.umsetzung.Scope
@@ -52,6 +53,7 @@ private const val USAGE =
   locate --run <id> [--root <pfad>]
   coverage --run <id> [--root <pfad>]
   assign-ids --run <id> [--root <pfad>]
+  draft-facts --run <id> [--date <JJJJ-MM-TT>] [--root <pfad>]
   check --run <id> --step <discover|extract|verify|propose|review> [--root <pfad>]
   split --run <id> --to <neue-id> --sources <quelle,quelle> [--root <pfad>]
   find --text <satz> [--root <haupt-checkout>]
@@ -152,6 +154,20 @@ internal val COMMANDS =
         "assign-ids" to
             Command(listOf("run"), listOf("root")) { o, out ->
                 AssignIds.run(root(o), o.getValue("run")).ids.forEach { out.println("${it.candidate}: ${it.id} (${it.change})") }
+            },
+        "draft-facts" to
+            Command(listOf("run"), listOf("root", "date")) { o, out ->
+                val date =
+                    o["date"]?.let { d ->
+                        runCatching {
+                            java.time.LocalDate.parse(
+                                d,
+                            )
+                        }.getOrElse { throw IllegalArgumentException("--date: JJJJ-MM-TT erwartet") }
+                    } ?: java.time.LocalDate.now()
+                val r = DraftFacts.run(root(o), o.getValue("run"), date)
+                r.written.forEach { out.println("$it: geschrieben") }
+                r.skipped.forEach { out.println("${it.candidate} (${it.id}): ${it.reason}") }
             },
         "check" to
             Command(listOf("run", "step"), listOf("root")) { o, out ->

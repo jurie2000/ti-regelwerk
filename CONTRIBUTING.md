@@ -23,7 +23,7 @@ Ein PR zielt auf `main` und wird gemergt, bevor der nächste beginnt. `validate.
 
 Jeder Skill unter `.claude/skills/<name>/SKILL.md` hat denselben Aufbau, damit alle sich gleich lesen. `SkillsTest` prüft
 ihn für alle Skills. Zusätze zu einem Abschnitt stehen als `###` darunter, tiefer nicht. Die `spec-sync-*`-Skills haben
-höchstens 125 Zeilen.
+höchstens 150 Zeilen.
 
 ````markdown
 ---

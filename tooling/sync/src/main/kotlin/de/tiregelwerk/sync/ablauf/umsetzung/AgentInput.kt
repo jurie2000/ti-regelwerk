@@ -9,6 +9,7 @@ import de.tiregelwerk.sync.extract.umsetzung.SectionInput
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
+import de.tiregelwerk.sync.propose.umsetzung.DraftFacts
 import de.tiregelwerk.sync.review.umsetzung.ReviewInput
 import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.verify.umsetzung.Locate
@@ -80,11 +81,18 @@ object AgentInput {
                 Agent.EXTRACTOR -> writeExtractInput(dir, paket ?: PackageState.open(dir).firstOrNull() ?: 1)
                 Agent.GEGENPRUEFER -> listOf("Eingabe: ${writeVerifyInput(dir)}")
                 Agent.LUECKENPRUEFER -> luecken(dir)
-                Agent.BEARBEITER -> listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}")
+                Agent.BEARBEITER -> bearbeiter(dir)
                 Agent.PRUEFER -> listOf("Eingabe: ${ReviewInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)}")
                 Agent.ABNAHME -> AbnahmeInput.write(worktree, runId, runner, base ?: ReviewInput.DEFAULT_BASE)
             }
         return (head + agentLines).joinToString("\n")
+    }
+
+    /** Der `bearbeiter` bekommt den Modus und, wenn `draft-facts` gelaufen ist, dessen Report (die Fakten stehen dann schon in `data/`). */
+    private fun bearbeiter(dir: Path): List<String> {
+        val report = dir.resolve(DraftFacts.OUTPUT)
+        return listOf("Modus: ${RunFiles.mode(RunFiles.auftrag(required(dir, RunFiles.AUFTRAG)))}") +
+            if (report.exists()) listOf("Rohentwurf: $report") else emptyList()
     }
 
     /** Der `lueckenpruefer` liest drei feste Dateien selbst und schreibt `selection-review.yaml`; es gibt keine eigene Eingabedatei. */
