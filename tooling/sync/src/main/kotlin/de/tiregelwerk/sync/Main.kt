@@ -157,7 +157,14 @@ internal val COMMANDS =
             },
         "draft-facts" to
             Command(listOf("run"), listOf("root", "date")) { o, out ->
-                val date = o["date"]?.let { java.time.LocalDate.parse(it) } ?: java.time.LocalDate.now()
+                val date =
+                    o["date"]?.let { d ->
+                        runCatching {
+                            java.time.LocalDate.parse(
+                                d,
+                            )
+                        }.getOrElse { throw IllegalArgumentException("--date: JJJJ-MM-TT erwartet") }
+                    } ?: java.time.LocalDate.now()
                 val r = DraftFacts.run(root(o), o.getValue("run"), date)
                 r.written.forEach { out.println("$it: geschrieben") }
                 r.skipped.forEach { out.println("${it.candidate} (${it.id}): ${it.reason}") }

@@ -27,8 +27,9 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 
 ## Arbeitsschritte
 
-0. **Rohentwurf:** Fakten aus `written` schreibst du nicht neu, du prüfst sie; eine Dopplung entfernst du und nennst sie in einer Zeile
-   mit „Weggelassen“. Die `skipped`-Kandidaten bearbeitest du nach 1 bis 6. Hat `draft-facts` Fakten geschrieben, schreibst du `proposal.md` immer.
+0. **Rohentwurf:** Fakten aus `written` schreibst du nicht neu, du prüfst sie. Steht dieselbe Aussage in `data/` unter anderer ID (Dopplung), streichst du den
+   noch nicht committeten Rohentwurf-Fakt (kein Löschen im Sinne von `CLAUDE.md`) und nennst ihn in einer Zeile mit „Weggelassen“. Die `skipped`-Kandidaten
+   bearbeitest du nach 1 bis 6. Ist `written` nicht leer, schreibst du `proposal.md` immer. `spec` und `korrektur` schreibt das Werkzeug nie (`note` nötig).
 1. **Compare:** `change` aus `fact-ids.yaml` übernehmen: `gleich` · `neu` · `abweichend` (Aussage weicht vom Fakt mit
    derselben ID ab; du entscheidest `spec` oder `korrektur` nach Modus des Laufs und Version der Quelle, siehe `spec`) · dazu `entfällt` (Fakt im Bestand,
    in der neuen Version nicht mehr da; das Werkzeug kennt es nicht).
@@ -120,6 +121,6 @@ Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.
 ## Abbruchregeln
 
 - Mehr als 40 geänderte Dateien: nur die ersten sinnvollen Einheiten vorschlagen, den Rest unter Offene Punkte.
-- Kein Kandidat weicht vom Bestand ab (auch nicht, wenn nur `abweichend` bei gleicher Version bleibt): nichts ändern, Lauf `done` ohne PR. Bei
+- Kein Kandidat weicht vom Bestand ab (auch nicht, wenn nur `abweichend` bei gleicher Version bleibt) und `written` ist leer: nichts ändern, Lauf `done` ohne PR. Bei
   `korrektur`: `waiting_for_human`. Als Abweichung zählt auch ein `neu`-Kandidat, der nach den Regeln der Lücke übernommen wird. Alle anderen `neu`-Kandidaten stehen unter „Folgelauf“.
 - Nichts löschen (Altes nur per `archive`-Befehl), kein `git push`, kein `gh`, keine Netzzugriffe.

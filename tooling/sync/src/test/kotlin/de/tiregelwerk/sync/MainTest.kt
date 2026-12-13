@@ -424,6 +424,13 @@ class MainTest {
         assertContains(out, "F-KT-001: geschrieben")
         assertContains(out, "K-2 (F-KT-002): abweichend")
         assertContains(root.resolve("data/facts/gemSpec_KT.yaml").readText(), "lastChange: {type: neu, date: 2026-12-13}")
+        // Eine Wiederholung ohne --date (Standard: heute) schreibt nichts neu und meldet den Fakt wieder als geschrieben.
+        val (again, againOut, _) = cli("draft-facts", "--root", root.toString(), "--run", "r1")
+        assertEquals(0, again)
+        assertContains(againOut, "F-KT-001: geschrieben")
+        val (badDate, _, badErr) = cli("draft-facts", "--root", root.toString(), "--run", "r1", "--date", "13.12.2026")
+        assertEquals(1, badDate)
+        assertContains(badErr, "--date: JJJJ-MM-TT erwartet")
         assertEquals(2, cli("draft-facts", "--root", root.toString()).first)
     }
 }

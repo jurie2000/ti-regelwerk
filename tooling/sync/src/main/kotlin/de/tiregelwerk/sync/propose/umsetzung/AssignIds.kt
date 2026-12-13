@@ -42,6 +42,9 @@ object AssignIds {
     private val FILE = Regex("[A-Za-z0-9_.-]+\\.txt")
     private val PREFIX = Regex("[A-Z0-9]{2,8}")
 
+    /** Form einer Fakt-ID (`F-<factPrefix>-<Nummer>`), wie sie diese Datei vergibt; `draft-facts` prüft damit seine Eingabe. */
+    val FACT_ID = Regex("F-${PREFIX.pattern}-[0-9]{3,}")
+
     private fun norm(s: String?) = KeptCandidates.norm(s)
 
     private fun list(
