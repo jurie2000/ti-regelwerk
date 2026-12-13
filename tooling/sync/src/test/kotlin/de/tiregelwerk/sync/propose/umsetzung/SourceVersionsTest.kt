@@ -43,20 +43,28 @@ class SourceVersionsTest {
     }
 
     @Test
-    fun `eine Version mit Sonderzeichen oder Zeilenumbruch wird abgelehnt, bevor sie in eine Datei kommt`() {
+    fun `eine Version mit Sonderzeichen, Zeilenumbruch oder über 40 Zeichen zählt als unklar, genau 40 Zeichen sind erlaubt`() {
         for (bad in listOf("2 0", "2.0\\nx: y", "a".repeat(41), "2.0;rm", "2.0#x")) {
-            val s = sources("{id: a, newVersion: \"$bad\"}")
-            assertTrue(
-                assertThrows<IllegalArgumentException> { SourceVersions.newVersion(s, "a") }.message!!.contains("unzulässige Zeichen"),
-                bad,
-            )
+            assertNull(SourceVersions.newVersion(sources("{id: a, newVersion: \"$bad\"}"), "a"), bad)
         }
+        assertEquals("a".repeat(40), SourceVersions.newVersion(sources("{id: a, newVersion: ${"a".repeat(40)}}"), "a"))
         assertEquals("1.9.1-rc+2_x", SourceVersions.newVersion(sources("{id: a, newVersion: 1.9.1-rc+2_x}"), "a"))
+    }
+
+    @Test
+    fun `der status wird ohne Rand-Leerraum gelesen, die Schreibweise zählt`() {
+        val s = sources("{id: a, status: \" unverändert \"}", "{id: b, status: Unverändert}")
+        assertEquals("unverändert", SourceVersions.status(s, "a"))
+        assertEquals("Unverändert", SourceVersions.status(s, "b"))
     }
 
     @Test
     fun `read liefert null ohne Datei und inScope kennt nur Quellen aus scope yaml`() {
         assertNull(SourceVersions.read(dir.resolve("fehlt.yaml")))
+        dir.resolve("leer.yaml").writeText("")
+        assertFalse(SourceVersions.inScope(SourceVersions.read(dir.resolve("leer.yaml")), "a"))
+        dir.resolve("kaputt.yaml").writeText("sources: [")
+        assertThrows<Exception> { SourceVersions.read(dir.resolve("kaputt.yaml")) }
         dir.resolve("scope.yaml").writeText("mode: korrektur\nsources:\n  - {id: a, url: x}\nentries: []\n")
         val scope = SourceVersions.read(dir.resolve("scope.yaml"))
         assertTrue(SourceVersions.inScope(scope, "a"))

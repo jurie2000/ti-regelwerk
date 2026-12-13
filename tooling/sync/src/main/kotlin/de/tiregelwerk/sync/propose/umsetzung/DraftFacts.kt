@@ -47,14 +47,14 @@ object DraftFacts {
     const val MAX_STATEMENT = 300
 
     /** Aussagen, die YAML unverändert als Text liest: Buchstabe am Anfang, kein Rand-Leerraum, keine Zeichen mit Sonderbedeutung. */
-    private val PLAIN = Regex("""\p{L}[^\p{Cc}  "#:]*""")
+    private val PLAIN = Regex("""\p{L}[^\p{Cc}\u2028\u2029"#:]*""")
     private val SPECIAL = setOf("true", "false", "null", "yes", "no", "on", "off", "y", "n")
 
     /** Im `locator` stehen `requirement` und `keyword` wie in `data/` ohne Anführungszeichen (Kennungen ohne Sonderzeichen), der Rest in Anführungszeichen. */
     private val CODES = setOf("requirement", "keyword")
     private val CODE = Regex("[A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*")
 
-    /** Eine `note` steht ohne Anführungszeichen in der Flow-Map, wenn sie nur diese Zeichen hat (die festen Texte und Versionen). */
+    /** Eine `note` steht ohne Anführungszeichen in der Flow-Map; die festen Texte und die Versionen (höchstens 40 Zeichen) bestehen nur aus diesen Zeichen. */
     private val NOTE_PLAIN = Regex("""\p{L}[\p{L}\p{N} ._+\-]*""")
     private val REVISION = Regex("  revision: (\\d+)")
 
@@ -104,8 +104,8 @@ object DraftFacts {
         val mode = RunFiles.mode(RunFiles.auftrag(dir.resolve(RunFiles.AUFTRAG)))
         val ids = RunFiles.yaml.readValue(idsFile.toFile(), FactIds::class.java)
         val kept = KeptCandidates.read(dir, requireLocated = false).associateBy { it.id }
-        val sources by lazy { SourceVersions.read(dir.resolve("sources.yaml")) }
-        val scope by lazy { SourceVersions.read(dir.resolve("scope.yaml")) }
+        val sources = lazy { SourceVersions.read(dir.resolve("sources.yaml")) }
+        val scope = lazy { SourceVersions.read(dir.resolve("scope.yaml")) }
 
         val written = mutableListOf<String>()
         val retired = mutableListOf<String>()
@@ -136,6 +136,10 @@ object DraftFacts {
             decision as Write
             if (!seen.add(decision.id)) {
                 skipped += DraftSkipped(entry.candidate, decision.id, "ID doppelt")
+                continue
+            }
+            if (decision.retire != null && decision.retire.id in retired) {
+                skipped += DraftSkipped(entry.candidate, decision.id, "alter Fakt doppelt")
                 continue
             }
             val facts = existing.getOrPut(entry.source) { factsIn(root.resolve("data/facts/${entry.source}.yaml")) }
@@ -169,42 +173,42 @@ object DraftFacts {
         mode: String,
         entry: FactIdEntry,
         candidate: KeptCandidate,
-        sources: JsonNode?,
-        scope: JsonNode?,
+        sources: Lazy<JsonNode?>,
+        scope: Lazy<JsonNode?>,
     ): Decision {
         val decision =
             when {
                 entry.change == "gleich" -> Skip("gleich")
                 entry.change != "neu" && entry.change != "abweichend" -> Skip("change ${entry.change} unbekannt")
                 mode == "neu" -> if (entry.change == "neu") Write(entry.id, "neu", null) else Skip("abweichend")
-                mode == "spec" -> spec(entry, candidate, sources)
-                else -> gap(entry, candidate, sources, scope)
+                mode == "spec" -> spec(entry, sources)
+                else -> gap(entry, sources, scope)
             }
         return if (decision is Write && candidate.statement.length > MAX_STATEMENT) Skip("zu lang") else decision
     }
 
     private fun spec(
         entry: FactIdEntry,
-        candidate: KeptCandidate,
-        sources: JsonNode?,
+        sources: Lazy<JsonNode?>,
     ): Decision {
-        if (SourceVersions.same(sources, entry.source)) return Skip("spec ohne neue Version")
-        val version = SourceVersions.newVersion(sources, entry.source)?.let { "Version $it" } ?: "der neuen Version"
+        if (SourceVersions.same(sources.value, entry.source)) return Skip("spec ohne neue Version")
+        val version =
+            SourceVersions.newVersion(sources.value, entry.source)?.let { "Version $it" } ?: return Skip("Version der Quelle unklar")
         if (entry.change == "neu") return Write(entry.id, "spec", "Neu in $version.")
         val newId = requireNotNull(entry.newId) { "${AssignIds.OUTPUT}: ${entry.candidate}: newId fehlt bei abweichend" }
+        require(newId != entry.id) { "${AssignIds.OUTPUT}: ${entry.candidate}: newId gleich id" }
         return Write(newId, "spec", "Ersetzt ${entry.id} in $version.", Retire(entry.id, "Ersetzt durch $newId in $version."))
     }
 
     private fun gap(
         entry: FactIdEntry,
-        candidate: KeptCandidate,
-        sources: JsonNode?,
-        scope: JsonNode?,
+        sources: Lazy<JsonNode?>,
+        scope: Lazy<JsonNode?>,
     ): Decision =
         when {
             entry.change != "neu" -> Skip("abweichend")
-            SourceVersions.status(sources, entry.source) != "unverändert" -> Skip("Quelle nicht unverändert")
-            !SourceVersions.inScope(scope, entry.source) -> Skip("Quelle nicht im Scope")
+            SourceVersions.status(sources.value, entry.source) != "unverändert" -> Skip("Quelle nicht unverändert")
+            !SourceVersions.inScope(scope.value, entry.source) -> Skip("Quelle nicht im Scope")
             else -> Write(entry.id, "korrektur", GAP_NOTE)
         }
 
@@ -241,7 +245,10 @@ object DraftFacts {
         type: String,
         date: LocalDate,
         note: String?,
-    ) = "{type: $type, date: $date${note?.let { ", note: ${if (NOTE_PLAIN.matches(it)) it else quoted(it)}" } ?: ""}}"
+    ): String {
+        require(note == null || NOTE_PLAIN.matches(note)) { "note enthält Zeichen, die das Werkzeug nicht schreibt" }
+        return "{type: $type, date: $date${note?.let { ", note: $it" } ?: ""}}"
+    }
 
     /**
      * Setzt den Fakt [id] in [text] auf `status: entfallen` (`revision` +1, `lastChange` mit `type: spec`); `null`, wenn er schon so
@@ -259,7 +266,7 @@ object DraftFacts {
         val end = (start + 1 until lines.size).firstOrNull { lines[it].startsWith("- ") } ?: lines.size
         val block = lines.subList(start, end).toMutableList()
         val status = block.indexOfFirst { it.startsWith("  status:") }
-        if (status >= 0 && block[status].trim() == "status: entfallen") return null
+        if (status >= 0 && block[status].substringAfter(':').trim().trim('"', '\'') == "entfallen") return null
         val revision = block.indexOfFirst { REVISION.matches(it) }
         val change = block.indexOfFirst { it.startsWith("  lastChange: {") && it.endsWith("}") }
         val statement = block.indexOfFirst { it.startsWith("  statement:") }
@@ -302,7 +309,7 @@ object DraftFacts {
                     c == '\n' -> append("\\n")
                     c == '\r' -> append("\\r")
                     c == '\t' -> append("\\t")
-                    c.isISOControl() || c == ' ' || c == ' ' -> append("\\u%04x".format(c.code))
+                    c.isISOControl() || c == '\u2028' || c == '\u2029' -> append("\\u%04x".format(c.code))
                     else -> append(c)
                 }
             }

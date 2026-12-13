@@ -22,11 +22,13 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
    Lint verlangt, sonst bricht das Werkzeug ab. `korrektur` schreibt `change: neu` einer Quelle, die `sources.yaml` als `unverändert` führt und die in
    `scope.yaml` steht, als Lücke (Entwurf, `note` „Lücke aus unveränderter Quelle gefüllt.“). Nicht geschrieben werden `abweichend` in `korrektur`
    (Berichtigen), `gleich`, `spec` ohne neue Version, eine Aussage über 300 Zeichen, eine doppelte ID und eine ID mit anderer Aussage; sie stehen mit Grund im
-   Report. Die Version aus `sources.yaml` kommt nur in die Datei, wenn sie keine Sonderzeichen hat. Der Bestand bleibt bis auf den alten Fakt unverändert;
+   Report. Im Modus `spec` braucht das Werkzeug eine aufgelöste `newVersion` in `sources.yaml` (höchstens 40 Zeichen, nur `0-9A-Za-z._+-`); sonst überspringt es den
+   Kandidaten (`Version der Quelle unklar`). Damit bleibt jede `note` unter 200 Zeichen (Schema). Der Bestand bleibt bis auf den alten Fakt unverändert;
    eine Wiederholung schreibt nichts doppelt und meldet einen schon geschriebenen Fakt mit gleicher Aussage wieder unter `written`. Alle Eingaben werden geprüft,
    bevor eine Datei entsteht; dann werden die Dateien vorbereitet und erst danach ersetzt. Das Werkzeug urteilt nicht: Aussage, `locator` und IDs kommen
    unverändert aus dem Lauf.
-3. Agent `bearbeiter` (Skill `spec-sync-propose`): prüft den Rohentwurf, gleicht die übrigen Kandidaten mit dem Bestand ab und schreibt nach `data/`.
+3. Agent `bearbeiter` (Skill `spec-sync-propose`): prüft den Rohentwurf (`written`, `retired`), schreibt die Modell-Einträge (`basedOn`, `previous`), `proposal.md` und
+   das Berichtigen in `korrektur`, bearbeitet die `skipped`-Kandidaten und streicht eine Lücke, die nicht passt.
 4. `check --step propose` (`pruefung/ProposeCheck.kt`): gleicht den Entwurf mit dem Lauf ab (siehe Prüfung).
 
 ## Modus korrektur: Berichtigen und Lücke füllen

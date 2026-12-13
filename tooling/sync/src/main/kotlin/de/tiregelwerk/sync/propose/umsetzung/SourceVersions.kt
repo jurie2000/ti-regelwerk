@@ -41,14 +41,11 @@ internal object SourceVersions {
         source: String,
     ): String? = text(entry(sources, source), "status")
 
-    /** `newVersion` der Quelle, nur wenn sie in eine Datei geschrieben werden darf; `null` ohne Wert, Fehler bei unzulässigen Zeichen. */
+    /** `newVersion` der Quelle, nur wenn sie in eine Datei geschrieben werden darf; `null` ohne Wert oder mit unzulässigen Zeichen. */
     fun newVersion(
         sources: JsonNode?,
         source: String,
-    ): String? =
-        text(entry(sources, source), "newVersion")?.also {
-            require(VERSION.matches(it)) { "sources.yaml: newVersion von $source hat unzulässige Zeichen" }
-        }
+    ): String? = text(entry(sources, source), "newVersion")?.takeIf { VERSION.matches(it) }
 
     /** Inhalt von [file] im Lauf [dir], `null` ohne Datei. */
     fun read(file: Path): JsonNode? = if (Files.exists(file)) RunFiles.yaml.readTree(file.toFile()) else null
