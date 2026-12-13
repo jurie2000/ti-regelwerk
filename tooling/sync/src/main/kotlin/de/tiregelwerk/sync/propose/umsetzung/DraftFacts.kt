@@ -36,6 +36,7 @@ object DraftFacts {
     /** Obergrenze der Aussage (`rules/daten.md`, Lint); längere schreibt das Werkzeug nicht. */
     const val MAX_STATEMENT = 300
 
+    private val FACT_ID = Regex("F-[A-Z0-9]{2,8}-[0-9]{3,}")
     private val PLAIN = Regex("""[\p{L}\p{N}][^\n"#:]*""")
 
     /** Im `locator` stehen `requirement` und `keyword` wie in `data/` ohne Anführungszeichen (Kennungen ohne Sonderzeichen), der Rest in Anführungszeichen. */
@@ -61,7 +62,13 @@ object DraftFacts {
         val blocks = linkedMapOf<String, StringBuilder>()
         val known = mutableMapOf<String, Set<String>>()
         for (entry in ids.ids) {
+            // Quelle und ID gehen in Dateipfad und Text: fact-ids.yaml ist eine Eingabedatei, auch wenn ein Werkzeug sie schreibt.
+            require(RunFiles.SOURCE_ID.matches(entry.source)) { "${AssignIds.OUTPUT}: ${entry.candidate}: ungültige Quellen-ID" }
+            require(FACT_ID.matches(entry.id)) { "${AssignIds.OUTPUT}: ${entry.candidate}: ungültige Fakt-ID" }
             val candidate = kept[entry.candidate]
+            require(candidate == null || candidate.source == entry.source) {
+                "${AssignIds.OUTPUT}: ${entry.candidate}: Quelle weicht von candidates.yaml ab"
+            }
             val reason = if (candidate == null) "kein belegter Kandidat" else skip(root, dir, mode, entry, candidate, known)
             if (candidate == null || reason != null) {
                 skipped += DraftSkipped(entry.candidate, entry.id, requireNotNull(reason))

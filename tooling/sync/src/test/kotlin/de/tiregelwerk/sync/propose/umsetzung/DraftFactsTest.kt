@@ -203,6 +203,21 @@ class DraftFactsTest : CheckTestBase() {
     }
 
     @Test
+    fun `Quelle und ID aus fact-ids yaml werden geprüft, bevor ein Pfad entsteht`() {
+        mode("neu")
+        verified()
+
+        fun failure(entry: String): String {
+            write("fact-ids.yaml", "prefixes: {}\nproposedPrefixes: {}\nids:\n  - $entry\n")
+            return assertThrows<IllegalArgumentException> { run() }.message!!
+        }
+        assertTrue("ungültige Quellen-ID" in failure("{candidate: K-1, id: F-KT-001, source: ../../x, change: neu}"))
+        assertTrue("ungültige Fakt-ID" in failure("{candidate: K-1, id: \"F-KT-001\\n  evil: 1\", source: gemSpec_KT, change: neu}"))
+        assertTrue("Quelle weicht von candidates.yaml ab" in failure("{candidate: K-1, id: F-KT-001, source: gemSpec_Kon, change: neu}"))
+        assertFalse(root.resolve("data/facts/gemSpec_Kon.yaml").exists())
+    }
+
+    @Test
     fun `draft-report yaml nennt geschriebene und übersprungene Kandidaten`() {
         mode("neu")
         ids(Triple("K-1", "F-KT-001", "neu"))
