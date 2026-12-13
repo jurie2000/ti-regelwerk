@@ -19,6 +19,7 @@ import kotlin.io.path.createDirectories
 internal object PrText {
     private val SEVERITIES = listOf("hoch", "mittel", "niedrig")
     private val STATES = listOf("behoben", "widerlegt", "offen")
+    private val BEFUND_ID = Regex("B-[0-9]{2,3}")
     private const val OK = "ok"
     private const val FINDING = "befund"
     private const val NOT_AFFECTED = "nicht betroffen"
@@ -87,7 +88,9 @@ internal object PrText {
         if (items.isEmpty()) return "Keine Befunde."
         items.forEachIndexed { n, it ->
             require(it["schwere"]?.asText() in SEVERITIES && it["status"]?.asText() in STATES) {
-                "review/$pr.yaml: Befund ${n + 1}: schwere oder status fehlt oder ist unbekannt"
+                "review/$pr.yaml: Befund ${it["id"]?.asText()?.takeIf { id ->
+                    BEFUND_ID.matches(id)
+                } ?: (n + 1)}: schwere oder status fehlt oder ist unbekannt"
             }
         }
 

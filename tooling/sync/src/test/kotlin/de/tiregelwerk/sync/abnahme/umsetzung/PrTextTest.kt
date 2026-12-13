@@ -112,8 +112,12 @@ class PrTextTest {
             "{id: B-01, status: offen}",
         )) {
             setup(findings = "  - $finding\n")
-            assertContains(failure(), "Befund 1: schwere oder status fehlt oder ist unbekannt")
+            assertContains(failure(), "Befund B-01: schwere oder status fehlt oder ist unbekannt")
         }
+        setup(findings = "  - {id: B-01, schwere: hoch, status: offen}\n  - {schwere: kritisch, status: offen}\n")
+        assertContains(failure(), "Befund 2: schwere oder status", message = "ohne gültige ID die Position")
+        setup(findings = "  - {id: kaputt, schwere: kritisch, status: offen}\n")
+        assertContains(failure(), "Befund 1: schwere oder status", message = "eine ID außerhalb des Musters wird nicht wiederholt")
     }
 
     @Test
