@@ -23,7 +23,8 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 - Script `coverage` (`pruefung/Coverage.kt`): jede Anforderung und jeder längere Text ist aufgenommen oder begründet verworfen.
   Ausnahme Modus `korrektur`: Anforderungen, deren Text kein Stichwort des Auftrags enthält, gelten als „außerhalb des Auftrags“
   (`sections/umsetzung/Anforderungsfilter.kt`, gleiche Rechnung wie in `agent-input`). Sie sind nicht offen, stehen aber mit ID im
-  Ergebnis und im Prüfbericht und bleiben für einen Folgelauf. In `spec` und `neu` gilt die Ausnahme nicht.
+  Ergebnis und im Prüfbericht und bleiben für einen Folgelauf. Eine ID aus `requirements.yaml`, die der Text nicht als Block trägt, bleibt offen.
+  In `spec` und `neu` gilt die Ausnahme nicht.
   Gibt es zu einer Anforderung weitere Fassungen (`A_1` und `A_1-02`), nennt die `note` ihres Kandidaten jede andere Fassung mit ID.
 
 **Nicht geprüft:** ob eine Aussage zum Zitat passt. Das ist Aufgabe von `verify`.

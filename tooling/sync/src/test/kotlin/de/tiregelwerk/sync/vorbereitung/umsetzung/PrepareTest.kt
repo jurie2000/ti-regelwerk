@@ -81,7 +81,7 @@ class PrepareTest : VorbereitungTestBase() {
     fun `übernimmt den Auftrag aus klaeren nach runs und nennt ihn kurz in state json`() {
         val file =
             auftragDatei(
-                "mode: korrektur\narea: Fakt stimmt nicht\nkeywords: [a, b, c]\nsourceHints: [gemSpec_Beispiel]\nids: [F-BSP-001]\n",
+                "mode: korrektur\narea: Fakt stimmt nicht\nkeywords: [alpha, beta, gamma]\nsourceHints: [gemSpec_Beispiel]\nids: [F-BSP-001]\n",
             )
 
         prepare(auftrag = file)

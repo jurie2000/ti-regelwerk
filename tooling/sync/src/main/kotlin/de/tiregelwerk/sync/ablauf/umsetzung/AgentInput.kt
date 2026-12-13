@@ -183,7 +183,7 @@ object AgentInput {
     private fun keywords(auftrag: JsonNode): List<String> {
         val keywords = auftrag["keywords"]
         require(keywords != null && keywords.isArray) { "auftrag.yaml: keywords fehlt oder ist keine Liste" }
-        return keywords.map { it.asText().lowercase() }.filter { it.isNotBlank() }
+        return Anforderungsfilter.terms(auftrag)
     }
 
     /**
@@ -203,12 +203,13 @@ object AgentInput {
         require(toc.sections.all { Toc.FILE.matches(it.file) }) { "$tocName: sections.file mit unzulässigem Namen" }
         return toc.sections
             .filter { it.skip == null }
-            .map { it to body(source, it.file) }
-            .filter { (entry, text) ->
+            .mapNotNull { entry ->
                 val titles = (listOf(entry.title) + requirements[entry.number].orEmpty()).map { it.lowercase() }
+                val titleHit = keywords.any { k -> titles.any { k in it } }
+                // Den Text lesen nur, wenn er entscheidet (kein Titeltreffer, nicht neu) oder der Filter ihn braucht.
+                val text = if (focus || !(whole || titleHit)) body(source, entry.file) else ""
                 val lower = text.lowercase()
-                whole || keywords.any { k -> k in lower || titles.any { k in it } }
-            }.map { (entry, text) ->
+                if (!(whole || titleHit || keywords.any { it in lower })) return@mapNotNull null
                 SectionInput(
                     source.name,
                     entry.number,
@@ -221,15 +222,15 @@ object AgentInput {
             }
     }
 
-    /** Text eines Abschnitts; fehlt die Datei (nur in verkürzten Läufen), gilt er als leer, die Titel entscheiden dann allein. */
+    /** Text eines Abschnitts; fehlt die Datei, ist `sections` nicht gelaufen oder das Verzeichnis beschädigt. */
     private fun body(
         source: Path,
         file: String,
-    ) = source
-        .resolve(file)
-        .takeIf { it.exists() }
-        ?.readText()
-        .orEmpty()
+    ): String {
+        val path = source.resolve(file)
+        require(path.exists()) { "text/${source.name}/$file fehlt (sections erneut ausführen)" }
+        return path.readText()
+    }
 
     /** Anforderungstitel je Abschnittsnummer aus `requirements.yaml`. */
     private fun requirementTitles(source: Path): Map<String, List<String>> {

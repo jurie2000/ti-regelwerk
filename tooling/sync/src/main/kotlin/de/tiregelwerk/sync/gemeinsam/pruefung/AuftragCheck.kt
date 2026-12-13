@@ -9,6 +9,9 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.texts
 
 private val KEYWORDS = 3..10
 
+/** Bei `korrektur` wählen die Stichworte Anforderungen: kürzere Kürzel (`KT`, `TLS`) treffen fast jede. */
+private const val MIN_KEYWORD_LENGTH = 4
+
 /**
  * Prüft den fertigen Auftrag aus `klaeren` gegen `data/`: Modus, Listenfelder, Kennungen, Bereich, Stichworte und
  * Dokumentnamen. Alle Meldungen werden gesammelt. Fehlt die Datei, ist das ein Dateifehler.
@@ -60,6 +63,13 @@ private fun CheckContext.keywords(
         if (keywords > 0) out += "$AUFTRAG: keywords müssen leer sein, spec ohne Quelle prüft alle Quellen"
     } else if (keywords !in KEYWORDS) {
         out += "$AUFTRAG: keywords sind $keywords, erwartet 3 bis 10"
+    }
+    if (mode == "korrektur") {
+        auftrag.texts("keywords").map { it.trim() }.filter { it.length < MIN_KEYWORD_LENGTH }.forEach {
+            out +=
+                "$AUFTRAG: keyword ${show(it)} hat weniger als $MIN_KEYWORD_LENGTH Zeichen und trifft bei korrektur fast jede " +
+                "Anforderung (Abhilfe: ein spezifischeres Stichwort)"
+        }
     }
 }
 

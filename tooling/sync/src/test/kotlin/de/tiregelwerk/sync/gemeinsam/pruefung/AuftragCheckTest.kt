@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 class AuftragCheckTest : CheckTestBase() {
     private fun ok(
         mode: String = "korrektur",
-        keywords: String = "[a, b, c]",
+        keywords: String = "[alpha, beta, gamma]",
         ids: String = "[F-BSP-001]",
         hints: String = "[gemSpec_Beispiel]",
     ) = "mode: $mode\narea: Test\nkeywords: $keywords\nsourceHints: $hints\nids: $ids\n"
@@ -22,7 +22,7 @@ class AuftragCheckTest : CheckTestBase() {
         return problems("discover")
     }
 
-    private fun words(n: Int) = (1..n).joinToString(prefix = "[", postfix = "]") { "w$it" }
+    private fun words(n: Int) = (1..n).joinToString(prefix = "[", postfix = "]") { "wort$it" }
 
     @Test
     fun `passende Datei hat keine Meldung`() {
@@ -72,7 +72,7 @@ class AuftragCheckTest : CheckTestBase() {
     @Test
     fun `leere und nichttextuelle Einträge zählen nicht, Zahlen schon`() {
         assertContains(problemsFor(ok(keywords = "[\"\", a, b, \" \", {k: v}]")), "keywords sind 2, erwartet 3 bis 10")
-        assertEquals("", problemsFor(ok(keywords = "[1, 2, 3]")))
+        assertEquals("", problemsFor(ok(keywords = "[1111, 2222, 3333]")))
     }
 
     @Test
@@ -141,5 +141,14 @@ class AuftragCheckTest : CheckTestBase() {
     @Test
     fun `neu für eine bekannte Quelle erkennt die ID auch in anderer Schreibweise`() {
         assertContains(problemsFor(ok("neu", ids = "[]", hints = "[GEMSPEC_BEISPIEL]")), "Die Quelle gemSpec_Beispiel ist schon in data/")
+    }
+
+    @Test
+    fun `bei korrektur lehnt die Prüfung Stichworte unter vier Zeichen ab, bei neu und spec nicht`() {
+        assertContains(problemsFor(ok(keywords = "[alpha, KT, gamma]")), "keyword KT hat weniger als 4 Zeichen")
+        assertContains(problemsFor(ok(keywords = "[alpha, ' ab ', gamma]")), "keyword ab hat weniger als 4 Zeichen")
+        assertEquals("", problemsFor(ok(keywords = "[alpha, PIN1, gamma]")), "genau vier Zeichen sind erlaubt")
+        assertEquals("", problemsFor(ok("neu", "[alpha, KT, gamma]", "[]", "[gemSpec_Erfunden]")))
+        assertEquals("", problemsFor(ok("spec", "[alpha, KT, gamma]", "[]")))
     }
 }

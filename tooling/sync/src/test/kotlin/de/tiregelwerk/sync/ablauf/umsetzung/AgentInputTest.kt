@@ -38,6 +38,7 @@ class AgentInputTest {
     ) {
         file("text/$name/toc.yaml", """sections: [{number: "1", title: Pairing, chars: 1, file: "$tocFile"}]""")
         file("text/$name/requirements.yaml", "requirements: []")
+        file("text/$name/$tocFile", "Text.")
     }
 
     private fun verifyFiles(candidates: String) {
@@ -154,6 +155,9 @@ class AgentInputTest {
             """,
         )
         file("text/s/requirements.yaml", """requirements: [{id: A_1, section: "3", title: pairing prüfen}]""")
+        file("text/s/1.txt", "Einleitung.")
+        file("text/s/2.txt", "Text.")
+        file("text/s/3.txt", "A_1 - pairing prüfen\nText.")
     }
 
     private fun sectionFiles(prompt: String) =
@@ -489,11 +493,30 @@ class AgentInputTest {
     }
 
     @Test
-    fun `ein Abschnitt ohne Stichwort in Titel, Anforderungstiteln und Text kommt nicht ins Paket`() {
+    fun `ein Abschnitt mit skip kommt auch mit Stichwort im Text nicht ins Paket, die Schreibweise im Text ist egal`() {
         file("auftrag.yaml", "{mode: spec, keywords: [Pairing]}")
         pairingSource()
-        file("text/s/1.txt", "Eine Einleitung ohne das Stichwort.")
+        file("text/s/1.txt", "Das PAIRING steht im Text.")
+        file("text/s/4.txt", "Pairing im Verzeichnis.")
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `fehlt die Textdatei eines Abschnitts ohne Titeltreffer, nennt der Fehler die Datei, im Modus neu wird sie nicht gebraucht`() {
+        file("auftrag.yaml", "{mode: korrektur, ids: [x], keywords: [Pairing]}")
+        pairingSource()
+        root.resolve("runs/r1/text/s/1.txt").toFile().delete()
+        assertContains(failure(Agent.EXTRACTOR), "text/s/1.txt fehlt (sections erneut ausführen)")
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `Stichworte werden getrimmt und klein geschrieben, leere zählen nicht, Zahlen sind Text`() {
+        file("auftrag.yaml", "{mode: spec, keywords: [' Pairing ', 7, '']}")
+        pairingSource()
         assertEquals(listOf("2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+        assertEquals(listOf("pairing", "7"), RunFiles.yaml.readTree(read(Packages.FILE))["keywords"].map { it.asText() })
     }
 
     private fun focusSource() {
@@ -506,10 +529,11 @@ class AgentInputTest {
         file("auftrag.yaml", "{mode: korrektur, ids: [x], keywords: [Pairing]}")
         focusSource()
         val prompt = prompt(Agent.EXTRACTOR)
-        val input = read("extract-input.yaml")
-        assertContains(input, "anforderungen:")
-        assertContains(input, "A_1")
-        assertFalse("A_2" in input, input)
+        val sections = RunFiles.yaml.readTree(read("extract-input.yaml"))["sections"]
+
+        fun listOfSection(number: String) = sections.single { it["section"].asText() == number }["anforderungen"].map { it.asText() }
+        assertEquals(listOf("A_1"), listOfSection("3"), "A_2 trägt kein Stichwort")
+        assertEquals(emptyList(), listOfSection("2"), "Abschnitt über den Titel gewählt, ohne passende Anforderung")
         assertContains(prompt, "außerhalb des Auftrags")
         assertEquals(listOf("2.txt", "3.txt"), sectionFiles(prompt))
     }

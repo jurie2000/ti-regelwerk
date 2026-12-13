@@ -350,13 +350,15 @@ object Coverage {
     ): List<String> {
         val focus = inputs.focus ?: return emptyList()
         val files = inputs.texts.sections.getValue(source)
-        val inScope =
+        val splits =
             inputs
                 .readOf(source)
                 .flatMap { files[it].orEmpty() }
-                .flatMap { Anforderungsfilter.inScope(sectionText(inputs.texts.dir, source, it), focus) }
-                .toSet()
-        return pending.filter { it !in inScope }
+                .map { Anforderungsfilter.split(sectionText(inputs.texts.dir, source, it), focus) }
+        val inScope = splits.flatMap { it.inScope }.toSet()
+        // Nur eine ID mit Block ohne Stichwort gilt als außerhalb; eine, die der Text nicht als Block trägt, bleibt offen.
+        val outside = splits.flatMap { it.outside }.toSet() - inScope
+        return pending.filter { it in outside }
     }
 
     /** Zu einer Anforderung mit anderen Fassungen (`A_1`, `A_1-02`) muss die `note` des Kandidaten jede andere Fassung als ganze ID nennen. */
