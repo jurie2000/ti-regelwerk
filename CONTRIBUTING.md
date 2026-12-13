@@ -106,9 +106,14 @@ Globale Config in `~/.claude`, Ablauf `/dev` Schritt 3:
 |---|---|
 | `tests` | Agent `test-reviewer` |
 | `architektur` | Agent `architecture-reviewer` (bei neuen Modulen, Paketen oder Abhängigkeiten) |
-| `sicherheit` | `/security-review` |
+| `sicherheit` | `/security-review` (nur bei Eingaben, Dateien, Rechten, Netz, Abhängigkeiten; sonst `nicht-betroffen` mit Grund) |
 | `performance`, `clean-code` | `/code-review` (mit der PR-Nummer als Ziel, z. B. `/code-review medium <pr>`) |
 | `clean-code` (Anweisungsdateien) | Agent `instructions-reviewer` (bei CLAUDE.md, CONTRIBUTING.md, `rules/`, `.claude/`) |
 | `observability` | Hauptsitzung anhand der Checkliste |
+
+Arbeitsweise, um Kosten zu sparen (keine Regel): Zusammengehörende Änderungen kommen in einen PR, solange er prüfbar
+bleibt, statt jede einzeln durch die ganze Pipeline zu schicken. Die Reviewer richten sich nach dem Diff, nicht nach
+Gewohnheit. Bei sehr kleinen `regeln`-PRs reicht der `instructions-reviewer`. Die Sichten bleiben vollständig
+beantwortet, übersprungene sind `nicht-betroffen` mit Grund.
 
 Regeln je Tech-Stack lesen `test-reviewer` und `architecture-reviewer` aus `~/.claude/review-pakete/`.
