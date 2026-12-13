@@ -10,6 +10,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
+import de.tiregelwerk.sync.sections.umsetzung.Anforderungsfilter
 import de.tiregelwerk.sync.sections.umsetzung.Requirement
 import de.tiregelwerk.sync.sections.umsetzung.Requirements
 import de.tiregelwerk.sync.sections.umsetzung.Toc
@@ -75,7 +76,11 @@ data class UnreadSection(
     val requirements: Int,
 )
 
-/** Abdeckung einer Quelle in den gelesenen Abschnitten; [open] sind Anforderungen ohne Kandidat und ohne Verwurf. */
+/**
+ * Abdeckung einer Quelle in den gelesenen Abschnitten; [open] sind Anforderungen ohne Kandidat und ohne Verwurf.
+ * [outOfScope] sind Anforderungen, die im Modus `korrektur` kein Stichwort des Auftrags enthalten (`Anforderungsfilter`);
+ * sie sind weder offen noch verworfen und bleiben für einen Folgelauf.
+ */
 data class SourceCoverage(
     val source: String,
     val readSections: Int,
@@ -85,9 +90,11 @@ data class SourceCoverage(
     val open: List<String>,
     val unread: List<UnreadSection>,
     val text: TextCoverage,
+    val outOfScope: List<String> = emptyList(),
 ) {
     fun line() =
         "$source: $requirements Anforderungen, ${counts("$accepted", rejected.size, open.size)}, ${unread.size} Abschnitte nicht gelesen" +
+            (if (outOfScope.isEmpty()) "" else ", ${outOfScope.size} außerhalb des Auftrags") +
             if (text.sections ==
                 0
             ) {
@@ -141,6 +148,8 @@ object Coverage {
         val reasons: Map<String, String>,
         val textReasons: Map<Pair<String, String>, String>,
         val violations: MutableList<String>,
+        /** Stichworte des Anforderungsfilters (Modus `korrektur`), sonst `null`. */
+        val focus: List<String>?,
     ) {
         val accepted = locations.mapNotNull { l -> l.requirement?.let { l.source to it } }.toSet()
 
@@ -167,6 +176,7 @@ object Coverage {
                 rejectedReasons(input.rejected, violations),
                 rejectedTextReasons(input.rejectedText, read, violations),
                 violations,
+                focus(dir),
             )
         val result = texts.requirements.map { (source, all) -> sourceCoverage(source, all, inputs) }
         unknownRejected(inputs)
@@ -175,6 +185,12 @@ object Coverage {
         val out = CoverageResult(result, violations)
         RunFiles.writeYaml(dir.resolve("coverage-result.yaml"), out)
         return out
+    }
+
+    /** Stichworte des Anforderungsfilters aus `auftrag.yaml`; ohne Datei (frühe Läufe) gilt kein Filter. */
+    private fun focus(dir: Path): List<String>? {
+        val file = dir.resolve(RunFiles.AUFTRAG)
+        return if (file.exists()) Anforderungsfilter.keywords(RunFiles.auftrag(file)) else null
     }
 
     private fun loadTexts(
@@ -314,7 +330,8 @@ object Coverage {
         val ids = all.filter { it.section in readSet }.map { it.id }.distinct()
         val done = ids.filter { (source to it) in inputs.accepted }
         val rejected = ids.filter { it !in done && it in reasons }.map { RejectedRequirement(it, reasons.getValue(it)) }
-        val open = ids - done.toSet() - rejected.map { it.id }.toSet()
+        val outside = outOfScope(source, ids - done.toSet() - rejected.map { it.id }.toSet(), inputs)
+        val open = ids - done.toSet() - rejected.map { it.id }.toSet() - outside.toSet()
         val unread =
             all
                 .filter { it.section !in readSet }
@@ -322,7 +339,24 @@ object Coverage {
                 .eachCount()
                 .map { UnreadSection(it.key, it.value) }
         if (open.isNotEmpty()) inputs.violations += "Quelle $source: ${open.size} Anforderungen offen (${listed(open)})"
-        return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread, text)
+        return SourceCoverage(source, readSet.size, ids.size, done.size, rejected, open, unread, text, outside)
+    }
+
+    /** Anforderungen aus [pending] (weder aufgenommen noch verworfen), die der Anforderungsfilter nicht zum Auftrag zählt. */
+    private fun outOfScope(
+        source: String,
+        pending: List<String>,
+        inputs: Inputs,
+    ): List<String> {
+        val focus = inputs.focus ?: return emptyList()
+        val files = inputs.texts.sections.getValue(source)
+        val inScope =
+            inputs
+                .readOf(source)
+                .flatMap { files[it].orEmpty() }
+                .flatMap { Anforderungsfilter.inScope(sectionText(inputs.texts.dir, source, it), focus) }
+                .toSet()
+        return pending.filter { it !in inScope }
     }
 
     /** Zu einer Anforderung mit anderen Fassungen (`A_1`, `A_1-02`) muss die `note` des Kandidaten jede andere Fassung als ganze ID nennen. */
@@ -396,6 +430,7 @@ internal object CoverageReport {
             val name = s.str("source").orEmpty()
             val open = s.list("open").map { it.asText() }
             val unread = s.list("unread")
+            val outside = s.list("outOfScope").map { it.asText() }
             md.append(
                 "- **$name**: ${s.str(
                     "requirements",
@@ -407,6 +442,7 @@ internal object CoverageReport {
                     "rejected",
                 ).forEach { md.append("  - verworfen: ${it.str("id").orEmpty()}: ${Markdown.inline(it.str("reason"))}\n") }
             if (open.isNotEmpty()) md.append("  - offen: ${open.joinToString(", ")}\n")
+            if (outside.isNotEmpty()) md.append("  - außerhalb des Auftrags (kein Stichwort im Text): ${outside.joinToString(", ")}\n")
             if (unread.isNotEmpty()) {
                 md.append(
                     "  - nicht gelesen: ${unread.joinToString(
@@ -417,6 +453,11 @@ internal object CoverageReport {
             if (open.isNotEmpty()) {
                 checks +=
                     "Abdeckung $name: ${open.size} Anforderungen weder aufgenommen noch verworfen (${open.joinToString(", ")})"
+            }
+            if (outside.isNotEmpty()) {
+                checks +=
+                    "Abdeckung $name: ${outside.size} Anforderungen außerhalb des Auftrags nicht aufgenommen, " +
+                    "für einen Folgelauf (${outside.joinToString(", ")})"
             }
             textPart(name, s.get("text"), md, checks)
             if (unread.isNotEmpty()) {

@@ -11,6 +11,7 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
 import de.tiregelwerk.sync.propose.umsetzung.DraftFacts
 import de.tiregelwerk.sync.review.umsetzung.ReviewInput
+import de.tiregelwerk.sync.sections.umsetzung.Anforderungsfilter
 import de.tiregelwerk.sync.sections.umsetzung.Toc
 import de.tiregelwerk.sync.verify.umsetzung.Locate
 import de.tiregelwerk.sync.verify.umsetzung.LocateResult
@@ -20,6 +21,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.readText
 
 /** Agents, für die `agent-input` einen Auftrag erzeugt. */
 enum class Agent {
@@ -139,7 +141,8 @@ object AgentInput {
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
         // Der Name selbst steht nicht in der Meldung: Sie geht an die Hauptsitzung.
         require(sources.all { RunFiles.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
-        val packages = Packages.of(sources.flatMap { matching(it, keywords, whole) }, SectionInput::chars)
+        val focus = Anforderungsfilter.keywords(auftrag) != null
+        val packages = Packages.of(sources.flatMap { matching(it, keywords, whole, focus) }, SectionInput::chars)
         require(paket in 1..packages.size) { "Paket $paket gibt es nicht (${packages.size} Pakete)" }
         require(paket !in PackageState.closed(dir)) { "Paket $paket ist schon abgeschlossen" }
         require(!dir.resolve("candidates.yaml").exists()) {
@@ -154,6 +157,11 @@ object AgentInput {
             when {
                 whole -> listOf("Modus neu: alle Abschnitte der Quelle, die Stichworte wählen nicht aus.")
                 keywords.isEmpty() -> listOf("Keine Stichworte in auftrag.yaml, daher keine Vorauswahl.")
+                focus ->
+                    listOf(
+                        "Modus korrektur: Nimm je Abschnitt nur die Anforderungen aus `anforderungen` in $file auf. " +
+                            "Die übrigen meldet `coverage` als außerhalb des Auftrags; sie bleiben für einen Folgelauf.",
+                    )
                 else -> emptyList()
             }
         return listOf(
@@ -178,11 +186,15 @@ object AgentInput {
         return keywords.map { it.asText().lowercase() }.filter { it.isNotBlank() }
     }
 
-    /** Abschnitte einer Quelle in Dokumentreihenfolge, die zu einem Stichwort passen; mit [whole] alle ohne `skip`. */
+    /**
+     * Abschnitte einer Quelle in Dokumentreihenfolge, deren Titel, Anforderungstitel oder Text ein Stichwort enthält; mit [whole]
+     * alle ohne `skip`. Mit [focus] (Modus `korrektur`) nennt jeder Abschnitt die Anforderungen, die zum Auftrag gehören.
+     */
     private fun matching(
         source: Path,
         keywords: List<String>,
         whole: Boolean,
+        focus: Boolean,
     ): List<SectionInput> {
         val requirements = requirementTitles(source)
         val tocName = "text/${source.name}/toc.yaml"
@@ -191,11 +203,33 @@ object AgentInput {
         require(toc.sections.all { Toc.FILE.matches(it.file) }) { "$tocName: sections.file mit unzulässigem Namen" }
         return toc.sections
             .filter { it.skip == null }
-            .filter { entry ->
+            .map { it to body(source, it.file) }
+            .filter { (entry, text) ->
                 val titles = (listOf(entry.title) + requirements[entry.number].orEmpty()).map { it.lowercase() }
-                whole || keywords.any { k -> titles.any { k in it } }
-            }.map { SectionInput(source.name, it.number, it.file, it.title, requirements[it.number]?.size ?: 0, it.chars) }
+                val lower = text.lowercase()
+                whole || keywords.any { k -> k in lower || titles.any { k in it } }
+            }.map { (entry, text) ->
+                SectionInput(
+                    source.name,
+                    entry.number,
+                    entry.file,
+                    entry.title,
+                    requirements[entry.number]?.size ?: 0,
+                    entry.chars,
+                    if (focus) Anforderungsfilter.inScope(text, keywords) else null,
+                )
+            }
     }
+
+    /** Text eines Abschnitts; fehlt die Datei (nur in verkürzten Läufen), gilt er als leer, die Titel entscheiden dann allein. */
+    private fun body(
+        source: Path,
+        file: String,
+    ) = source
+        .resolve(file)
+        .takeIf { it.exists() }
+        ?.readText()
+        .orEmpty()
 
     /** Anforderungstitel je Abschnittsnummer aus `requirements.yaml`. */
     private fun requirementTitles(source: Path): Map<String, List<String>> {

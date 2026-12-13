@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.extract.umsetzung
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.databind.JsonNode
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.list
@@ -19,7 +20,10 @@ data class WorkPackage(
     val sections: List<PackageSection>,
 )
 
-/** Abschnitt in `extract-input.yaml`, dessen Titel oder Anforderungstitel ein Stichwort aus `auftrag.yaml` enthält. */
+/**
+ * Abschnitt in `extract-input.yaml`, dessen Titel, Anforderungstitel oder Text ein Stichwort aus `auftrag.yaml` enthält.
+ * [anforderungen] nennt im Modus `korrektur` die IDs, die der `extractor` aufnimmt (siehe `Anforderungsfilter`); sonst fehlt das Feld.
+ */
 data class SectionInput(
     val source: String,
     val section: String,
@@ -27,6 +31,7 @@ data class SectionInput(
     val title: String,
     val requirements: Int,
     val chars: Int = 0,
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val anforderungen: List<String>? = null,
 )
 
 /**

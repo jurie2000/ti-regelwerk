@@ -1,6 +1,8 @@
 package de.tiregelwerk.sync.extract.pruefung
 
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.run
+import de.tiregelwerk.sync.sections.umsetzung.Anforderungsfilter
 import de.tiregelwerk.sync.sections.umsetzung.Requirement
 import de.tiregelwerk.sync.sections.umsetzung.Requirements
 import de.tiregelwerk.sync.sections.umsetzung.Sectioner
@@ -633,5 +635,78 @@ class CoverageTest {
         assertEquals(1, run(args, PrintStream(ByteArrayOutputStream()), PrintStream(err)))
         assertTrue(err.toString().contains("A_3"), err.toString())
         assertTrue(runDir.resolve("coverage-result.yaml").exists())
+    }
+
+    @Test
+    fun `Requirements blocks trennt Anforderungen an Endmarke und Kopfzeile, Freitext gehört zu keinem Block`() {
+        val blocks = Requirements.blocks("Vorspann\nA_1 - Eins\nText eins MUSS.\n[<=]\nFreitext\nA_2 - Zwei\nText zwei SOLL.")
+        assertEquals(listOf("A_1", "A_2"), blocks.keys.toList())
+        assertTrue("MUSS" in blocks.getValue("A_1") && "Freitext" !in blocks.getValue("A_1"))
+        assertTrue("SOLL" in blocks.getValue("A_2") && "Vorspann" !in blocks.getValue("A_2"))
+    }
+
+    @Test
+    fun `Anforderungsfilter gilt nur in korrektur und nur mit Stichworten, Treffer ohne Rücksicht auf Groß- und Kleinschreibung`() {
+        fun keywords(yaml: String) = Anforderungsfilter.keywords(RunFiles.yaml.readTree(yaml))
+        assertEquals(listOf("pairing"), keywords("{mode: korrektur, keywords: [Pairing]}"))
+        assertEquals(null, keywords("{mode: spec, keywords: [Pairing]}"))
+        assertEquals(null, keywords("{mode: neu, keywords: [Pairing]}"))
+        assertEquals(null, keywords("{mode: korrektur, keywords: []}"))
+        assertEquals(null, keywords("{keywords: [Pairing]}"))
+        assertEquals(listOf("A_1"), Anforderungsfilter.inScope("A_1 - Eins\nDas PAIRING gilt.\nA_2 - Zwei\nAnderes.", listOf("pairing")))
+    }
+
+    private val readOnly21 = "read:\n  - {source: gemSpec_KT, section: \"2.1\"}\n"
+
+    @Test
+    fun `korrektur zählt Anforderungen ohne Stichwort als außerhalb des Auftrags, nicht als offen, und nennt sie im Bericht`() {
+        fixture(readOnly21)
+        write("auftrag.yaml", "mode: korrektur\nids: [A_1]\nkeywords: [a tun, b tun]")
+        val s =
+            Coverage
+                .run(root, "r1")
+                .also { assertEquals(emptyList(), it.violations) }
+                .sources
+                .single()
+        assertEquals(listOf("A_3"), s.outOfScope)
+        assertEquals(emptyList(), s.open)
+        assertTrue("1 außerhalb des Auftrags" in s.line(), s.line())
+        val part = requireNotNull(CoverageReport.part(runDir))
+        assertTrue("außerhalb des Auftrags (kein Stichwort im Text): A_3" in part.markdown, part.markdown)
+        assertTrue(part.checks.any { "A_3" in it && "außerhalb des Auftrags" in it }, part.checks.toString())
+    }
+
+    @Test
+    fun `eine Anforderung ohne Stichwort, die der extractor aufgenommen hat, zählt als aufgenommen, nicht als außerhalb`() {
+        fixture(readOnly21)
+        write("auftrag.yaml", "mode: korrektur\nids: [A_1]\nkeywords: [a tun]")
+        val s = Coverage.run(root, "r1").sources.single()
+        assertEquals(2, s.accepted)
+        assertEquals(listOf("A_3"), s.outOfScope)
+    }
+
+    @Test
+    fun `in spec und neu bleibt dieselbe Anforderung offen, der Filter gilt dort nicht`() {
+        for (mode in listOf("spec", "neu")) {
+            fixture(readOnly21)
+            write("auftrag.yaml", "mode: $mode\nkeywords: [a tun]")
+            val r = Coverage.run(root, "r1")
+            assertEquals(listOf("A_3"), r.sources.single().open, mode)
+            assertEquals(emptyList(), r.sources.single().outOfScope, mode)
+            assertTrue(r.violations.any { "A_3" in it }, mode)
+        }
+    }
+
+    @Test
+    fun `ohne auftrag yaml gilt kein Filter`() {
+        fixture(readOnly21)
+        assertEquals(
+            listOf("A_3"),
+            Coverage
+                .run(root, "r1")
+                .sources
+                .single()
+                .open,
+        )
     }
 }

@@ -16,7 +16,8 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
 
 - `runs/<id>/auftrag.yaml` (Bereich, Stichworte).
 - `runs/<id>/extract-input.yaml` (Werkzeug `agent-input`): das Arbeitspaket dieses Laufs (`package` von `packages`),
-  höchstens 15 Abschnitte je Paket, deren Titel oder Anforderungstitel ein Stichwort enthält. Im Modus `neu` wählen die Stichworte nicht aus: Alle Abschnitte der Quelle sind auf die Pakete verteilt, jedes Paket hat höchstens 15. Vorauswahl, mit der du beginnst; Abweichungen nach Arbeitsschritt 1 sind erlaubt.
+  höchstens 15 Abschnitte je Paket, deren Titel, Anforderungstitel oder Text ein Stichwort enthält. Im Modus `korrektur` nennt
+  jeder Abschnitt unter `anforderungen` die Anforderungen, deren Text ein Stichwort enthält: nur diese nimmst du auf (Arbeitsschritt 7). Im Modus `neu` wählen die Stichworte nicht aus: Alle Abschnitte der Quelle sind auf die Pakete verteilt, jedes Paket hat höchstens 15. Vorauswahl, mit der du beginnst; Abweichungen nach Arbeitsschritt 1 sind erlaubt.
 - `runs/<id>/text/<quelle>/toc.yaml` und die Abschnittsdateien daneben. Nur diese lesen, nie ganze Dokumente.
 - `runs/<id>/text/<quelle>/requirements.yaml`: alle Anforderungen der Quelle (`id`, `section`, `title`) in Dokumentreihenfolge.
   In `toc.yaml` steht je Abschnitt die Zahl `requirements`.
@@ -56,6 +57,9 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
 7. Abdeckung: Jede Anforderung (ID aus `requirements.yaml`) der gelesenen Abschnitte ist durch mindestens einen
    Kandidaten vertreten (das `quote` steht unter ihrer Kopfzeile) oder steht unter `rejected` mit kurzem Grund
    (z. B. Tabelle ohne einzelne Aussage, reiner Verweis, nicht im Bereich). Nicht still weglassen.
+   Ausnahme Modus `korrektur`: Pflicht sind nur die Anforderungen unter `anforderungen` in `extract-input.yaml`. Jede andere
+   Anforderung der gelesenen Abschnitte nennt `coverage` „außerhalb des Auftrags“, sie ist weder offen noch brauchst du einen Verwurf; sie
+   bleibt für einen Folgelauf. Nimmst du eine davon auf, gilt sie als aufgenommen. In `spec` und `neu` gibt es diese Ausnahme nicht.
    Text ohne Anforderung zählt genauso: Text vor der ersten Anforderungs-Kopfzeile, nach der Endmarke `[<=]` oder in
    einem Abschnitt ganz ohne Anforderung. Hat ein gelesener Abschnitt davon mindestens 10 Wörter, steht dort mindestens
    ein Kandidat (das `quote` aus diesem Text) oder der Abschnitt unter `rejectedText` mit kurzem Grund.
