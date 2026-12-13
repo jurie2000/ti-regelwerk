@@ -194,7 +194,7 @@ object DraftFacts {
         if (SourceVersions.same(sources.value, entry.source)) return Skip("spec ohne neue Version")
         val version =
             SourceVersions.newVersion(sources.value, entry.source)?.let { "Version $it" } ?: return Skip("Version der Quelle unklar")
-        if (entry.change == "neu") return Write(entry.id, "spec", "Neu in $version.")
+        if (entry.change == "neu") return Write(entry.id, "spec", "Aus $version übernommen.")
         val newId = requireNotNull(entry.newId) { "${AssignIds.OUTPUT}: ${entry.candidate}: newId fehlt bei abweichend" }
         require(newId != entry.id) { "${AssignIds.OUTPUT}: ${entry.candidate}: newId gleich id" }
         return Write(newId, "spec", "Ersetzt ${entry.id} in $version.", Retire(entry.id, "Ersetzt durch $newId in $version."))

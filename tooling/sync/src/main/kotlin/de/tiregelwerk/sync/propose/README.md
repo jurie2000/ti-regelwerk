@@ -17,7 +17,7 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 2. Script `draft-facts` (`umsetzung/DraftFacts.kt`): schreibt die mechanischen Fakten nach `data/facts/<source>.yaml`
    (`id`, `source`, `section`, `statement`, `locator`, `revision: 1`, `lastChange`; `status` nur `entfallen`) und `draft-report.yaml`
    (`written`, `retired`, `skipped`). Je Modus: `neu` schreibt `change: neu`. `spec` schreibt bei neuer Quellversion `change: neu` mit
-   `lastChange.note` „Neu in Version <v>.“ und bei `abweichend` den neuen Fakt (`newId`, `note` „Ersetzt <alt> in Version <v>.“); der alte Fakt bekommt
+   `lastChange.note` „Aus Version <v> übernommen.“ und bei `abweichend` den neuen Fakt (`newId`, `note` „Ersetzt <alt> in Version <v>.“); der alte Fakt bekommt
    `status: entfallen`, `revision` +1 und `lastChange` (`type: spec`, `note` „Ersetzt durch <neu> in Version <v>.“), nur wenn sein Block die Form hat, die der
    Lint verlangt, sonst bricht das Werkzeug ab. `korrektur` schreibt `change: neu` einer Quelle, die `sources.yaml` als `unverändert` führt und die in
    `scope.yaml` steht, als Lücke (Entwurf, `note` „Lücke aus unveränderter Quelle gefüllt.“). Nicht geschrieben werden `abweichend` in `korrektur`

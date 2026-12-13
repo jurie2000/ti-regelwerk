@@ -91,7 +91,7 @@ class DraftFactsModesTest : CheckTestBase() {
         val r = run()
         assertEquals(DraftReport(listOf("F-KT-001"), emptyList(), emptyList()), r)
         assertTrue(
-            "  lastChange: {type: spec, date: 2026-12-13, note: Neu in Version 2.0.}\n" in factsFile.readText(),
+            "  lastChange: {type: spec, date: 2026-12-13, note: Aus Version 2.0 übernommen.}\n" in factsFile.readText(),
             factsFile.readText(),
         )
         assertEquals("", problems("propose"))
@@ -607,6 +607,18 @@ class DraftFactsModesTest : CheckTestBase() {
         assertEquals(first, factsFile.readText())
         existing(old())
         assertEquals(DraftReport(emptyList(), listOf(DraftSkipped("K-1", "F-KT-001", "vorhanden")), emptyList()), run())
+        assertEquals(old(), factsFile.readText())
+    }
+
+    @Test
+    fun `abweichend ohne aufgelöste newVersion lässt beide Fakten unberührt`() {
+        mode("spec")
+        verified()
+        existing(old())
+        ids("F-KT-001", "abweichend", "F-KT-002")
+        write("sources.yaml", "sources:\n  - {id: gemSpec_KT, oldVersion: \"1.0\"}\n")
+        val skipped = DraftSkipped("K-1", "F-KT-001", "Version der Quelle unklar")
+        assertEquals(DraftReport(emptyList(), listOf(skipped), emptyList()), run())
         assertEquals(old(), factsFile.readText())
     }
 }
