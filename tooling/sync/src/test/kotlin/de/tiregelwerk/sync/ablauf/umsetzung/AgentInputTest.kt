@@ -38,6 +38,7 @@ class AgentInputTest {
     ) {
         file("text/$name/toc.yaml", """sections: [{number: "1", title: Pairing, chars: 1, file: "$tocFile"}]""")
         file("text/$name/requirements.yaml", "requirements: []")
+        file("text/$name/$tocFile", "Text.")
     }
 
     private fun verifyFiles(candidates: String) {
@@ -154,6 +155,9 @@ class AgentInputTest {
             """,
         )
         file("text/s/requirements.yaml", """requirements: [{id: A_1, section: "3", title: pairing prüfen}]""")
+        file("text/s/1.txt", "Einleitung.")
+        file("text/s/2.txt", "Text.")
+        file("text/s/3.txt", "A_1 - pairing prüfen\nText.")
     }
 
     private fun sectionFiles(prompt: String) =
@@ -477,5 +481,72 @@ class AgentInputTest {
     @Test
     fun `fehlender Lauf ist ein Fehler`() {
         assertContains(failure(Agent.PRUEFER), "Lauf fehlt")
+    }
+
+    @Test
+    fun `der Stichwortvergleich schaut auch in den Text des Abschnitts, nicht nur in Titel`() {
+        file("auftrag.yaml", "{mode: spec, keywords: [Pairing]}")
+        pairingSource()
+        file("text/s/1.txt", "Eine Einleitung, in der das Pairing im Satz vorkommt.")
+        file("text/s/3.txt", "A_1 - Ohne Stichwort\nText.")
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `ein Abschnitt mit skip kommt auch mit Stichwort im Text nicht ins Paket, die Schreibweise im Text ist egal`() {
+        file("auftrag.yaml", "{mode: spec, keywords: [Pairing]}")
+        pairingSource()
+        file("text/s/1.txt", "Das PAIRING steht im Text.")
+        file("text/s/4.txt", "Pairing im Verzeichnis.")
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `fehlt die Textdatei eines Abschnitts ohne Titeltreffer, nennt der Fehler die Datei, im Modus neu wird sie nicht gebraucht`() {
+        file("auftrag.yaml", "{mode: korrektur, ids: [x], keywords: [Pairing]}")
+        pairingSource()
+        root.resolve("runs/r1/text/s/1.txt").toFile().delete()
+        assertContains(failure(Agent.EXTRACTOR), "text/s/1.txt fehlt (sections erneut ausführen)")
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+    }
+
+    @Test
+    fun `Stichworte werden getrimmt und klein geschrieben, leere zählen nicht, Zahlen sind Text`() {
+        file("auftrag.yaml", "{mode: spec, keywords: [' Pairing ', 7, '']}")
+        pairingSource()
+        assertEquals(listOf("2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+        assertEquals(listOf("pairing", "7"), RunFiles.yaml.readTree(read(Packages.FILE))["keywords"].map { it.asText() })
+    }
+
+    private fun focusSource() {
+        pairingSource()
+        file("text/s/3.txt", "A_1 - Eins\nDas Pairing MUSS begrenzt sein.\nA_2 - Display\nEin Display MUSS zwei Zeilen zeigen.")
+    }
+
+    @Test
+    fun `korrektur nennt je Abschnitt nur die Anforderungen mit Stichwort und weist den extractor darauf hin`() {
+        file("auftrag.yaml", "{mode: korrektur, ids: [x], keywords: [Pairing]}")
+        focusSource()
+        val prompt = prompt(Agent.EXTRACTOR)
+        val sections = RunFiles.yaml.readTree(read("extract-input.yaml"))["sections"]
+
+        fun listOfSection(number: String) = sections.single { it["section"].asText() == number }["anforderungen"].map { it.asText() }
+        assertEquals(listOf("A_1"), listOfSection("3"), "A_2 trägt kein Stichwort")
+        assertEquals(emptyList(), listOfSection("2"), "Abschnitt über den Titel gewählt, ohne passende Anforderung")
+        assertContains(prompt, "außerhalb des Auftrags")
+        assertEquals(listOf("2.txt", "3.txt"), sectionFiles(prompt))
+    }
+
+    @Test
+    fun `spec und neu nennen keine Anforderungen je Abschnitt, jede Anforderung bleibt Pflicht`() {
+        for (mode in listOf("spec", "neu")) {
+            file("auftrag.yaml", "{mode: $mode, keywords: [Pairing]}")
+            focusSource()
+            val prompt = prompt(Agent.EXTRACTOR)
+            assertFalse("anforderungen" in read("extract-input.yaml"), mode)
+            assertFalse("außerhalb des Auftrags" in prompt, mode)
+            root.resolve("runs/r1").toFile().deleteRecursively()
+        }
     }
 }

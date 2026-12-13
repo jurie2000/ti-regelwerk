@@ -37,6 +37,22 @@ object Requirements {
             .map { Requirement(it.groupValues[1], section.number, it.groupValues[2].trim()) }
             .toList()
 
+    /**
+     * Textblock je Anforderung (Kopfzeile bis [REQ_END], ohne Endmarke bis zur nächsten Kopfzeile), in Dokumentreihenfolge.
+     * Kommt eine ID mehrfach vor, stehen ihre Blöcke hintereinander.
+     */
+    fun blocks(text: String): Map<String, String> {
+        val headings = REQ_HEADING.findAll(text).toList()
+        val blocks = LinkedHashMap<String, String>()
+        headings.forEachIndexed { i, h ->
+            val next = headings.getOrNull(i + 1)?.range?.first ?: text.length
+            val end = text.indexOf(REQ_END, h.range.last + 1)
+            val block = text.substring(h.range.first, if (end in 0 until next) end else next)
+            blocks.merge(h.groupValues[1], block) { a, b -> "$a\n$b" }
+        }
+        return blocks
+    }
+
     /** Ab so vielen Wörtern Text ohne Anforderung zählt ein Abschnitt für die Abdeckung; kürzere Reste sind Überleitungen. */
     const val MIN_FREE_WORDS = 10
     private val WORD = Regex("""\p{L}{2,}""")

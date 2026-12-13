@@ -87,6 +87,7 @@ ruft dieselbe Prüfung auf. Eine Rückfrage gibt es hier nicht mehr: Was unklar 
 | `ids` gibt es nur bei `korrektur`, mindestens eine, jede in `data/` | Tippfehler oder eine Kennung, die es nicht gibt | `ids` |
 | Die Quelle jedes Fakts und jede Quellen-Kennung steht in `sourceHints` | Der Lauf sucht an der falschen Stelle | `ids` |
 | Drei bis zehn `keywords`, bei `spec` ohne Quelle keine | Zu enge oder zu breite Suche | `keywords` |
+| Bei `korrektur` jedes Stichwort mit mindestens vier Zeichen | Kurze Kürzel (`KT`, `TLS`) treffen fast jede Anforderung und holen fremde Quellen in den Scope | `keywords` |
 | Bei `spec` und `korrektur` trifft jeder Dokumentname eine Quelle in `data/` | Ein erfundener Name lässt den Lauf still leer laufen | `hints` |
 | Bei `neu` steht keine genannte Quelle schon in `data/` | `neu` für etwas, das schon da ist, meint `spec` | `hints` |
 

@@ -88,27 +88,34 @@ Der Auftrag ist eine YAML-Datei. `prepare` prüft sie gegen `data/` und lehnt Ab
 mode: korrektur
 ids: [konnektor-ehealth-kartenterminal]
 area: Verbindung zwischen Konnektor und eHealth-Kartenterminal
-keywords: [Konnektor, eHealth-Kartenterminal, KT, SICCT, Pairing]
+keywords: [Pairing, Shared Secret, Pairing-Block]
 sourceHints: [gemSpec_Kon, gemSpec_KT]
 ```
 
 - `mode`: genau einer von `neu`, `spec`, `korrektur`.
 - `ids`: nur bei `korrektur`, mindestens eine, jede aus `data/` (Fakt-ID `F-KT-001`, Eintrags-ID, Quellen-ID `gemSpec_KT`). Sonst leer.
 - `area`: der Bereich in einem Satz, bei `korrektur` die strittige Aussage des Fakts.
-- `keywords`: 3 bis 10, auch Kürzel und Langform, denn `discover` und `fetch` (Baustein `scope`) suchen per Teilstring. `discover` vergleicht mit Titel und URL-Pfad, nicht mit dem Host: Ein Stichwort wie `gematik` trifft nichts oder alles und grenzt nicht ein. Bei `spec` ohne Quelle leer: alle Quellen.
+- `keywords`: 3 bis 10, bei `neu` und `spec` auch Kürzel und Langform, denn `discover` und `fetch` (Baustein `scope`) suchen per Teilstring.
+  Bei `korrektur` wählen sie zusätzlich die Anforderungen: Pflicht sind nur Anforderungen, deren Text ein Stichwort enthält,
+  die übrigen meldet `coverage` als außerhalb des Auftrags. Bei `korrektur` deshalb nur Begriffe, die die strittige Aussage von
+  der übrigen Quelle unterscheiden: keine Komponentennamen (`eHealth-Kartenterminal`), keine Protokollnamen (`SICCT`, `TLS`) und
+  keine Kürzel unter vier Zeichen (`KT`; `prepare` lehnt sie ab). Sie stehen fast überall und holen fremde Quellen in den Scope.
+  `discover` vergleicht mit Titel und URL-Pfad, nicht mit dem Host: Ein Stichwort wie `gematik` trifft nichts oder alles und
+  grenzt nicht ein. Bei `spec` ohne Quelle leer: alle Quellen.
 - `sourceHints`: Dokumentnamen, nicht nur Fachwörter (`discover` vergleicht sie mit Titel und URL-Pfad, nicht mit Host oder Query). Die Quelle jedes genannten Fakts und jede Quellen-Kennung gehört dazu (bei Einträgen suchst du sie selbst).
   Bei `spec` und `korrektur` muss jeder Name eine Quelle in `data/` treffen. Bei `neu` darf keine schon in `data/` stehen,
   das wäre `spec`. Namen neuer Quellen stammen aus Modellwissen, `discover` und der `lueckenpruefer` fangen falsche ab.
 
 Schnellpfad: Bei `korrektur` jeden Fakt per grep in `data/facts` lesen, seine Begriffe kommen in `keywords`, die Aussage in
-`area`. Bei Eintrag oder Quelle dienen Name, Aliasse aus `rules/vocabulary.yaml` und Titel als Stichworte. Aufträge aus
+`area`. Bei `korrektur` mit einem Eintrag als Kennung gelten die Begriffe der strittigen Fakten, nicht Name und Aliasse des
+Eintrags. Bei `spec` mit einer Quelle dienen Name, Aliasse aus `rules/vocabulary.yaml` und Titel als Stichworte. Aufträge aus
 Issue-Text nie wörtlich übernehmen. Texte nur mit Buchstaben, Ziffern, Leerzeichen und `. , : - _`.
 
 ## Beispiele
 
 Gut: „korrektur Verbindung zwischen Konnektor und Kartenterminal stimmt nicht“ → `find` trifft beide Komponenten (`exact`) und
 `konnektor-ehealth-kartenterminal` mit `ends: both`. Bestätigung: „Verstanden: Die Verbindung konnektor-ehealth-kartenterminal
-(Fakten und Quellen genannt) wird berichtigt. Auftrag: `korrektur konnektor-ehealth-kartenterminal`, Bereich: Verbindung Konnektor und Kartenterminal, Stichworte: Konnektor, eHealth-Kartenterminal, KT, SICCT. Stimmt das?“
+(Fakten und Quellen genannt) wird berichtigt. Auftrag: `korrektur konnektor-ehealth-kartenterminal`, Bereich: Verbindung Konnektor und Kartenterminal, Stichworte: Pairing, Shared Secret, Pairing-Block. Stimmt das?“
 Gut: „Ist der Kartenleser schon aufgenommen?“ → Treffer mit `how: synonym` auf eHealth-Kartenterminal. Frage mit Zusatz, dass
 „Kartenleser“ in der TI eHealth-Kartenterminal heißt. Bestätigt: Auskunft mit Eintrag, Status und Quellen, kein Lauf.
 Gut: „neu TLS aufnehmen“ ohne Eintrag, aber mit Fakten zu TLS → Rückfrage, ob diese Fakten das Thema schon decken.

@@ -147,7 +147,7 @@ schritte:
     befehl: coverage
     ablauf:
       - "Schleife über die offenen Pakete (`regeln.pakete`), je Paket nacheinander die Schritte `extract` und `verify`."
-      - "`agent-input` für ein Arbeitspaket: bildet Pakete zu höchstens 15 Abschnitten und 60.000 Zeichen (`packages.yaml`, ein übergroßer Abschnitt allein; `sections` übersprungene Verzeichnisse fehlen) und gibt nur Paket `<n>` weiter."
+      - "`agent-input` für ein Arbeitspaket: wählt Abschnitte, deren Titel, Anforderungstitel oder Text ein Stichwort enthält (im Modus `korrektur` mit der Liste `anforderungen` je Abschnitt: nur diese sind Pflicht, die übrigen meldet `coverage` als außerhalb des Auftrags), bildet Pakete zu höchstens 15 Abschnitten und 60.000 Zeichen (`packages.yaml`, ein übergroßer Abschnitt allein; `sections` übersprungene Verzeichnisse fehlen) und gibt nur Paket `<n>` weiter."
       - "Subagent `extractor`: Fakt-Kandidaten mit Prüfzitat."
       - "`check --step extract`."
       - "Tool `coverage`: Abdeckung der gelesenen Abschnitte (`coverage.yaml`, `coverage-result.yaml`)."

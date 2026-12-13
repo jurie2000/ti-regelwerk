@@ -1,6 +1,8 @@
 package de.tiregelwerk.sync.extract.pruefung
 
+import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.run
+import de.tiregelwerk.sync.sections.umsetzung.Anforderungsfilter
 import de.tiregelwerk.sync.sections.umsetzung.Requirement
 import de.tiregelwerk.sync.sections.umsetzung.Requirements
 import de.tiregelwerk.sync.sections.umsetzung.Sectioner
@@ -633,5 +635,170 @@ class CoverageTest {
         assertEquals(1, run(args, PrintStream(ByteArrayOutputStream()), PrintStream(err)))
         assertTrue(err.toString().contains("A_3"), err.toString())
         assertTrue(runDir.resolve("coverage-result.yaml").exists())
+    }
+
+    @Test
+    fun `Requirements blocks trennt Anforderungen an Endmarke und Kopfzeile, Freitext gehört zu keinem Block`() {
+        val blocks = Requirements.blocks("Vorspann\nA_1 - Eins\nText eins MUSS.\n[<=]\nFreitext\nA_2 - Zwei\nText zwei SOLL.")
+        assertEquals(listOf("A_1", "A_2"), blocks.keys.toList())
+        assertTrue("MUSS" in blocks.getValue("A_1") && "Freitext" !in blocks.getValue("A_1"))
+        assertTrue("SOLL" in blocks.getValue("A_2") && "Vorspann" !in blocks.getValue("A_2"))
+    }
+
+    @Test
+    fun `Anforderungsfilter gilt nur in korrektur und nur mit Stichworten, Treffer ohne Rücksicht auf Groß- und Kleinschreibung`() {
+        fun keywords(yaml: String) = Anforderungsfilter.keywords(RunFiles.yaml.readTree(yaml))
+        assertEquals(listOf("pairing"), keywords("{mode: korrektur, keywords: [Pairing]}"))
+        assertEquals(null, keywords("{mode: spec, keywords: [Pairing]}"))
+        assertEquals(null, keywords("{mode: neu, keywords: [Pairing]}"))
+        assertEquals(null, keywords("{mode: korrektur, keywords: []}"))
+        assertEquals(null, keywords("{keywords: [Pairing]}"))
+        assertEquals(listOf("A_1"), Anforderungsfilter.inScope("A_1 - Eins\nDas PAIRING gilt.\nA_2 - Zwei\nAnderes.", listOf("pairing")))
+    }
+
+    private val readOnly21 = "read:\n  - {source: gemSpec_KT, section: \"2.1\"}\n"
+
+    @Test
+    fun `korrektur zählt Anforderungen ohne Stichwort als außerhalb des Auftrags, nicht als offen, und nennt sie im Bericht`() {
+        fixture(readOnly21)
+        write("auftrag.yaml", "mode: korrektur\nids: [A_1]\nkeywords: [a tun, b tun]")
+        val s =
+            Coverage
+                .run(root, "r1")
+                .also { assertEquals(emptyList(), it.violations) }
+                .sources
+                .single()
+        assertEquals(listOf("A_3"), s.outOfScope)
+        assertEquals(emptyList(), s.open)
+        assertTrue("1 außerhalb des Auftrags" in s.line(), s.line())
+        val part = requireNotNull(CoverageReport.part(runDir))
+        assertTrue("außerhalb des Auftrags (kein Stichwort im Text): A_3" in part.markdown, part.markdown)
+        assertTrue(part.checks.any { "A_3" in it && "außerhalb des Auftrags" in it }, part.checks.toString())
+    }
+
+    @Test
+    fun `eine Anforderung ohne Stichwort, die der extractor aufgenommen hat, zählt als aufgenommen, nicht als außerhalb`() {
+        fixture(readOnly21)
+        write("auftrag.yaml", "mode: korrektur\nids: [A_1]\nkeywords: [a tun]")
+        val s = Coverage.run(root, "r1").sources.single()
+        assertEquals(2, s.accepted)
+        assertEquals(listOf("A_3"), s.outOfScope)
+    }
+
+    @Test
+    fun `in spec und neu bleibt dieselbe Anforderung offen, der Filter gilt dort nicht`() {
+        for (mode in listOf("spec", "neu")) {
+            fixture(readOnly21)
+            write("auftrag.yaml", "mode: $mode\nkeywords: [a tun]")
+            val r = Coverage.run(root, "r1")
+            assertEquals(listOf("A_3"), r.sources.single().open, mode)
+            assertEquals(emptyList(), r.sources.single().outOfScope, mode)
+            assertTrue(r.violations.any { "A_3" in it }, mode)
+        }
+    }
+
+    @Test
+    fun `ohne auftrag yaml gilt kein Filter`() {
+        fixture(readOnly21)
+        assertEquals(
+            listOf("A_3"),
+            Coverage
+                .run(root, "r1")
+                .sources
+                .single()
+                .open,
+        )
+    }
+
+    @Test
+    fun `Requirements blocks vereint doppelte IDs, endet ohne Marke an der nächsten Kopfzeile und liefert ohne Kopfzeile nichts`() {
+        val twice = Requirements.blocks("A_1 - Eins\nerste Fassung.\nA_1 - Eins\nzweite Fassung mit Pairing.")
+        assertEquals(listOf("A_1"), twice.keys.toList())
+        assertTrue("erste" in twice.getValue("A_1") && "Pairing" in twice.getValue("A_1"))
+        val unmarked = Requirements.blocks("A_1 - Eins\nohne Marke.\nA_2 - Zwei\nText zwei.\n[<=]")
+        assertTrue("Text zwei" !in unmarked.getValue("A_1"), "A_1 endet an der Kopfzeile von A_2, die Marke dahinter gehört zu A_2")
+        assertEquals(emptyMap(), Requirements.blocks(""))
+        assertEquals(emptyMap(), Requirements.blocks("nur Freitext Pairing"))
+    }
+
+    @Test
+    fun `Stichworte ohne Inhalt oder ohne Liste sind kein Filter, Sonderzeichen sind Text, nur der Block der Anforderung zählt`() {
+        fun keywords(yaml: String) = Anforderungsfilter.keywords(RunFiles.yaml.readTree(yaml))
+        assertEquals(null, keywords("{mode: korrektur, keywords: ['  ', '']}"))
+        assertEquals(null, keywords("{mode: korrektur, keywords: Pairing}"))
+        assertEquals(listOf("a.b"), keywords("{mode: korrektur, keywords: [' A.B ', '']}"))
+        assertEquals(emptyList(), Anforderungsfilter.inScope("A_1 - x\nText axb.", listOf("a.b")))
+        assertEquals(
+            emptyList(),
+            Anforderungsfilter.inScope("Pairing im Vorspann\nA_1 - x\nText.\n[<=]\nPairing im Freitext", listOf("pairing")),
+        )
+        val split = Anforderungsfilter.split("A_1 - x\nPairing.\nA_2 - y\nAnderes.", listOf("pairing"))
+        assertEquals(listOf("A_1"), split.inScope)
+        assertEquals(listOf("A_2"), split.outside)
+    }
+
+    private fun korrektur(keywords: String) = write("auftrag.yaml", "mode: korrektur\nids: [A_1]\nkeywords: [$keywords]")
+
+    @Test
+    fun `mehrere gelesene Abschnitte, offen und außerhalb nebeneinander, nur die Anforderung mit Stichwort bleibt ein Verstoß`() {
+        fixture("read:\n  - {source: gemSpec_KT, section: \"2.1\"}\n  - {source: gemSpec_KT, section: \"3\"}\n")
+        korrektur("text sechs")
+        val r = Coverage.run(root, "r1")
+        val s = r.sources.single()
+        assertEquals(listOf("A_6"), s.open)
+        assertEquals(listOf("A_3", "A_5"), s.outOfScope)
+        assertEquals(1, r.violations.size, r.violations.toString())
+        assertTrue("A_6" in r.violations.single() && "A_3" !in r.violations.single() && "A_5" !in r.violations.single())
+    }
+
+    @Test
+    fun `eine verworfene Anforderung ohne Stichwort bleibt verworfen, ein nicht gelesener Abschnitt bleibt nicht gelesen`() {
+        fixture(read21)
+        korrektur("a tun")
+        val s = Coverage.run(root, "r1").sources.single()
+        assertEquals(emptyList(), s.outOfScope)
+        assertEquals("A_3", s.rejected.single().id)
+        assertEquals(listOf("2.2", "3"), s.unread.map { it.section })
+    }
+
+    @Test
+    fun `eine ID aus requirements yaml ohne Block im Text bleibt offen, sie gilt nie als außerhalb des Auftrags`() {
+        fixture(readOnly21)
+        val req = runDir.resolve("text/gemSpec_KT/requirements.yaml")
+        req.writeText(req.readText() + "  - {id: A_9, section: \"2.1\", title: Neun}\n")
+        korrektur("a tun")
+        val r = Coverage.run(root, "r1")
+        assertEquals(listOf("A_9"), r.sources.single().open)
+        assertEquals(listOf("A_3"), r.sources.single().outOfScope)
+        assertTrue(r.violations.any { "A_9" in it }, r.violations.toString())
+    }
+
+    @Test
+    fun `der Filter gilt je Quelle, die zweite Quelle hat eigene Abschnitte und eigene Stichwortbezüge`() {
+        fixture("read:\n  - {source: gemSpec_KT, section: \"2.1\"}\n  - {source: gemSpec_X, section: \"1\"}\n")
+        write(
+            "text/gemSpec_X/toc.yaml",
+            "source: gemSpec_X\nsections:\n  - {number: \"1\", title: X, chars: 10, file: \"1.txt\", requirements: 2}",
+        )
+        write(
+            "text/gemSpec_X/requirements.yaml",
+            "requirements:\n  - {id: A_7, section: \"1\", title: Sieben}\n  - {id: A_8, section: \"1\", title: Acht}",
+        )
+        write("text/gemSpec_X/1.txt", "A_7 - Sieben\nEin Gerät MUSS a tun.\nA_8 - Acht\nEin Gerät SOLL c tun.")
+        korrektur("a tun")
+        val sources = Coverage.run(root, "r1").sources.associateBy { it.source }
+        assertEquals(listOf("A_3"), sources.getValue("gemSpec_KT").outOfScope)
+        assertEquals(listOf("A_7"), sources.getValue("gemSpec_X").open)
+        assertEquals(listOf("A_8"), sources.getValue("gemSpec_X").outOfScope)
+    }
+
+    @Test
+    fun `im Modus spec steht keine Zeile zu außerhalb des Auftrags im Prüfbericht`() {
+        fixture(read21)
+        write("auftrag.yaml", "mode: spec\nkeywords: [a tun]")
+        Coverage.run(root, "r1")
+        val part = requireNotNull(CoverageReport.part(runDir))
+        assertTrue("außerhalb des Auftrags" !in part.markdown, part.markdown)
+        assertTrue(part.checks.none { "außerhalb des Auftrags" in it })
     }
 }
