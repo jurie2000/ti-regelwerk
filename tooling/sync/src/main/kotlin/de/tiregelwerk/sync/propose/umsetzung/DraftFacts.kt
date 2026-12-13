@@ -37,6 +37,10 @@ object DraftFacts {
     const val MAX_STATEMENT = 300
 
     private val PLAIN = Regex("""[\p{L}\p{N}][^\n"#:]*""")
+
+    /** Im `locator` stehen `requirement` und `keyword` wie in `data/` ohne Anführungszeichen (Kennungen ohne Sonderzeichen), der Rest in Anführungszeichen. */
+    private val CODES = setOf("requirement", "keyword")
+    private val CODE = Regex("[A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*")
     private val SPECIAL = setOf("true", "false", "null", "yes", "no", "on", "off", "y", "n", "~")
 
     /** Liest den Lauf unter [root], schreibt die Fakten und `draft-report.yaml`; [date] ist das `lastChange.date`. */
@@ -118,7 +122,7 @@ object DraftFacts {
         val parts =
             LOCATOR_FIELDS.mapNotNull { field ->
                 val v = node?.get(field)?.takeUnless { it.isNull || it.isMissingNode } ?: return@mapNotNull null
-                "$field: " + if (v.isIntegralNumber) v.asText() else quoted(v.asText())
+                "$field: " + if (v.isIntegralNumber || field in CODES && CODE.matches(v.asText())) v.asText() else quoted(v.asText())
             }
         return parts.takeIf { it.isNotEmpty() }?.joinToString(prefix = "{", postfix = "}")
     }

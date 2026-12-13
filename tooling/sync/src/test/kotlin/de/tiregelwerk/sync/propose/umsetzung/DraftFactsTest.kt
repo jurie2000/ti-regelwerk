@@ -61,7 +61,7 @@ class DraftFactsTest : CheckTestBase() {
         assertEquals(listOf("F-KT-001"), report.written)
         assertEquals(
             "- id: F-KT-001\n  source: gemSpec_KT\n  section: \"1.1\"\n  statement: Ein Terminal tut alpha.\n" +
-                "  locator: {section: \"1.1\", requirement: \"A_1\", keyword: \"MUSS\"}\n  revision: 1\n" +
+                "  locator: {section: \"1.1\", requirement: A_1, keyword: MUSS}\n  revision: 1\n" +
                 "  lastChange: {type: neu, date: 2026-12-13}\n",
             factsFile.readText(),
         )
