@@ -30,7 +30,23 @@ data class PrResult(
  * und gibt einen schon offenen PR zum Branch zurück.
  */
 object Pr {
-    private const val MAX_BODY = 65000
+    internal const val MAX_BODY = 65000
+    internal const val PROPOSAL_FILE = "proposal.md"
+    internal const val BODY_FILE = "pr-body.md"
+
+    /** Trenner zwischen `proposal.md` und Prüfbericht im PR-Text. */
+    internal const val REPORT_SEP = "\n\n---\n\n"
+
+    internal fun joinReport(
+        proposal: String,
+        report: String,
+    ) = proposal + REPORT_SEP + report.trimEnd()
+
+    /** Der Prüfbericht im PR-Text [body] (nach dem letzten Trenner mit Überschrift); `null`, wenn es keinen gibt. */
+    internal fun reportOf(body: String): String? {
+        val at = body.lastIndexOf(REPORT_SEP + Report.HEADING)
+        return if (at < 0) null else body.substring(at + REPORT_SEP.length).trimEnd()
+    }
 
     /** Zeile in der Commit-Nachricht, die den Branch an den Lauf bindet (für die Wiederaufnahme). */
     private const val RUN_LINE = "Lauf: "
@@ -57,7 +73,7 @@ object Pr {
         val mode = RunFiles.mode(auftrag)
         val area = auftrag["area"]?.asText().orEmpty()
         val short = slug(area).ifEmpty { slug(auftrag["keywords"]?.firstOrNull()?.asText().orEmpty()) }.ifEmpty { slug(runId) }
-        val proposalFile = dir.resolve("proposal.md")
+        val proposalFile = dir.resolve(PROPOSAL_FILE)
         require(Files.exists(proposalFile)) { "proposal.md fehlt in runs/$runId" }
         val proposal = Files.readString(proposalFile).trimEnd()
         requireFits(proposal)
@@ -88,7 +104,7 @@ object Pr {
         gitOk("commit", "-m", title, "-m", "$RUN_LINE$runId")
         val commit = gitOk("rev-parse", "HEAD")
 
-        val bodyFile = dir.resolve("pr-body.md").also { Files.writeString(it, body) }
+        val bodyFile = dir.resolve(BODY_FILE).also { Files.writeString(it, body) }
         return publish(root, runner, Draft(branch, commit, title, mode, bodyFile))
     }
 
@@ -106,7 +122,7 @@ object Pr {
         dir: Path,
         proposal: String,
     ): Draft? {
-        val bodyFile = dir.resolve("pr-body.md")
+        val bodyFile = dir.resolve(BODY_FILE)
         if (!Files.exists(bodyFile)) return null
 
         fun out(vararg args: String): String? =
@@ -137,7 +153,7 @@ object Pr {
         val report = requireNotNull(Report.build(root, runId, runner)) { "verified.yaml fehlt in runs/$runId" }
         Files.writeString(RunFiles.runDir(root, runId).resolve("pruefbericht.md"), report)
 
-        fun join(text: String) = proposal + "\n\n---\n\n" + text.trimEnd()
+        fun join(text: String) = joinReport(proposal, text)
         val full = join(report)
         // Zu lang: nur der PR-Text wird kompakt, pruefbericht.md bleibt vollständig.
         val body = if (full.length > MAX_BODY) join(requireNotNull(Report.build(root, runId, runner, compact = true))) else full
@@ -145,7 +161,7 @@ object Pr {
         return body
     }
 
-    private fun requireFits(text: String) =
+    internal fun requireFits(text: String) =
         require(text.length <= MAX_BODY) { "PR-Text zu lang (${text.length} Zeichen, höchstens $MAX_BODY)" }
 
     /** Alles, was nach dem Commit für Push und Pull Request gebraucht wird. */

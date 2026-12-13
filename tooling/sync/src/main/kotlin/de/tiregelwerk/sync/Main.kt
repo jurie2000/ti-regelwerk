@@ -8,11 +8,14 @@ import de.tiregelwerk.sync.ablauf.umsetzung.CheckUpdates
 import de.tiregelwerk.sync.ablauf.umsetzung.PackageLoop
 import de.tiregelwerk.sync.ablauf.umsetzung.Pipeline
 import de.tiregelwerk.sync.ablauf.umsetzung.Split
+import de.tiregelwerk.sync.abnahme.umsetzung.GatesFile
+import de.tiregelwerk.sync.abnahme.umsetzung.PrText
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
 import de.tiregelwerk.sync.fetch.umsetzung.Fetch
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Refs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.klaeren.umsetzung.Find
@@ -57,6 +60,8 @@ private const val USAGE =
   review-list --run <id> [--root <worktree>]
   review-init --pr <nr> [--root <worktree>]
   agent-input --run <id> --agent <name> [--paket <n>] [--base <ref>] [--root <worktree>]
+  gates --run <id> [--base <ref>] [--root <worktree>]
+  pr-text --run <id> [--root <worktree>]
   package-status --run <id> [--root <worktree>]
   package-close --run <id> --paket <n> [--root <worktree>]
   package-collect --run <id> [--root <worktree>]
@@ -201,12 +206,30 @@ internal val COMMANDS =
                 val r = ReviewInit.init(root(o), pr)
                 out.println("Kopie ${r.copy}, Commit ${r.commit}")
             },
+        "gates" to
+            Command(listOf("run"), listOf("base", "root")) { o, out ->
+                val runId = o.getValue("run")
+                out.println(gatesOutcome(runId, GatesFile.run(root(o).toAbsolutePath().normalize(), runId, o["base"] ?: Refs.DEFAULT_BASE)))
+            },
+        "pr-text" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                out.println("PR-Text: ${PrText.run(root(o).toAbsolutePath().normalize(), o.getValue("run"))}")
+            },
         "agent-input" to
             Command(listOf("run", "agent"), listOf("paket", "base", "root")) { o, out ->
                 val paket = o["paket"]?.let { requireNotNull(it.toIntOrNull()) { "--paket muss eine Zahl sein" } }
                 out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket, base = o["base"]))
             },
     )
+
+/** Meldung zu den Ergebnissen von `gates`: bei roten Gates ein Fehler (Exit 1), sonst die Erfolgsmeldung. */
+internal fun gatesOutcome(
+    runId: String,
+    red: List<String>,
+): String {
+    require(red.isEmpty()) { "gates: rot: ${red.joinToString("; ")} (Ergebnis in runs/$runId/abnahme/gates.txt)" }
+    return "Gates grün: runs/$runId/abnahme/gates.txt"
+}
 
 private fun root(o: Map<String, String>) = Path.of(o["root"] ?: ".")
 

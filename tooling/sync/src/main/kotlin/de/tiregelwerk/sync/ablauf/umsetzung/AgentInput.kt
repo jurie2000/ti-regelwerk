@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.ablauf.umsetzung
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.abnahme.umsetzung.AbnahmeInput
 import de.tiregelwerk.sync.extract.umsetzung.PackageState
@@ -121,13 +122,16 @@ object AgentInput {
         dir: Path,
         paket: Int,
     ): List<String> {
-        val keywords = keywords(required(dir, RunFiles.AUFTRAG))
+        val auftrag = RunFiles.auftrag(required(dir, RunFiles.AUFTRAG))
+        val keywords = keywords(auftrag)
+        // Eine neue Quelle wird ganz gelesen: Stichworte würden Abschnitte mit Anforderungen auslassen.
+        val whole = auftrag["mode"]?.asText() == "neu"
         val text = dir.resolve("text")
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
         // Der Name selbst steht nicht in der Meldung: Sie geht an die Hauptsitzung.
         require(sources.all { RunFiles.SOURCE_ID.matches(it.name) }) { "$text: Quellordner mit unzulässigem Namen" }
-        val packages = Packages.of(sources.flatMap { matching(it, keywords) }, SectionInput::chars)
+        val packages = Packages.of(sources.flatMap { matching(it, keywords, whole) }, SectionInput::chars)
         require(paket in 1..packages.size) { "Paket $paket gibt es nicht (${packages.size} Pakete)" }
         require(paket !in PackageState.closed(dir)) { "Paket $paket ist schon abgeschlossen" }
         require(!dir.resolve("candidates.yaml").exists()) {
@@ -138,7 +142,12 @@ object AgentInput {
         RunFiles.writeYaml(dir.resolve(Packages.FILE), Packages.plan(packages, keywords))
         val file = dir.resolve(Packages.INPUT)
         RunFiles.writeYaml(file, mapOf(Packages.KEY_PACKAGE to paket, Packages.KEY_PACKAGES to packages.size, "sections" to sections))
-        val hint = if (keywords.isEmpty()) listOf("Keine Stichworte in auftrag.yaml, daher keine Vorauswahl.") else emptyList()
+        val hint =
+            when {
+                whole -> listOf("Modus neu: alle Abschnitte der Quelle, die Stichworte wählen nicht aus.")
+                keywords.isEmpty() -> listOf("Keine Stichworte in auftrag.yaml, daher keine Vorauswahl.")
+                else -> emptyList()
+            }
         return listOf(
             "Quellen: ${sources.joinToString()}",
             "Paket: $paket von ${packages.size}",
@@ -155,16 +164,17 @@ object AgentInput {
     ) = listOf("Abschnitte nach Stichworten:") +
         sections.map { "- ${text.resolve(it.source).resolve(it.file)}" }.ifEmpty { listOf("- keine (aus toc.yaml wählen)") }
 
-    private fun keywords(auftrag: Path): List<String> {
-        val keywords = RunFiles.auftrag(auftrag)["keywords"]
+    private fun keywords(auftrag: JsonNode): List<String> {
+        val keywords = auftrag["keywords"]
         require(keywords != null && keywords.isArray) { "auftrag.yaml: keywords fehlt oder ist keine Liste" }
         return keywords.map { it.asText().lowercase() }.filter { it.isNotBlank() }
     }
 
-    /** Abschnitte einer Quelle in Dokumentreihenfolge, die zu einem Stichwort passen. */
+    /** Abschnitte einer Quelle in Dokumentreihenfolge, die zu einem Stichwort passen; mit [whole] alle ohne `skip`. */
     private fun matching(
         source: Path,
         keywords: List<String>,
+        whole: Boolean,
     ): List<SectionInput> {
         val requirements = requirementTitles(source)
         val tocName = "text/${source.name}/toc.yaml"
@@ -175,7 +185,7 @@ object AgentInput {
             .filter { it.skip == null }
             .filter { entry ->
                 val titles = (listOf(entry.title) + requirements[entry.number].orEmpty()).map { it.lowercase() }
-                keywords.any { k -> titles.any { k in it } }
+                whole || keywords.any { k -> titles.any { k in it } }
             }.map { SectionInput(source.name, it.number, it.file, it.title, requirements[it.number]?.size ?: 0, it.chars) }
     }
 

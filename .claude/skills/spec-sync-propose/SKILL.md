@@ -63,7 +63,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 7. `./gradlew check --offline` und den Validator auf `data/` laufen lassen (`./gradlew :tooling:validate:run --args=". --base origin/main" --offline`, der PR-Modus prüft `revision`, `previous` und `lastChange.type`). Arbeitet der Lauf in einem Worktree, hängst du `-p <absoluter Worktree-Pfad>` an beide Aufrufe, den Pfad nennt die Hauptsitzung. Rot: einmal nachbessern, sonst melden.
 
 Nur im Schritt `propose`: Die Hauptsitzung prüft danach mit `check --step propose` und gibt Meldungen einmal an dich zurück; behebe sie wörtlich.
-Im Schritt `fix` läuft diese Prüfung nicht. Weicht kein Kandidat ab und du änderst nichts, schreibst du keine `proposal.md` und die Prüfung entfällt.
+Im Schritt `fix` läuft diese Prüfung nicht; änderst du dort `data/`, bringst du die vorhandene `proposal.md` auf den neuen Stand (Zahlen, Fakten, Modell-Einträge, der Abschnitt „Geprüft, unverändert“), die Überschriften bleiben. Im Schritt `propose` gilt: Weicht kein Kandidat ab und du änderst nichts, schreibst du keine `proposal.md` und die Prüfung entfällt.
 
 ### IDs der Einträge
 

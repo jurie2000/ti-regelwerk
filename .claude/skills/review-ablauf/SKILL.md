@@ -29,7 +29,7 @@ per `run-state` (`playbooks/spec-sync.yaml`, `regeln`).
 
 Subagents lesen das Scratchpad nicht: Braucht ein Subagent etwas von dort, gibt die Hauptsitzung es im Auftrag
 als Text mit (große Eingaben wie Diffs liegen als Dateien unter `runs/`, siehe Schritt 5). Liegt der Stand in einem Worktree, nennt sie jedem Subagent dessen absoluten Pfad; die Review-Agents
-nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus
+nutzen dann absolute Pfade (bei `git` relativ zu `-C <Pfad>`), `./gradlew … -p <Pfad>` und `git -C <Pfad> …`. Die Gates führt die Hauptsitzung selbst aus (Werkzeug `gates`, Schritt 5)
 und verlässt sich nicht auf den Bericht eines Agents. Auch Zahlen und Zusagen aus Agent-Berichten (Anzahl Kandidaten, „Playbook beachtet“) prüft sie gegen Werkzeug, Diff und Gates.
 
 ### 0. Einordnen
@@ -46,7 +46,8 @@ und verlässt sich nicht auf den Bericht eines Agents. Auch Zahlen und Zusagen a
 Wie in `.github/workflows/validate.yml`; rot heißt zurück an die Umsetzung, das zählt nicht als Review-Runde.
 
 - `./gradlew check koverXmlReport`. Bei PRs aus Forks laufen die Gates nur in der CI; die Review-Agents bekommen dann
-  keinen `./gradlew`-Auftrag (`.claude/rechte.md`).
+  keinen `./gradlew`-Auftrag (`.claude/rechte.md`), und die Hauptsitzung schreibt `gates.txt` aus den CI-Ergebnissen selbst
+  (erste Zeile: Stand HEAD); `gates` läuft dort nicht.
 - `./gradlew :tooling:gates:coverage -Pbase=origin/main` (geänderter Code ≥ 80 %)
 - Benchmark: CI-Job `validate` (main und PR je dreimal, `benchCompare` höchstens 20 % langsamer)
 - `./gradlew :tooling:validate:run --args=". --base origin/main"` (Validator mit PR-Modus, bei Daten mit Datenlint)
@@ -112,16 +113,24 @@ hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freiga
 
 ### 5. PR-Text und Abnahme
 
-1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`). Laufen `gh pr create` oder `gh pr edit` in HTTP 504, geht der REST-Weg: `gh api -X PATCH repos/<owner>/<repo>/pulls/<nr> -F body=@<datei>`.
-2. Die Hauptsitzung legt PR-Text und Gate-Ergebnisse als `pr-text.md` und `gates.txt` nach `runs/<Lauf-ID>/abnahme/`
-   (kein Netz im Werkzeug). Beide sind nicht leer; die erste Zeile von `gates.txt` nennt den Stand HEAD (mindestens die ersten 7
-   Zeichen von `git rev-parse HEAD`), sonst bricht der Befehl ab. Dann `agent-input --run <Lauf-ID> --agent abnahme [--base <ref>]`: Es schreibt dort
-   `step4.diff` (Vergleich aus Schritt 4), `fix.diff` (`<review-commit>..HEAD`) und `full.diff` (`<base>...HEAD`, Standard
-   `origin/main`; bei gestapelten PRs `--base` auf den Branch darunter) und gibt alle Pfade aus. Es bricht ab, wenn
-   `review-stand.yaml`, `review-commit.txt`, `review/<pr>.yaml`, `pr-text.md` oder `gates.txt` fehlen, wenn `review-commit.txt`
-   kein Vorfahre von HEAD ist oder wenn `gates.txt` einen anderen Stand nennt. Alte Diffs räumt es vorher weg. Agent `abnahme` mit dieser Ausgabe
-   als Auftrag starten; er liest die Dateien selbst, die Hauptsitzung gibt keine Diffs als Text weiter.
-3. `abgelehnt`: nur die genannten Punkte beheben, Gates erneut ausführen, `pr-text.md` und `gates.txt` aktualisieren,
+1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`). Die Datei dafür ist `runs/<Lauf-ID>/abnahme/pr-text.md` aus Schritt 2. Laufen `gh pr create` oder `gh pr edit` in HTTP 504, geht der REST-Weg: `gh api -X PATCH repos/<owner>/<repo>/pulls/<nr> -F body=@<datei>`.
+2. `gates.txt` und `pr-text.md` liegen unter `runs/<Lauf-ID>/abnahme/` (kein Netz im Werkzeug) und sind nicht leer:
+   - `gates --run <Lauf-ID> [--base <ref>]` führt die Gates aus Schritt 1 für HEAD aus (ohne uncommittete Änderungen) und
+     schreibt `gates.txt`; die erste Zeile nennt den Stand HEAD. Ein rotes Gate endet mit Exit 1: beheben, committen, `gates` erneut.
+     Läuft auch bei den Hand-Fällen (Lauf-ID `review-<pr>`), nicht bei Fork-PRs.
+   - Im Pflege-Lauf baut `pr-text --run <Lauf-ID>` den PR-Text aus dem aktuellen `proposal.md` (der `bearbeiter` bringt es im `fix`
+     auf den neuen Stand), den Zahlen aus `review-answer.yaml` und `review/<pr>.yaml` und dem Prüfbericht aus `pr-body.md`;
+     fehlt eines davon oder hat die Checkliste oder die Befundliste einen unbekannten Wert, bricht es ab.
+   - Bei den Hand-Fällen gibt es kein `proposal.md`, `pr-text` bricht dort ab: Die Hauptsitzung schreibt `pr-text.md` selbst
+     nach der Vorlage in `.github/pull_request_template.md`.
+   - Dann `agent-input --run <Lauf-ID> --agent abnahme [--base <ref>]`: Es schreibt dort
+     `step4.diff` (Vergleich aus Schritt 4), `fix.diff` (`<review-commit>..HEAD`) und `full.diff` (`<base>...HEAD`, Standard
+     `origin/main`; bei gestapelten PRs `--base` auf den Branch darunter) und gibt alle Pfade aus. Es bricht ab, wenn
+     `review-stand.yaml`, `review-commit.txt`, `review/<pr>.yaml`, `pr-text.md` oder `gates.txt` fehlen oder leer sind, wenn `review-commit.txt`
+     kein Vorfahre von HEAD ist oder wenn `gates.txt` einen anderen Stand nennt (mindestens die ersten 7 Zeichen von
+     `git rev-parse HEAD` in der ersten Zeile). Alte Diffs räumt es vorher weg. Agent `abnahme` mit dieser Ausgabe
+     als Auftrag starten; er liest die Dateien selbst, die Hauptsitzung gibt keine Diffs als Text weiter.
+3. `abgelehnt`: nur die genannten Punkte beheben, Gates erneut ausführen (`gates`), `pr-text.md` und `gates.txt` aktualisieren (`pr-text`, `gates`),
    `agent-input --run <Lauf-ID> --agent abnahme` erneut ausführen (überschreibt die drei Diffs) und die Abnahme neu starten.
    Nach der zweiten Ablehnung entscheidet die menschliche Freigabe.
 4. `abgenommen`: lokal löschen (kein Commit): `review/<pr>.yaml`, `review-stand.yaml`, `review-commit.txt` und

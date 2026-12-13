@@ -1,17 +1,17 @@
 package de.tiregelwerk.sync.abnahme.umsetzung
 
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Refs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.review.umsetzung.ReviewFiles
-import de.tiregelwerk.sync.review.umsetzung.ReviewInput
 import java.nio.file.Files
 import java.nio.file.Path
 
 /**
  * Eingabe der `abnahme` (`agent-input --agent abnahme`): schreibt die drei Diffs nach `runs/<id>/abnahme/`, damit die
- * Hauptsitzung sie weder lesen noch in den Auftrag kopieren muss. PR-Text und Gate-Ergebnisse kennt nur die Hauptsitzung
- * (kein `gh` hier); sie liegen dort schon, sonst bricht der Befehl ab.
+ * Hauptsitzung sie weder lesen noch in den Auftrag kopieren muss. PR-Text und Gate-Ergebnisse schreiben `pr-text` und `gates`
+ * (bei den Hand-Fällen die Hauptsitzung, kein `gh` hier); sie liegen dort schon, sonst bricht der Befehl ab.
  */
 internal object AbnahmeInput {
     const val DIR = "abnahme"
@@ -24,16 +24,25 @@ internal object AbnahmeInput {
     /** So viele Zeichen des Standes HEAD muss die erste Zeile von `gates.txt` nennen. */
     private const val SHORT_HASH = 7
 
+    /** Anfang der ersten Zeile von `gates.txt`, die `gates` schreibt; danach folgt der volle Hash. */
+    const val HEAD_LINE_PREFIX = "Stand HEAD "
+
+    /** Nennt die erste Zeile von `gates.txt` den Stand [head]? Eine Prüfung für `agent-input`, ein Test für `gates`. */
+    fun namesHead(
+        firstLine: String,
+        head: String,
+    ) = head.take(SHORT_HASH) in firstLine
+
     fun write(
         root: Path,
         runId: String,
         runner: Runner,
         base: String,
     ): List<String> {
-        ReviewInput.requireBase(base)
+        Refs.requireBase(base)
         val dir = RunFiles.runDir(root, runId)
         val stand = required(dir.resolve(ReviewFiles.STAND), "Schritt review bzw. Skill-Schritt 2 zuerst")
-        val noCommit = "Hash von Hand eintragen (eine Zeile), falls review-list die Datei nicht angelegt hat"
+        val noCommit = "review-list bzw. review-init --pr <pr> ausführen (die Datei wird nie von Hand angelegt)"
         val commit = Files.readString(required(dir.resolve(ReviewFiles.COMMIT), noCommit)).trim()
         require(ReviewFiles.HASH.matches(commit)) { "${ReviewFiles.COMMIT}: kein Commit (40 oder 64 Hexzeichen, eine Zeile) in $dir" }
         val pr = RunFiles.reading(ReviewFiles.STAND) { RunFiles.yaml.readTree(stand.toFile()) }["pr"]
@@ -44,7 +53,7 @@ internal object AbnahmeInput {
             "${list.fileName}: pr weicht von ${ReviewFiles.STAND} ab (${pr.asInt()}): falsche Liste?"
         }
         val out = dir.resolve(DIR)
-        val hint = "die Hauptsitzung legt PR-Text und Gate-Ergebnisse dort ab"
+        val hint = "erst gates --run $runId, dann pr-text --run $runId; bei den Hand-Fällen schreibt die Hauptsitzung pr-text.md selbst"
         val prText = required(out.resolve(PR_TEXT), hint)
         val gates = required(out.resolve(GATES), hint)
         require(Files.readString(prText).isNotBlank()) { "agent-input: $PR_TEXT in $out ist leer" }
@@ -54,7 +63,7 @@ internal object AbnahmeInput {
         val git = Git(runner, "agent-input")
         val head = git.ok(root, "rev-parse", "HEAD")
         val short = head.take(SHORT_HASH)
-        require(short in gateLines.first()) {
+        require(namesHead(gateLines.first(), head)) {
             "agent-input: $GATES nennt den Stand $short nicht in der ersten Zeile: nach dem Fix neu schreiben"
         }
         val step4 = out.resolve(STEP4_DIFF)
