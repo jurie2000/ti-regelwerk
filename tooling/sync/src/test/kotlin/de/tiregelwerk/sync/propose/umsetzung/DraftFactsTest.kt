@@ -95,19 +95,6 @@ class DraftFactsTest : CheckTestBase() {
     }
 
     @Test
-    fun `spec und korrektur schreibt das Werkzeug nicht, das Schema verlangt dort eine note`() {
-        for ((mode, reason) in listOf("spec" to "spec (lastChange braucht note)", "korrektur" to "korrektur (Lücke)")) {
-            mode(mode)
-            ids(entry("K-1", "F-KT-001"))
-            verified()
-            val r = run()
-            assertEquals(emptyList(), r.written)
-            assertEquals(listOf(DraftSkipped("K-1", "F-KT-001", reason)), r.skipped)
-            assertFalse(factsFile.exists())
-        }
-    }
-
-    @Test
     fun `abweichend, gleich und unbekanntes change schreibt das Werkzeug nicht`() {
         mode("neu")
         verified()
@@ -266,7 +253,7 @@ class DraftFactsTest : CheckTestBase() {
                 "Ein Terminal tut\u0085alpha.",
             )
         for (s in statements) {
-            val block = DraftFacts.block("F-KT-001", kept(s, locator), date)
+            val block = DraftFacts.block("F-KT-001", kept(s, locator), "neu", null, date)
             val statement = RunFiles.yaml.readTree(block)[0]["statement"]
             assertTrue(statement.isTextual, "$s: ${statement.nodeType}")
             assertEquals(s, statement.asText(), block)
@@ -290,6 +277,8 @@ class DraftFactsTest : CheckTestBase() {
                     "Ein Terminal tut alpha.",
                     "{link: \"https://x/y\", keyword: \"SOLL NICHT\", requirement: \"A 1:\", page: \"7\", section: \"a\\\"b\"}",
                 ),
+                "neu",
+                null,
                 date,
             )
         val loc = RunFiles.yaml.readTree(block)[0]["locator"]
@@ -301,7 +290,7 @@ class DraftFactsTest : CheckTestBase() {
         assertTrue("keyword: SOLL NICHT," in block, block)
         val number =
             RunFiles.yaml.readTree(
-                DraftFacts.block("F-KT-001", kept("Ein Terminal tut alpha.", "{page: 7, anchor: null}"), date),
+                DraftFacts.block("F-KT-001", kept("Ein Terminal tut alpha.", "{page: 7, anchor: null}"), "neu", null, date),
             )
         assertTrue(number[0]["locator"]["page"].isIntegralNumber)
         assertFalse("anchor" in number[0]["locator"].fieldNames().asSequence().toList())
@@ -310,7 +299,7 @@ class DraftFactsTest : CheckTestBase() {
     @Test
     fun `ohne oder mit leerem locator entfällt die Zeile`() {
         for (loc in listOf(null, "{}")) {
-            val block = DraftFacts.block("F-KT-001", kept("Ein Terminal tut alpha.", loc), date)
+            val block = DraftFacts.block("F-KT-001", kept("Ein Terminal tut alpha.", loc), "neu", null, date)
             assertFalse("locator" in block, block)
         }
     }

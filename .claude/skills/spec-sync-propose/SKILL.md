@@ -18,7 +18,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 - `runs/<id>/fact-ids.yaml`: vom Werkzeug `assign-ids` je belegtem Kandidaten (`candidate`) mit Fakt-`id`, `source` und
   `change` (`neu`, `gleich`, `abweichend`, dann zusätzlich `newId`); `prefixes` nennt den `factPrefix` je Quelle, `proposedPrefixes` die neu
   vorgeschlagenen. Fehlt die Datei: melden, keine IDs raten.
-- `runs/<id>/draft-report.yaml`: von `draft-facts`; `written` = Fakten, die schon in `data/facts/` stehen, `skipped` = Kandidaten ohne Fakt, mit Grund. Fehlt sie, schreibst du alle selbst.
+- `runs/<id>/draft-report.yaml`: von `draft-facts`; `written` = neue Fakten, die schon in `data/facts/` stehen, `retired` = alte Fakten, die dort `entfallen` sind (`spec`), `skipped` = Kandidaten ohne Fakt, mit Grund. Fehlt sie, schreibst du alle selbst.
 - `runs/<id>/candidates.yaml`: dort steht die Aussage (`statement`) der Kandidaten; sie wird wortgleich zum `statement` des Fakts.
 - `runs/<id>/text/<quelle>/meta.yaml`: `title` und `releaseDate` (Freigabe der Version) der Quelle.
 - `runs/<id>/auftrag.yaml` (Modus), `sources.yaml` (Version, Hash, Abrufdatum), `scope.yaml` (betroffene Einträge).
@@ -29,7 +29,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 
 0. **Rohentwurf:** Fakten aus `written` schreibst du nicht neu, du prüfst sie. Steht dieselbe Aussage in `data/` unter anderer ID (Dopplung), streichst du den
    noch nicht committeten Rohentwurf-Fakt (kein Löschen im Sinne von `CLAUDE.md`) und nennst ihn in einer Zeile mit „Weggelassen“. Die `skipped`-Kandidaten
-   bearbeitest du nach 1 bis 6. Ist `written` nicht leer, schreibst du `proposal.md` immer. `spec` und `korrektur` schreibt das Werkzeug nie (`note` nötig).
+   bearbeitest du nach 1 bis 6. Ist `written` nicht leer, schreibst du `proposal.md` immer. In `korrektur` ist eine geschriebene Lücke ein Entwurf: Passt sie nicht zu `area` und `keywords`, streichst du sie wie eine Dopplung und nennst sie unter „Folgelauf“; das Berichtigen und die Einträge (`basedOn`, `previous`) bleiben bei dir.
 1. **Compare:** `change` aus `fact-ids.yaml` übernehmen: `gleich` · `neu` · `abweichend` (Aussage weicht vom Fakt mit
    derselben ID ab; du entscheidest `spec` oder `korrektur` nach Modus des Laufs und Version der Quelle, siehe `spec`) · dazu `entfällt` (Fakt im Bestand,
    in der neuen Version nicht mehr da; das Werkzeug kennt es nicht).
