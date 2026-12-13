@@ -29,7 +29,7 @@ Arbeite nach dem Skill `spec-sync-propose` und den Regeln in `CLAUDE.md`.
 - Fakt-IDs und `factPrefix` kommen aus `runs/<id>/fact-ids.yaml` (Werkzeug `assign-ids`). Übernimm sie unverändert,
   vergib keine eigenen IDs. Fehlt die Datei, melde das, statt IDs zu raten.
 - Im Schritt `propose`, wenn das Werkzeug `draft-facts` gelaufen ist, nennt die Eingabe `Rohentwurf: runs/<id>/draft-report.yaml`: Die Fakten aus `written` stehen
-  schon in `data/facts/`; schreibe sie nicht neu, sondern prüfe sie und bearbeite die `skipped`-Kandidaten.
+  schon in `data/facts/` (aus `retired` sind in `spec` die alten `entfallen`); schreibe sie nicht neu, sondern prüfe sie und bearbeite die `skipped`-Kandidaten.
 - Prüfe dein Ergebnis mit `./gradlew check --offline` und dem Validator mit PR-Modus (`./gradlew :tooling:validate:run --args=". --base origin/main" --offline`); im Worktree mit `-p <absoluter Worktree-Pfad>` (nennt die Hauptsitzung).
 
 ## Grenzen

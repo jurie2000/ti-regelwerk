@@ -18,7 +18,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 - `runs/<id>/fact-ids.yaml`: vom Werkzeug `assign-ids` je belegtem Kandidaten (`candidate`) mit Fakt-`id`, `source` und
   `change` (`neu`, `gleich`, `abweichend`, dann zusätzlich `newId`); `prefixes` nennt den `factPrefix` je Quelle, `proposedPrefixes` die neu
   vorgeschlagenen. Fehlt die Datei: melden, keine IDs raten.
-- `runs/<id>/draft-report.yaml`: von `draft-facts`; `written` = Fakten, die schon in `data/facts/` stehen, `skipped` = Kandidaten ohne Fakt, mit Grund. Fehlt sie, schreibst du alle selbst.
+- `runs/<id>/draft-report.yaml`: von `draft-facts`; `written` = neue Fakten, die schon in `data/facts/` stehen, `retired` = alte Fakten, die dort `entfallen` sind (`spec`), `skipped` = Kandidaten ohne Fakt, mit Grund. Fehlt sie, schreibst du alle selbst.
 - `runs/<id>/candidates.yaml`: dort steht die Aussage (`statement`) der Kandidaten; sie wird wortgleich zum `statement` des Fakts.
 - `runs/<id>/text/<quelle>/meta.yaml`: `title` und `releaseDate` (Freigabe der Version) der Quelle.
 - `runs/<id>/auftrag.yaml` (Modus), `sources.yaml` (Version, Hash, Abrufdatum), `scope.yaml` (betroffene Einträge).
@@ -27,18 +27,23 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 
 ## Arbeitsschritte
 
-0. **Rohentwurf:** Fakten aus `written` schreibst du nicht neu, du prüfst sie. Steht dieselbe Aussage in `data/` unter anderer ID (Dopplung), streichst du den
-   noch nicht committeten Rohentwurf-Fakt (kein Löschen im Sinne von `CLAUDE.md`) und nennst ihn in einer Zeile mit „Weggelassen“. Die `skipped`-Kandidaten
-   bearbeitest du nach 1 bis 6. Ist `written` nicht leer, schreibst du `proposal.md` immer. `spec` und `korrektur` schreibt das Werkzeug nie (`note` nötig).
+0. **Rohentwurf:** Fakten aus `written` schreibst du nicht neu, du prüfst sie; `note` und `revision` der Fakten aus `written` und `retired` änderst du nicht.
+   `retired` (alter Fakt bei `abweichend`) behandelst du wie `entfällt`: `basedOn` der Einträge prüfen, in `proposal.md` nennen. Steht dieselbe Aussage in `data/`
+   unter anderer ID (Dopplung), streichst du den noch nicht committeten Rohentwurf-Fakt (kein Löschen im Sinne von `CLAUDE.md`) und nennst ihn in einer Zeile mit
+   „Weggelassen“; gehört er zu einem Eintrag in `retired`, streichst du ihn nicht, sondern nennst die Dopplung unter „Entscheidung“. Die `skipped`-Kandidaten
+   bearbeitest du nach 1 bis 6. Ist `written` nicht leer, schreibst du `proposal.md` immer. In `korrektur` ist eine geschriebene Lücke ein Entwurf: Passt sie nicht
+   zu `area` und `keywords` oder nimmt kein Eintrag aus `ids` sie in `basedOn` auf, streichst du sie wie eine Dopplung und nennst sie unter „Folgelauf“; das
+   Berichtigen und die Einträge (`basedOn`, `previous`) bleiben bei dir.
 1. **Compare:** `change` aus `fact-ids.yaml` übernehmen: `gleich` · `neu` · `abweichend` (Aussage weicht vom Fakt mit
    derselben ID ab; du entscheidest `spec` oder `korrektur` nach Modus des Laufs und Version der Quelle, siehe `spec`) · dazu `entfällt` (Fakt im Bestand,
-   in der neuen Version nicht mehr da; das Werkzeug kennt es nicht).
+   in der neuen Version nicht mehr da; das Werkzeug kennt es nicht; `retired` ist nur der alte Fakt bei `abweichend`).
 2. **Entwurf je Modus** (ein Lauf, ein Modus):
    - `neu`: Quelle (`factPrefix` aus `proposedPrefixes`, unverändert; vorhandene nie ändern), Fakten, Modell-Einträge. Status
      `offen` oder `plausibel`; `bestätigt` nur, wenn ein Fakt die Aussage direkt trägt.
    - `spec`, neue Version (`sources.yaml`: `newVersion` ungleich `oldVersion`): neue Fakten mit neuen IDs, alte `entfallen`. Betroffene
      Modell-Einträge: alten Stand nach `previous:`, neuen Stand oben, ID bleibt. `lastChange.type: spec`. Bei `change: abweichend`:
-     alter Fakt `id` auf `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`.
+     alter Fakt `id` auf `entfallen` (Aussage unverändert), neuer Fakt mit `newId` aus `fact-ids.yaml`. Das alles schreibt `draft-facts` (`written`, `retired`, feste `note`); du
+     schreibst nur, was dort fehlt, und die Modell-Einträge.
    - `spec`, gleiche Version (auch bei anderem Hash): die TI hat sich nicht geändert, `abweichend` ist kein `spec`. Der Kandidat kommt nur in `proposal.md`
      unter „Folgelauf“ (eigener `korrektur`-Lauf), kein neuer Fakt in `data/`. Fehlt `sources.yaml` oder `oldVersion`, gilt die neue Version. Weicht nur der Hash ab, zieht ein eigener `korrektur`-PR nur `sha256`, `retrieved` und `revision` nach.
    - `korrektur` hat zwei Fälle, immer mit `lastChange.type: korrektur` und unveränderter Gültigkeit (`validFrom`, `validUntil`).
@@ -54,7 +59,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
    Fakten **und mindestens das `validFrom` der referenzierten Komponenten** (Verbindung `a`/`b`, Regel `subjects`, Ablauf
    `steps[].from/to/via`). Fehlt `releaseDate`, Abrufdatum nehmen und als Offenen Punkt nennen. Ist ein `statement` länger als 300 Zeichen, nicht
    kürzen, sondern melden und den Fakt weglassen.
-4. Immer: `revision` +1, `lastChange`; `note` (kurz) nur bei `spec` und `korrektur`, bei `neu` weglassen, `summary` höchstens 120 Zeichen, `aliases` bei
+4. Immer: `revision` +1, `lastChange`; `note` (kurz) nur bei `spec` und `korrektur`, bei `neu` weglassen (bei Fakten aus `draft-facts` bleibt sie), `summary` höchstens 120 Zeichen, `aliases` bei
    `device` und `service`: nur belegte Schreibweisen (Kürzel der Quellen-ID genau so geschrieben, z. B. `gemSpec_Kon` → `Kon`, und
    Schreibweisen aus dem Text wie `eHealth-KT`), nie eigene Varianten; fehlt jeder Beleg, Eintrag `plausibel` und unter „Datenmodell“
    nennen. Fakt-IDs und `factPrefix` stammen aus `fact-ids.yaml`, unverändert; nie eigene IDs vergeben.
