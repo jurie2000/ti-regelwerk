@@ -26,7 +26,7 @@ prüft nur diese Liste.
 6. Daten: Keine neuen Felder, Enum-Werte oder Formeln ohne eigenen PR der
    Art `regeln`. Neue Begriffe in `rules/vocabulary.yaml` mit Beleg und
    Nennung im PR-Text sind erlaubt, bestehende Einträge dort bleiben
-   unverändert.
+   unverändert (außer in einem PR der Art `regeln`).
 7. Nichts außerhalb des Umfangs des PR ist geändert (gesamter Diff:
    `full.diff`); der Fix ändert nichts, das zu keinem Befund gehört.
 8. Der PR-Text (`pr-text.md`) ist vollständig: Art, Anzahl der Befunde je
