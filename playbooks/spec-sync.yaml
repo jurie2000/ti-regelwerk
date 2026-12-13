@@ -59,7 +59,7 @@ regeln:
     - "Vor jedem Schritt: `run-state --run <Lauf-ID> --step <schritt> --status running`."
     - "Danach: `run-state --run <Lauf-ID> --step <schritt> --status <status> --note <kurz>`. Enthält ein Wert Leerzeichen, steht er in einfachen Anführungszeichen (bei gradle: `--args=\"run-state … --note 'zwei Wörter'\"`), sonst meldet das Werkzeug ein unerwartetes Argument."
     - "`<status>` ist `done`, `failed`, `waiting_for_human` oder `skipped`."
-    - "Messung: Nach jedem Schritt mit Subagent Token und Dauer aus dem Agent-Bericht in die `--note` übernehmen, z. B. `'116 Kandidaten, 165000 Token, 10 min'`. Nennt der Bericht sie nicht, steht `Token unbekannt`. Ohne diese Zahlen optimieren wir blind (#142)."
+    - "Messung: Nach jedem Schritt mit Subagent Token und Dauer aus dem Agent-Bericht in die `--note` übernehmen, z. B. `'116 Kandidaten, 165000 Token, 10 min'`. Die Notiz steht bei `extract` und `verify` je Paket mit der Paketnummer. Nennt der Bericht Token oder Dauer nicht, steht `'Token unbekannt'` (mit Anführungszeichen). Ohne diese Zahlen optimieren wir blind (#142)."
   haltepunkt:
     - "Greift ein `haltepunkt` mit waiting_for_human: Frage knapp nennen und anhalten."
   pakete:
@@ -67,7 +67,7 @@ regeln:
     - "Erstes Paket: `agent-input` ohne `--paket` nimmt das erste offene Paket und legt `packages.yaml` an. Danach nennt `package-status --run <Lauf-ID>` die offenen Pakete und die nächste Kandidaten-ID."
     - "Je Paket: `agent-input` (extractor) -> `extractor` -> `check --step extract` -> `coverage` -> `locate` -> `agent-input` (gegenpruefer) -> `gegenpruefer` -> `check --step verify` -> `package-close --run <Lauf-ID> --paket <n>`. Hat das Paket keine Kandidaten, entfallen `locate`, `gegenpruefer` und `check --step verify`: direkt `package-close`."
     - "Mehr als `--pakete` Pakete (Standard 3) bearbeitet eine Sitzung nicht. Bei `alle` vorher Zahl der Pakete und Zeichen (`packages.yaml`) nennen und bestätigen lassen."
-    - "Große neue Quellen in Sitzungen zu 3 Paketen (`--pakete 3`, Standard) bearbeiten, danach `--weiter <Lauf-ID>`. Nie mehrere neue Quellen in einem Lauf mischen. Kleinere Pakete senken die Kosten nicht (fester Aufwand je Paket)."
+    - "Große neue Quellen in Sitzungen mit dem Standard bearbeiten, danach `--weiter <Lauf-ID>`. Mehrere neue Quellen nie in einem Lauf mischen. Erfahrungswert aus #142: Kleinere Pakete senken die Kosten nicht, der feste Aufwand je Paket steigt."
     - "Bleiben Pakete offen: `extract` und `verify` auf `waiting_for_human` mit der Notiz „Pakete <x> offen, weiter mit /spec-sync --weiter <Lauf-ID>“, ein Fehler ist das nicht. Auch `--stop-after extract` und `--stop-after verify` wirken erst nach dem letzten `package-collect`; `propose` startet nicht."
     - "Sind alle Pakete abgeschlossen: einmal `package-collect --run <Lauf-ID>` (führt die Pakete zusammen und prüft die Abdeckung neu). Scheitert es, `waiting_for_human` mit den Meldungen. Sonst `extract` und `verify` auf `done` und weiter mit `propose`; `assign-ids` verlangt in einem Schleifenlauf diese Zusammenführung."
     - "Ein Haltepunkt in einem Paket gilt wie im Schritt. Das unfertige Paket neu beginnen: `package-reset --run <Lauf-ID>`, dann `agent-input` erneut. `package-reset` nur, solange Pakete offen sind, nie nach `package-collect`."
