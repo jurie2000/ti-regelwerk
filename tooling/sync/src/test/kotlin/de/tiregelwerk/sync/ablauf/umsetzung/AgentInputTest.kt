@@ -141,9 +141,8 @@ class AgentInputTest {
         assertEquals("text/s/requirements.yaml: section fehlt", failure(Agent.EXTRACTOR))
     }
 
-    @Test
-    fun `extractor bekommt die zu den Stichworten passenden Abschnitte ohne Quelltexte im Auftrag`() {
-        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+    /** Quelle `s` mit drei Abschnitten, von denen nur 2 und 3 zum Stichwort Pairing passen, und einem Abschnitt `4` ohne Text (`skip`). */
+    private fun pairingSource() {
         file(
             "text/s/toc.yaml",
             """
@@ -151,18 +150,40 @@ class AgentInputTest {
               - {number: "1", title: Einleitung, chars: 1, file: 1.txt}
               - {number: "2", title: Pairing TITEL, chars: 1, file: 2.txt}
               - {number: "3", title: Betrieb, chars: 1, file: 3.txt}
+              - {number: "4", title: Verzeichnis, chars: 1, file: 4.txt, skip: Verzeichnis ohne Anforderung}
             """,
         )
         file("text/s/requirements.yaml", """requirements: [{id: A_1, section: "3", title: pairing prüfen}]""")
+    }
 
+    private fun sectionFiles(prompt: String) =
+        prompt
+            .lines()
+            .filter {
+                it.startsWith("- ")
+            }.map { Path.of(it.removePrefix("- ")).fileName.toString() }
+
+    @Test
+    fun `extractor bekommt in spec und korrektur die zu den Stichworten passenden Abschnitte ohne Quelltexte im Auftrag`() {
+        for (mode in listOf("spec", "korrektur")) {
+            file("auftrag.yaml", "{mode: $mode, keywords: [Pairing]}")
+            pairingSource()
+            val prompt = prompt(Agent.EXTRACTOR)
+            assertEquals(listOf("2.txt", "3.txt"), sectionFiles(prompt), mode)
+            assertFalse("TITEL" in prompt)
+            assertContains(read("extract-input.yaml"), "Pairing TITEL")
+            root.resolve("runs/r1").toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `extractor bekommt im Modus neu alle Abschnitte ohne skip, die Stichworte wählen nicht aus`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        pairingSource()
         val prompt = prompt(Agent.EXTRACTOR)
-
-        assertEquals(
-            listOf("2.txt", "3.txt"),
-            prompt.lines().filter { it.startsWith("- ") }.map { Path.of(it.removePrefix("- ")).fileName.toString() },
-        )
-        assertFalse("TITEL" in prompt)
-        assertContains(read("extract-input.yaml"), "Pairing TITEL")
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt), "Abschnitt 4 hat skip")
+        assertContains(prompt, "Modus neu: alle Abschnitte der Quelle")
+        assertContains(read("extract-input.yaml"), "Einleitung")
     }
 
     /** Quelle `s` mit [n] Abschnitten `1` bis `n`, alle mit dem Stichwort im Titel. */

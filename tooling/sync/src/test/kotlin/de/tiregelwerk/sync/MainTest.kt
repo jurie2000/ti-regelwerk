@@ -105,6 +105,17 @@ class MainTest {
     }
 
     @Test
+    fun `gates und pr-text brechen ohne Lauf mit Exit 1 und Meldung ab`() {
+        val (code, _, err) = cli("gates", "--root", "$root", "--run", "fehlt")
+        assertEquals(1, code)
+        assertContains(err, "Lauf fehlt")
+        val (code2, _, err2) = cli("pr-text", "--root", "$root", "--run", "fehlt")
+        assertEquals(1, code2)
+        assertContains(err2, "proposal.md fehlt")
+        assertEquals(2, cli("gates", "--root", "$root").first, "--run ist Pflicht")
+    }
+
+    @Test
     fun `parseOptions Randfälle, der erste Fehler gewinnt`() {
         val known = listOf("run", "note")
 

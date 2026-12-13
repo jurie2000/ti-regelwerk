@@ -8,6 +8,7 @@ import de.tiregelwerk.sync.ablauf.umsetzung.CheckUpdates
 import de.tiregelwerk.sync.ablauf.umsetzung.PackageLoop
 import de.tiregelwerk.sync.ablauf.umsetzung.Pipeline
 import de.tiregelwerk.sync.ablauf.umsetzung.Split
+import de.tiregelwerk.sync.abnahme.umsetzung.GatesFile
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
@@ -17,8 +18,10 @@ import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
+import de.tiregelwerk.sync.pr.umsetzung.PrText
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.review.umsetzung.ReviewInit
+import de.tiregelwerk.sync.review.umsetzung.ReviewInput
 import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.scope.umsetzung.summary
@@ -57,6 +60,8 @@ private const val USAGE =
   review-list --run <id> [--root <worktree>]
   review-init --pr <nr> [--root <worktree>]
   agent-input --run <id> --agent <name> [--paket <n>] [--base <ref>] [--root <worktree>]
+  gates --run <id> [--base <ref>] [--root <worktree>]
+  pr-text --run <id> [--root <worktree>]
   package-status --run <id> [--root <worktree>]
   package-close --run <id> --paket <n> [--root <worktree>]
   package-collect --run <id> [--root <worktree>]
@@ -200,6 +205,16 @@ internal val COMMANDS =
                 val pr = requireNotNull(o.getValue("pr").toIntOrNull()?.takeIf { it > 0 }) { "--pr muss eine positive Zahl sein" }
                 val r = ReviewInit.init(root(o), pr)
                 out.println("Kopie ${r.copy}, Commit ${r.commit}")
+            },
+        "gates" to
+            Command(listOf("run"), listOf("base", "root")) { o, out ->
+                val red = GatesFile.run(root(o).toAbsolutePath().normalize(), o.getValue("run"), o["base"] ?: ReviewInput.DEFAULT_BASE)
+                require(red.isEmpty()) { "gates: rot: ${red.joinToString("; ")} (Ergebnis in runs/${o.getValue("run")}/abnahme/gates.txt)" }
+                out.println("Gates grün: runs/${o.getValue("run")}/abnahme/gates.txt")
+            },
+        "pr-text" to
+            Command(listOf("run"), listOf("root")) { o, out ->
+                out.println("PR-Text: ${PrText.run(root(o).toAbsolutePath().normalize(), o.getValue("run"))}")
             },
         "agent-input" to
             Command(listOf("run", "agent"), listOf("paket", "base", "root")) { o, out ->

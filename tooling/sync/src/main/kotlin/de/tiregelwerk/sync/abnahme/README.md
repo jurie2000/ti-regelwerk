@@ -5,7 +5,7 @@ Befunde der Review behoben oder begründet widerlegt, und sind die Gates grün? 
 entscheidet nur „abgenommen“ oder „abgelehnt“, mit den offenen Punkten. Gemergt wird erst danach, und nur von einem
 Menschen.
 
-**Eingabe:** `abnahme/pr-text.md` und `abnahme/gates.txt` (von der Hauptsitzung), `review/<pr>.yaml` (nur lokal), `review-stand.yaml`,
+**Eingabe:** `abnahme/pr-text.md` und `abnahme/gates.txt` (von `pr-text` und `gates`, bei Hand-Fällen von der Hauptsitzung), `review/<pr>.yaml` (nur lokal), `review-stand.yaml`,
 `review-commit.txt`
 **Ausgabe:** `abnahme/step4.diff`, `abnahme/fix.diff`, `abnahme/full.diff`; abgenommen oder abgelehnt mit Punkten
 
@@ -15,7 +15,8 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 Die Diffs sind zu groß, um sie als Text in den Auftrag zu legen.
 
-1. Die Hauptsitzung legt PR-Text und Gate-Ergebnisse als `abnahme/pr-text.md` und `abnahme/gates.txt` ab (das Werkzeug ruft kein
+1. `gates` führt die Gates für HEAD aus und schreibt `abnahme/gates.txt` (`umsetzung/GatesFile.kt`); im Pflege-Lauf baut `pr-text`
+   (`pr/umsetzung/PrText.kt`) `abnahme/pr-text.md`. Bei den Hand-Fällen legt die Hauptsitzung den PR-Text selbst ab (das Werkzeug ruft kein
    `gh` auf). Beide sind nicht leer; die erste Zeile von `gates.txt` nennt den Stand HEAD (mindestens die ersten 7 Zeichen von
    `git rev-parse HEAD`), damit keine Ergebnisse von vor dem Fix in die Abnahme gelangen. Im Pflege-Lauf legt `review-list` den Review-Commit
    als `review-commit.txt` mit `review-stand.yaml` ab. Bei Code-PRs und Daten ohne Pflege-Lauf gilt die Lauf-ID `review-<pr>`: `review-init --pr <pr>` legt

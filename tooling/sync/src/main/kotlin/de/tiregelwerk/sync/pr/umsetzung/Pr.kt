@@ -30,7 +30,7 @@ data class PrResult(
  * und gibt einen schon offenen PR zum Branch zurück.
  */
 object Pr {
-    private const val MAX_BODY = 65000
+    internal const val MAX_BODY = 65000
 
     /** Zeile in der Commit-Nachricht, die den Branch an den Lauf bindet (für die Wiederaufnahme). */
     private const val RUN_LINE = "Lauf: "

@@ -113,15 +113,18 @@ hinzu oder ändert sich ein anderes Feld: anhalten und an die menschliche Freiga
 ### 5. PR-Text und Abnahme
 
 1. PR-Text: Art, Zusammenfassung, Checkliste, Anzahl der Befunde je Schwere und Status (keine Einzelbefunde, keine Sicherheitsbefunde im Wortlaut), Annahmen, Entscheidungen, offene Punkte (`.github/pull_request_template.md`). Laufen `gh pr create` oder `gh pr edit` in HTTP 504, geht der REST-Weg: `gh api -X PATCH repos/<owner>/<repo>/pulls/<nr> -F body=@<datei>`.
-2. Die Hauptsitzung legt PR-Text und Gate-Ergebnisse als `pr-text.md` und `gates.txt` nach `runs/<Lauf-ID>/abnahme/`
-   (kein Netz im Werkzeug). Beide sind nicht leer; die erste Zeile von `gates.txt` nennt den Stand HEAD (mindestens die ersten 7
+2. `gates --run <Lauf-ID> [--base <ref>]` führt die Gates aus Schritt 1 für HEAD aus (ohne uncommittete Änderungen) und
+   schreibt `gates.txt` nach `runs/<Lauf-ID>/abnahme/`; ein rotes Gate endet mit Exit 1. Im Pflege-Lauf baut `pr-text --run <Lauf-ID>`
+   `pr-text.md` dort aus dem aktuellen `proposal.md` (der `bearbeiter` bringt es im `fix` auf den neuen Stand), den Zahlen aus
+   `review-answer.yaml` und `review/<pr>.yaml` und dem Prüfbericht. Bei den Hand-Fällen (Lauf-ID `review-<pr>`) schreibt die
+   Hauptsitzung `pr-text.md` selbst, denn es gibt kein `proposal.md` (kein Netz im Werkzeug). Beide Dateien sind nicht leer; die erste Zeile von `gates.txt` nennt den Stand HEAD (mindestens die ersten 7
    Zeichen von `git rev-parse HEAD`), sonst bricht der Befehl ab. Dann `agent-input --run <Lauf-ID> --agent abnahme [--base <ref>]`: Es schreibt dort
    `step4.diff` (Vergleich aus Schritt 4), `fix.diff` (`<review-commit>..HEAD`) und `full.diff` (`<base>...HEAD`, Standard
    `origin/main`; bei gestapelten PRs `--base` auf den Branch darunter) und gibt alle Pfade aus. Es bricht ab, wenn
    `review-stand.yaml`, `review-commit.txt`, `review/<pr>.yaml`, `pr-text.md` oder `gates.txt` fehlen, wenn `review-commit.txt`
    kein Vorfahre von HEAD ist oder wenn `gates.txt` einen anderen Stand nennt. Alte Diffs räumt es vorher weg. Agent `abnahme` mit dieser Ausgabe
    als Auftrag starten; er liest die Dateien selbst, die Hauptsitzung gibt keine Diffs als Text weiter.
-3. `abgelehnt`: nur die genannten Punkte beheben, Gates erneut ausführen, `pr-text.md` und `gates.txt` aktualisieren,
+3. `abgelehnt`: nur die genannten Punkte beheben, Gates erneut ausführen (`gates`), `pr-text.md` und `gates.txt` aktualisieren (`pr-text`, `gates`),
    `agent-input --run <Lauf-ID> --agent abnahme` erneut ausführen (überschreibt die drei Diffs) und die Abnahme neu starten.
    Nach der zweiten Ablehnung entscheidet die menschliche Freigabe.
 4. `abgenommen`: lokal löschen (kein Commit): `review/<pr>.yaml`, `review-stand.yaml`, `review-commit.txt` und
