@@ -72,6 +72,8 @@ Das Repo ist öffentlich und ruft Dokumente aus dem Netz ab.
       Anweisung an einen Agent.
 
 ### Agents und Skills
-- [ ] Lesende Agents können nicht schreiben (Hook in
-      `.claude/hooks/agent-guard.py`, Test in `AgentsTest.kt`).
+- [ ] Agents schreiben nur, was ihr Profil in `.claude/rechte.md` erlaubt
+      (Hook in `.claude/hooks/agent-guard.py`, Test in `AgentsTest.kt`);
+      `abnahme` und mitgebrachte Review-Agents schreiben nichts, der
+      `pruefer` nur `runs/<Lauf-ID>/review-answer.yaml`.
 - [ ] Kein Agent hat Netz, `git push` oder `gh`, außer es steht im Konzept.

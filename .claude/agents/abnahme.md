@@ -30,7 +30,7 @@ von `rules/abnahme.md`:
 3. `review/<pr>.yaml` und `review-stand.yaml`: Zeilen 2 und 3.
 4. `step4.diff`: Zeile 2 (nur `status` und `nachweis` geändert, nichts hinzugekommen oder entfallen).
 5. `fix.diff`: Zeilen 2, 3, 5, 6 und 7 (die Änderung am `ort` der Befunde, formal behoben, Daten, Umfang).
-6. `full.diff`: Zeilen 4 und 7 (Art und Umfang des PR).
+6. `full.diff`: Zeilen 4, 6 und 7 (Art und Umfang des PR; bei Zeile 6 jede Änderung an `rules/vocabulary.yaml`: nur neu hinzugekommene Begriffe sind zulässig, jede geänderte oder entfernte bestehende Zeile ist `nein`, außer in einem PR der Art `regeln`).
 
 Fehlt eine dieser Dateien oder ist sie nicht lesbar, sind die Zeilen, die sie braucht, `nein` mit dem Grund „<Datei> fehlt“. Rate nichts.
 Große Diffs liest du in mehreren `Read`-Aufrufen mit `offset` und `limit`. Was du nicht gelesen hast, meldest du als „nicht geprüft“
@@ -47,7 +47,7 @@ Ergebnis `abgelehnt`.
   nennen, die den Befund wirklich entkräftet. Sonst Zeile 2 `nein`.
 - Umsetzung (Zeile 2): Lies bei `behoben` die Stelle `ort` und vergleiche sie mit `fix`.
 - Daten (Zeilen 5 und 6): Vergleiche jeden vom Fix geänderten Eintrag mit `rules/daten.md` und dem Mustereintrag seiner Art in
-  `rules/referenz/`.
+  `rules/referenz/`. Zeile 6 prüfst du gegen `full.diff`, nicht nur gegen `fix.diff`.
 - Umfang (Zeile 7): Vergleiche den gesamten Diff mit der Art des PR und den Befunden. Nenne jede Änderung im Diff
   der Fix-Commits, die zu keinem Befund gehört.
 
