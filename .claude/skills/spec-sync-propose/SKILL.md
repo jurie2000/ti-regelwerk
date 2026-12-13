@@ -18,6 +18,7 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 - `runs/<id>/fact-ids.yaml`: vom Werkzeug `assign-ids` je belegtem Kandidaten (`candidate`) mit Fakt-`id`, `source` und
   `change` (`neu`, `gleich`, `abweichend`, dann zusätzlich `newId`); `prefixes` nennt den `factPrefix` je Quelle, `proposedPrefixes` die neu
   vorgeschlagenen. Fehlt die Datei: melden, keine IDs raten.
+- `runs/<id>/draft-report.yaml`: von `draft-facts`; `written` = Fakten, die schon in `data/facts/` stehen, `skipped` = Kandidaten ohne Fakt, mit Grund. Fehlt sie, schreibst du alle selbst.
 - `runs/<id>/candidates.yaml`: dort steht die Aussage (`statement`) der Kandidaten; sie wird wortgleich zum `statement` des Fakts.
 - `runs/<id>/text/<quelle>/meta.yaml`: `title` und `releaseDate` (Freigabe der Version) der Quelle.
 - `runs/<id>/auftrag.yaml` (Modus), `sources.yaml` (Version, Hash, Abrufdatum), `scope.yaml` (betroffene Einträge).
@@ -26,6 +27,8 @@ Belegte Fakt-Kandidaten mit `data/` abgleichen und als Entwurf einarbeiten. Der 
 
 ## Arbeitsschritte
 
+0. **Rohentwurf:** Fakten aus `written` schreibst du nicht neu, du prüfst sie; eine Dopplung entfernst du und nennst sie in einer Zeile
+   mit „Weggelassen“. Die `skipped`-Kandidaten bearbeitest du nach 1 bis 6. Hat `draft-facts` Fakten geschrieben, schreibst du `proposal.md` immer.
 1. **Compare:** `change` aus `fact-ids.yaml` übernehmen: `gleich` · `neu` · `abweichend` (Aussage weicht vom Fakt mit
    derselben ID ab; du entscheidest `spec` oder `korrektur` nach Modus des Laufs und Version der Quelle, siehe `spec`) · dazu `entfällt` (Fakt im Bestand,
    in der neuen Version nicht mehr da; das Werkzeug kennt es nicht).
@@ -68,9 +71,8 @@ Im Schritt `fix` läuft diese Prüfung nicht; änderst du dort `data/`, bringst 
 ### IDs der Einträge
 
 Die `id` ist dauerhaft und kommt aus dem `name`, nie aus einem Alias:
-- Komponente, Ablauf: Kebab-Case des `name`: Kleinbuchstaben, ä/ö/ü zu ae/oe/ue, ß zu ss, alles außer a-z0-9 wird `-`
-  (mehrfache zusammengezogen), keine `-` am Anfang und Ende. „Elektronisches Gesundheitskarten-Terminal“ wird
-  `elektronisches-gesundheitskarten-terminal`.
+- Komponente, Ablauf: Kebab-Case des `name` (klein, ä/ö/ü zu ae/oe/ue, ß zu ss, alles außer a-z0-9 wird `-`, mehrfache zusammengezogen,
+  keine `-` am Rand): „Elektronisches Gesundheitskarten-Terminal“ wird `elektronisches-gesundheitskarten-terminal`.
 - Verbindung: `<id-a>-<id-b>` in der Reihenfolge `a`, `b`.
 - Regel: `<id des ersten subject>-<Kurzname aus 2 bis 4 Wörtern>`.
 - Gibt es die ID schon im Bestand (grep), bleibt sie, auch wenn sie dieser Regel nicht folgt.
@@ -104,18 +106,16 @@ mit Link) · `## Geprüft, unverändert:` · `## Geklärt` (mit Fundstelle) · `
 - `followUp` aus `verified.yaml` nimmst du **nicht** auf und bewertest es nicht; es steht unter `## Folgelauf` (Quelle, Abschnitt, Aussage).
 - Jeder belegte Kandidat, der nicht als Fakt in `data/` steht (weggelassene Dopplung, nicht aufgenommene Lücke, nicht berichtigte Abweichung), wird in `proposal.md` mit Kandidaten-ID oder Fakt-ID genannt, unter `## Folgelauf` oder `### Entscheidung` (eine Dopplung in einer Zeile mit „Weggelassen“). Sonst meldet `check --step propose` ihn als fehlend. Nur bei `abweichend` im Modus `spec` mit neuer Version der Quelle genügt die Nennung nicht: neuer Fakt mit `newId` und alter Fakt `entfallen` stehen immer in `data/`.
 - `## Offene Punkte` hat genau drei Unterüberschriften (Ebene 3): `### Entscheidung` (Auslegung), `### Quelle fehlt` (Dokument fehlt im Lauf),
-  `### Datenmodell` (Lücken wie fehlendes `kind`, „Teil von“, Rollen; neue Werte gehören in einen eigenen PR mit Beleg).
-Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst entscheiden.
+  `### Datenmodell` (Lücken wie fehlendes `kind`, „Teil von“, Rollen; neue Werte gehören in einen eigenen PR mit Beleg). Fachliche Fragen (z. B. D13, Konnektor und TI-Gateway) dort nennen, nicht selbst entscheiden.
 
 ## Beispiele
 
 Gut: ID und Präfix wörtlich aus `fact-ids.yaml` (`candidate: K-007, id: F-KT-003`). Schlecht: IDs selbst durchzählen.
-Gut: `spec`: Fakt F-KT-003 `entfallen`, neuer F-KT-014; Komponente `kt` mit `previous:` für den alten Stand.
-Gut: Neuer `kind`-Wert nötig → als Offener Punkt melden, nicht erfinden (eigener PR mit Beleg).
-Gut: Komponente „Konnektor“ → `id: konnektor`; Verbindung `konnektor-ehealth-kartenterminal`. Schlecht: `id` aus dem Alias `Kon`.
-Gut: Regel ab dem späteren Datum von Regel-Quelle und Konnektor. Schlecht: `validFrom` vor dem der Komponente.
-Schlecht: `spec` und `korrektur` in einem Lauf; Dateien löschen; `validUntil` bei einer Korrektur ändern.
-Schlecht: Status `bestätigt` ohne tragenden Fakt. Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.
+Gut: `spec`: Fakt F-KT-003 `entfallen`, neuer F-KT-014; Komponente `kt` mit `previous:`. Neuer `kind`-Wert nötig → Offener Punkt, nicht erfinden.
+Gut: Komponente „Konnektor“ → `id: konnektor`, Verbindung `konnektor-ehealth-kartenterminal`; Regel ab dem späteren Datum von Quelle und Konnektor.
+Schlecht: `id` aus dem Alias `Kon`; `validFrom` vor dem der Komponente.
+Schlecht: `spec` und `korrektur` in einem Lauf; Dateien löschen; `validUntil` bei Korrektur ändern; Status `bestätigt` ohne tragenden Fakt;
+Aussage aus `nicht_belegt` oder `nicht_auffindbar` übernehmen.
 
 ## Abbruchregeln
 

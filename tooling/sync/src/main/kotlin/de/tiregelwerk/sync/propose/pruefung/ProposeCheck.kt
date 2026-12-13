@@ -5,10 +5,10 @@ import de.tiregelwerk.sync.gemeinsam.pruefung.CheckContext
 import de.tiregelwerk.sync.gemeinsam.pruefung.textAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.MODES
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
-import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.listAt
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.propose.umsetzung.KeptCandidate
 import de.tiregelwerk.sync.propose.umsetzung.KeptCandidates
+import de.tiregelwerk.sync.propose.umsetzung.SourceVersions
 import de.tiregelwerk.sync.verify.pruefung.LOCATOR_FIELDS
 import java.io.IOException
 import java.nio.file.Files
@@ -347,11 +347,5 @@ private fun split(
 }
 
 /** Hat [source] laut `sources.yaml` dieselbe Version wie im Bestand? Ohne `sources.yaml` oder ohne den Eintrag: nein (wie bisher). */
-private fun CheckContext.sameVersion(source: String): Boolean {
-    if (!Files.exists(dir.resolve("sources.yaml"))) return false
-    val entry = read("sources.yaml").listAt("sources")?.firstOrNull { it.textAt("id") == source } ?: return false
-
-    fun version(key: String) = entry[key]?.asText()?.trim()?.takeIf { it.isNotEmpty() && it != "null" }
-    val old = version("oldVersion")
-    return old != null && old == version("newVersion")
-}
+private fun CheckContext.sameVersion(source: String): Boolean =
+    Files.exists(dir.resolve("sources.yaml")) && SourceVersions.same(read("sources.yaml"), source)

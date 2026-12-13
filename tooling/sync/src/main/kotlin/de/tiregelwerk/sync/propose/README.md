@@ -6,7 +6,7 @@ berichtigt, und der alte Stand wandert nach `previous`. Was er geändert hat und
 entsteht nur ein Entwurf, erst der Pull Request bringt ihn in den Bestand.
 
 **Eingabe:** `candidates.yaml`, `verified.yaml`, `located.yaml`, `text/`, `auftrag.yaml`, `sources.yaml`, `scope.yaml`, `data/`
-**Ausgabe:** `fact-ids.yaml`, `data/`, `proposal.md`
+**Ausgabe:** `fact-ids.yaml`, `draft-report.yaml`, `data/`, `proposal.md`
 
 Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
@@ -14,8 +14,13 @@ Dateien ohne Pfadangabe liegen unter `runs/<id>/`.
 
 0. In einem Schleifenlauf führt `package-collect` vorher alle Pakete zusammen (`candidates.yaml`, `verified.yaml`, `located.yaml`, `coverage.yaml`); `assign-ids` verlangt das. Ein zweites `package-collect` rechnet den Stand neu.
 1. Script `assign-ids` (`umsetzung/AssignIds.kt`): vergibt die Fakt-IDs deterministisch.
-2. Agent `bearbeiter` (Skill `spec-sync-propose`): gleicht mit dem Bestand ab und schreibt nach `data/`.
-3. `check --step propose` (`pruefung/ProposeCheck.kt`): gleicht den Entwurf mit dem Lauf ab (siehe Prüfung).
+2. Script `draft-facts` (`umsetzung/DraftFacts.kt`): schreibt die mechanischen neuen Fakten nach `data/facts/<source>.yaml`
+   (`id`, `source`, `section`, `statement`, `locator`, `revision: 1`, `lastChange`; nie `status`) und `draft-report.yaml`. Es schreibt nur
+   `change: neu` im Modus `neu` oder im Modus `spec` mit neuer Version. `abweichend`, `gleich`, die Lücke im Modus `korrektur`, `spec` ohne
+   neue Version, eine Aussage über 300 Zeichen und eine vorhandene ID schreibt es nicht, sie stehen mit Grund im Report. Der Bestand bleibt
+   unverändert, eine Wiederholung schreibt nichts doppelt. Aussage, `locator` und IDs kommen unverändert aus dem Lauf, das Werkzeug urteilt nicht.
+3. Agent `bearbeiter` (Skill `spec-sync-propose`): prüft den Rohentwurf, gleicht die übrigen Kandidaten mit dem Bestand ab und schreibt nach `data/`.
+4. `check --step propose` (`pruefung/ProposeCheck.kt`): gleicht den Entwurf mit dem Lauf ab (siehe Prüfung).
 
 ## Modus korrektur: Berichtigen und Lücke füllen
 

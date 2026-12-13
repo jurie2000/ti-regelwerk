@@ -175,4 +175,13 @@ class SyncPlaybookTest {
         val propose = playbook["schritte"].first { it["id"].asText() == "propose" }
         assertEquals("assign-ids", propose["befehl"].asText())
     }
+
+    @Test
+    fun `propose ruft draft-facts nach assign-ids und vor agent-input auf`() {
+        val ablauf = playbook["schritte"].first { it["id"].asText() == "propose" }["ablauf"].map { it.asText() }
+        val assign = ablauf.indexOfFirst { "`assign-ids`" in it }
+        val draft = ablauf.indexOfFirst { "`draft-facts`" in it }
+        val input = ablauf.indexOfFirst { it.startsWith("`agent-input`") }
+        assertTrue(assign in 0 until draft && draft < input, "assign-ids=$assign draft-facts=$draft agent-input=$input")
+    }
 }

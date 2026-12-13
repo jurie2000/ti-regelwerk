@@ -397,4 +397,33 @@ class MainTest {
         assertEquals(1, badBase)
         assertContains(badErr, "--base ist kein einfacher Git-Ref")
     }
+
+    @Test
+    fun `draft-facts schreibt den Fakt, nennt Übersprungene und scheitert ohne fact-ids yaml mit 1`() {
+        val rd = root.resolve("runs/r1").also { it.createDirectories() }
+        rd.resolve("auftrag.yaml").writeText("mode: neu\narea: Test\nkeywords: [a, b, c]\n")
+        rd.resolve("candidates.yaml").writeText(
+            "- {id: K-1, source: gemSpec_KT, section: \"1.1\", quote: alpha, statement: \"Ein Terminal tut alpha.\"}\n" +
+                "- {id: K-2, source: gemSpec_KT, section: \"1.2\", quote: beta, statement: \"Ein Terminal tut beta.\"}\n",
+        )
+        rd.resolve("verified.yaml").writeText(
+            "- {candidate: K-1, verdict: belegt, reason: R., locator: {section: \"1.1\"}}\n" +
+                "- {candidate: K-2, verdict: belegt, reason: R., locator: {section: \"1.2\"}}\n",
+        )
+        val args = arrayOf("draft-facts", "--root", root.toString(), "--run", "r1", "--date", "2026-12-13")
+        val (missing, _, missingErr) = cli(*args)
+        assertEquals(1, missing)
+        assertContains(missingErr, "fact-ids.yaml fehlt")
+        rd.resolve("fact-ids.yaml").writeText(
+            "prefixes: {gemSpec_KT: KT}\nproposedPrefixes: {}\nids:\n" +
+                "  - {candidate: K-1, id: F-KT-001, source: gemSpec_KT, change: neu}\n" +
+                "  - {candidate: K-2, id: F-KT-002, source: gemSpec_KT, change: abweichend}\n",
+        )
+        val (code, out, _) = cli(*args)
+        assertEquals(0, code)
+        assertContains(out, "F-KT-001: geschrieben")
+        assertContains(out, "K-2 (F-KT-002): abweichend")
+        assertContains(root.resolve("data/facts/gemSpec_KT.yaml").readText(), "lastChange: {type: neu, date: 2026-12-13}")
+        assertEquals(2, cli("draft-facts", "--root", root.toString()).first)
+    }
 }
