@@ -186,6 +186,33 @@ class AgentInputTest {
         assertContains(read("extract-input.yaml"), "Einleitung")
     }
 
+    @Test
+    fun `ohne mode im Auftrag gilt die Stichwortauswahl, neu mit leeren Stichworten nimmt alles und sagt es`() {
+        file("auftrag.yaml", "{keywords: [Pairing]}")
+        pairingSource()
+        assertEquals(listOf("2.txt", "3.txt"), sectionFiles(prompt(Agent.EXTRACTOR)), "mode fehlt: wie spec")
+        root.resolve("runs/r1").toFile().deleteRecursively()
+        file("auftrag.yaml", "{mode: neu, keywords: []}")
+        pairingSource()
+        val prompt = prompt(Agent.EXTRACTOR)
+        assertEquals(listOf("1.txt", "2.txt", "3.txt"), sectionFiles(prompt))
+        assertContains(prompt, "Modus neu")
+        assertFalse("Keine Stichworte" in prompt)
+    }
+
+    @Test
+    fun `im Modus neu liefert eine Quelle nur mit skip-Abschnitten nichts, die zweite Quelle ihre Abschnitte`() {
+        file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")
+        file(
+            "text/s/toc.yaml",
+            """sections: [{number: "1", title: Verzeichnis, chars: 1, file: 1.txt, skip: Verzeichnis ohne Anforderung}]""",
+        )
+        file("text/s/requirements.yaml", "requirements: []")
+        file("text/t/toc.yaml", """sections: [{number: "1", title: Einleitung, chars: 1, file: t1.txt}]""")
+        file("text/t/requirements.yaml", "requirements: []")
+        assertEquals(listOf("t1.txt"), sectionFiles(prompt(Agent.EXTRACTOR)))
+    }
+
     /** Quelle `s` mit [n] Abschnitten `1` bis `n`, alle mit dem Stichwort im Titel. */
     private fun manySections(n: Int) {
         file("auftrag.yaml", "{mode: neu, keywords: [Pairing]}")

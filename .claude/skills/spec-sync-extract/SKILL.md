@@ -16,7 +16,7 @@ Aus den Abschnitten der Quellen Aussagen als Fakt-Kandidaten festhalten. Der Age
 
 - `runs/<id>/auftrag.yaml` (Bereich, Stichworte).
 - `runs/<id>/extract-input.yaml` (Werkzeug `agent-input`): das Arbeitspaket dieses Laufs (`package` von `packages`),
-  höchstens 15 Abschnitte, deren Titel oder Anforderungstitel ein Stichwort enthält (Modus `neu`: alle Abschnitte der Quelle, die Stichworte wählen nicht aus). Vorauswahl, mit der du beginnst; Abweichungen nach Arbeitsschritt 1 sind erlaubt.
+  höchstens 15 Abschnitte je Paket, deren Titel oder Anforderungstitel ein Stichwort enthält. Im Modus `neu` wählen die Stichworte nicht aus: Alle Abschnitte der Quelle sind auf die Pakete verteilt, jedes Paket hat höchstens 15. Vorauswahl, mit der du beginnst; Abweichungen nach Arbeitsschritt 1 sind erlaubt.
 - `runs/<id>/text/<quelle>/toc.yaml` und die Abschnittsdateien daneben. Nur diese lesen, nie ganze Dokumente.
 - `runs/<id>/text/<quelle>/requirements.yaml`: alle Anforderungen der Quelle (`id`, `section`, `title`) in Dokumentreihenfolge.
   In `toc.yaml` steht je Abschnitt die Zahl `requirements`.

@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync.review.umsetzung
 
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Refs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles.str
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
@@ -14,10 +15,7 @@ import java.nio.file.Path
  * zählt als gelöschte und neue Datei. `maschinell` hält je Datei die Vorabprüfung der Zeilen 10 bis 12 fest.
  */
 internal object ReviewInput {
-    const val DEFAULT_BASE = "origin/main"
-
-    /** Ein Git-Ref ohne führenden Bindestrich (kein Schalter für `git diff`) und ohne `..` (kein eigener Bereich). */
-    private val BASE = Regex("[A-Za-z0-9][A-Za-z0-9._/-]{0,100}")
+    const val DEFAULT_BASE = Refs.DEFAULT_BASE
     private val PR_NUMBER = Regex("https://github\\.com/[\\w.-]+/[\\w.-]+/pull/(\\d+)")
 
     fun write(
@@ -53,8 +51,7 @@ internal object ReviewInput {
         }
     }
 
-    fun requireBase(base: String) =
-        require(BASE.matches(base) && ".." !in base) { "agent-input: --base ist kein einfacher Git-Ref (ist: ${base.take(40)})" }
+    fun requireBase(base: String) = Refs.requireBase(base)
 
     /** PR-Nummer aus `state.json` des Laufs; vor dem Schritt `pr` gibt es keine. */
     fun pr(dir: Path): Int {

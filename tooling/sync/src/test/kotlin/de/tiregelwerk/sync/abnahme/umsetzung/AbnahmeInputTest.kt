@@ -119,8 +119,8 @@ class AbnahmeInputTest {
     fun `fehlende Dateien des Laufs nennen Datei, Ort und Abhilfe`() {
         ready()
         val stale = "Schritt review bzw. Skill-Schritt 2 zuerst"
-        val noCommit = "Hash von Hand eintragen (eine Zeile), falls review-list die Datei nicht angelegt hat"
-        val session = "die Hauptsitzung legt PR-Text und Gate-Ergebnisse dort ab"
+        val noCommit = "review-list bzw. review-init --pr <pr> ausführen (die Datei wird nie von Hand angelegt)"
+        val session = "erst gates --run r1, dann pr-text --run r1; bei den Hand-Fällen schreibt die Hauptsitzung pr-text.md selbst"
         mapOf(
             "runs/r1/review-stand.yaml" to stale,
             "runs/r1/review-commit.txt" to noCommit,

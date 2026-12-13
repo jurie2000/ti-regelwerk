@@ -8,8 +8,10 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.exists
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -63,6 +65,8 @@ class GatesFileTest {
         assertEquals(emptyList(), red)
         val lines = gatesFile.readLines()
         assertEquals("Stand HEAD $head", lines.first())
+        assertTrue(AbnahmeInput.namesHead(lines.first(), head), "die erste Zeile besteht die Prüfung von agent-input")
+        assertFalse(AbnahmeInput.namesHead(lines.first(), "e".repeat(40)))
         assertContains(lines, "./gradlew check koverXmlReport: grün")
         assertContains(
             lines,
@@ -113,7 +117,91 @@ class GatesFileTest {
         assertEquals(listOf("./gradlew :tooling:gates:coverage -Pbase=origin/main"), red)
         assertContains(gatesFile.readText(), "rot (Exit -1)")
         assertContains(gatesFile.readText(), "gradlew fehlt")
-        assertContains(gatesFile.readLines(), "Datenlint: Teil des Validators (data/ geändert), Ergebnis wie dort")
+        assertContains(gatesFile.readLines(), "Datenlint: Teil des Validators (data/ geändert), Validator grün")
+    }
+
+    @Test
+    fun `der Datenlint-Eintrag folgt dem Ergebnis des Validators`() {
+        root.resolve("runs/r1").createDirectories()
+        val red =
+            GatesFile.run(
+                root,
+                "r1",
+                "origin/main",
+                runner(dataDiff = "data/x.yaml\n") { cmd ->
+                    ProcResult(
+                        if (":tooling:validate:run" in
+                            cmd
+                        ) {
+                            1
+                        } else {
+                            0
+                        },
+                        "",
+                        "",
+                    )
+                },
+            )
+        assertEquals(listOf("./gradlew :tooling:validate:run --args=\". --base origin/main\""), red)
+        assertContains(gatesFile.readLines(), "Datenlint: Teil des Validators (data/ geändert), Validator rot")
+    }
+
+    @Test
+    fun `eine alte gates txt wird bei einem Abbruch entfernt und beim nächsten Lauf ersetzt`() {
+        gatesFile.parent.createDirectories()
+        gatesFile.writeText("Stand HEAD alt\n")
+        assertThrows<IllegalArgumentException> { GatesFile.run(root, "r1", "origin/main", runner(dirty = " M x\n")) }
+        assertFalse(gatesFile.exists(), "kein Stand eines früheren HEAD")
+        gatesFile.parent.createDirectories()
+        gatesFile.writeText("Stand HEAD alt\n")
+        assertThrows<IllegalArgumentException> { GatesFile.run(root, "r1", "--x", runner()) }
+        assertFalse(gatesFile.exists())
+        GatesFile.run(root, "r1", "origin/main", runner())
+        assertEquals("Stand HEAD $head", gatesFile.readLines().first())
+    }
+
+    @Test
+    fun `andere Basis, kurze Ausgabe, Abdeckung nur aus stdout`() {
+        root.resolve("runs/r1").createDirectories()
+        val red =
+            GatesFile.run(
+                root,
+                "r1",
+                "release/1.2",
+                runner { cmd ->
+                    when {
+                        cmd.contains("check") -> ProcResult(2, "out1\n\n", "")
+                        ":tooling:gates:coverage" in cmd -> ProcResult(0, "", "Abdeckung auf stderr\n")
+                        else -> ProcResult(0, "", "")
+                    }
+                },
+            )
+        assertEquals(listOf("./gradlew check koverXmlReport"), red)
+        assertTrue(calls.any { it[0] == "git" && it[1] == "diff" && "release/1.2...HEAD" in it })
+        assertContains(calls.first { ":tooling:gates:coverage" in it }, "-Pbase=release/1.2")
+        val lines = gatesFile.readLines()
+        assertContains(lines, "./gradlew check koverXmlReport: rot (Exit 2)")
+        assertContains(lines, "  out1")
+        assertTrue(lines.none { it.isBlank() }, "keine Leerzeilen im Auszug")
+        assertContains(lines, "./gradlew :tooling:gates:coverage -Pbase=release/1.2: grün")
+    }
+
+    @Test
+    fun `scheitert git rev-parse oder git diff, bricht gates ab, ohne Gates zu starten und ohne Datei`() {
+        root.resolve("runs/r1").createDirectories()
+        for (failing in listOf("rev-parse", "diff")) {
+            val fake =
+                Runner { _, cmd ->
+                    calls += cmd
+                    if (cmd[0] == "git" && cmd[1] == failing) ProcResult(128, "", "fatal") else ProcResult(0, "", "")
+                }
+            assertContains(
+                assertThrows<IllegalArgumentException> { GatesFile.run(root, "r1", "origin/main", fake) }.message!!,
+                "git $failing",
+            )
+            assertFalse(gatesFile.exists())
+        }
+        assertTrue(calls.none { it[0] == "./gradlew" })
     }
 
     @Test

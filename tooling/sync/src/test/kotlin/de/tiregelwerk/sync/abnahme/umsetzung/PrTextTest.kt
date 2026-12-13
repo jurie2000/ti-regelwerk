@@ -1,5 +1,6 @@
-package de.tiregelwerk.sync.pr.umsetzung
+package de.tiregelwerk.sync.abnahme.umsetzung
 
+import de.tiregelwerk.sync.pr.umsetzung.Pr
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
@@ -64,6 +65,87 @@ class PrTextTest {
     fun `ohne Befunde steht Keine Befunde`() {
         setup(findings = "  []\n")
         assertContains(PrText.run(root, "r1").readText(), "Keine Befunde.")
+    }
+
+    private fun answer(antworten: String) =
+        put("runs/r1/review-answer.yaml", "checkliste:\n  - {eintrag: a, antworten: {$antworten}}\nbefunde: []\n")
+
+    private fun failure() = assertThrows<IllegalArgumentException> { PrText.run(root, "r1") }.message!!
+
+    @Test
+    fun `ein unbekannter Wert in der Checkliste bricht ab, ohne den Wert zu wiederholen`() {
+        setup()
+        answer("1: vielleicht")
+        failure().also {
+            assertContains(it, "Zeile 1 hat keinen gültigen Wert")
+            assertFalse("vielleicht" in it)
+        }
+        answer("1: okay")
+        assertContains(failure(), "Zeile 1 hat keinen gültigen Wert")
+        answer("1: befundlos")
+        assertContains(failure(), "Zeile 1 hat keinen gültigen Wert")
+        answer("1: ''")
+        assertContains(failure(), "Zeile 1 hat keinen gültigen Wert")
+        answer("1: null")
+        assertContains(failure(), "Zeile 1 hat keinen gültigen Wert")
+    }
+
+    @Test
+    fun `Zeilen außerhalb 1 bis 14 und Schlüssel ohne Zahl brechen ab, gültige Werte zählen genau`() {
+        setup()
+        answer("1: ok, 99: ok")
+        assertContains(failure(), "Zeile 99 gehört zu keiner Sicht")
+        answer("1: ok, x: ok")
+        assertContains(failure(), "Zeile x gehört zu keiner Sicht")
+        answer("1: ok, 2: befund, 3: befund B-01, 4: nicht betroffen")
+        val text = PrText.run(root, "r1").readText()
+        assertContains(text, "- belege: ok 1, befund 2, nicht betroffen 0")
+        assertContains(text, "- einheitlichkeit: ok 0, befund 0, nicht betroffen 1")
+    }
+
+    @Test
+    fun `Befunde mit unbekannter oder fehlender schwere oder status brechen ab`() {
+        for (finding in listOf(
+            "{id: B-01, schwere: kritisch, status: behoben}",
+            "{id: B-01, schwere: hoch, status: erledigt}",
+            "{id: B-01, schwere: hoch}",
+            "{id: B-01, status: offen}",
+        )) {
+            setup(findings = "  - $finding\n")
+            assertContains(failure(), "Befund 1: schwere oder status fehlt oder ist unbekannt")
+        }
+    }
+
+    @Test
+    fun `der letzte Prüfbericht-Marker zählt, eine Überschrift ohne Trenner ist kein Bericht`() {
+        setup()
+        put("runs/r1/pr-body.md", "## Fakten\n\nalt\n\n---\n\n## Prüfbericht\n\nalter Bericht\n\n---\n\n## Prüfbericht\n\nneuer Bericht\n")
+        val text = PrText.run(root, "r1").readText()
+        assertTrue(text.trimEnd().endsWith("neuer Bericht"))
+        assertFalse("alter Bericht" in text)
+        put("runs/r1/pr-body.md", "## Fakten\n\nalt\n\n## Prüfbericht\n\nohne Trenner\n")
+        assertContains(failure(), "keinen Prüfbericht")
+    }
+
+    @Test
+    fun `Pr joinReport und reportOf sind Gegenstücke`() {
+        val report = "## Prüfbericht\n\nBericht"
+        assertEquals(report, Pr.reportOf(Pr.joinReport("## Fakten\n\nx", report + "\n")))
+        assertEquals(null, Pr.reportOf("## Fakten\n\nohne"))
+    }
+
+    @Test
+    fun `eine Checkliste ohne antworten steht als Keine Antworten, MAX_BODY passt genau und ein Zeichen mehr nicht`() {
+        setup()
+        put("runs/r1/review-answer.yaml", "checkliste:\n  - {eintrag: a}\nbefunde: []\n")
+        assertContains(PrText.run(root, "r1").readText(), "Keine Antworten in review-answer.yaml.")
+        setup()
+        put("runs/r1/proposal.md", "x")
+        val fixed = PrText.run(root, "r1").readText().length - 1
+        put("runs/r1/proposal.md", "x".repeat(Pr.MAX_BODY - fixed))
+        assertEquals(Pr.MAX_BODY, PrText.run(root, "r1").readText().length)
+        put("runs/r1/proposal.md", "x".repeat(Pr.MAX_BODY - fixed + 1))
+        assertContains(failure(), "PR-Text zu lang")
     }
 
     @Test

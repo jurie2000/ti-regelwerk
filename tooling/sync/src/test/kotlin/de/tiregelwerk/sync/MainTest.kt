@@ -1,6 +1,7 @@
 package de.tiregelwerk.sync
 
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -113,6 +114,31 @@ class MainTest {
         assertEquals(1, code2)
         assertContains(err2, "proposal.md fehlt")
         assertEquals(2, cli("gates", "--root", "$root").first, "--run ist Pflicht")
+    }
+
+    @Test
+    fun `gates meldet rote Gates als Fehler mit Namen, grüne mit dem Pfad der Datei`() {
+        assertEquals("Gates grün: runs/r1/abnahme/gates.txt", gatesOutcome("r1", emptyList()))
+        val message = assertThrows<IllegalArgumentException> { gatesOutcome("r1", listOf("check", "validate")) }.message!!
+        assertContains(message, "gates: rot: check; validate")
+        assertContains(message, "runs/r1/abnahme/gates.txt")
+    }
+
+    @Test
+    fun `pr-text schreibt die Datei und nennt den Pfad`() {
+        root.resolve("runs/r1").createDirectories()
+        root.resolve("review").createDirectories()
+        root.resolve("runs/r1/proposal.md").writeText("## Fakten\n\nx\n")
+        root.resolve("runs/r1/pr-body.md").writeText("## Fakten\n\nx\n\n---\n\n## Prüfbericht\n\nBericht\n")
+        root.resolve("runs/r1/state.json").writeText("""{"pr": "https://github.com/o/r/pull/5"}""")
+        root.resolve("review/5.yaml").writeText("pr: 5\nbefunde: []\n")
+        root.resolve("runs/r1/review-answer.yaml").writeText("checkliste:\n  - {eintrag: a, antworten: {1: ok}}\nbefunde: []\n")
+        val (code, out, _) = cli("pr-text", "--root", "$root", "--run", "r1")
+        assertEquals(0, code)
+        assertContains(out, "abnahme/pr-text.md")
+        val text = root.resolve("runs/r1/abnahme/pr-text.md").readText()
+        assertContains(text, "- belege: ok 1, befund 0, nicht betroffen 0")
+        assertContains(text, "Keine Befunde.")
     }
 
     @Test

@@ -24,6 +24,9 @@ import java.nio.file.Path
  * zugeordnet, ohne diese Datei über die Aussage (bei `teilweise` über `suggestedStatement`); Neues ohne Beleg steht unter „Was prüfen?“.
  */
 object Report {
+    /** Überschrift des Prüfberichts; `Pr.reportOf` findet den Bericht im PR-Text daran. */
+    internal const val HEADING = "## Prüfbericht"
+
     private val REJECTED = setOf("nicht_belegt", "nicht_auffindbar")
 
     /**
@@ -50,7 +53,7 @@ object Report {
                 .ifEmpty { "–" }
         val verdicts = d.links.groupingBy { it.verdict }.eachCount()
         val answeredCount = d.questions.count { isAnswered(it.second) }
-        return "## Prüfbericht\n\n" +
+        return "$HEADING\n\n" +
             "- **Modus:** ${d.auftrag.str("mode")} · **Bereich:** ${d.auftrag.str("area").orEmpty()} · **Lauf:** ${d.runId}\n" +
             "- **Quellen:** $quellen\n" +
             "- **Zahlen:** Kandidaten ${d.candidates.size} · belegt ${verdicts["belegt"] ?: 0} · " +

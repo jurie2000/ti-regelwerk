@@ -24,6 +24,8 @@ Nennt die Hauptsitzung einen Worktree-Pfad, gelten alle Pfade in diesem Text unt
 
 Arbeite nach dem Skill `spec-sync-propose` und den Regeln in `CLAUDE.md`.
 
+- Im Schritt `fix` bringst du `runs/<id>/proposal.md` nach deinen Änderungen auf den neuen Stand (Zahlen, Fakten, Modell-Einträge,
+  der Abschnitt „Geprüft, unverändert“); die Überschriften bleiben. Daraus baut das Werkzeug `pr-text` den PR-Text. Änderst du nichts, bleibt die Datei unverändert.
 - Fakt-IDs und `factPrefix` kommen aus `runs/<id>/fact-ids.yaml` (Werkzeug `assign-ids`). Übernimm sie unverändert,
   vergib keine eigenen IDs. Fehlt die Datei, melde das, statt IDs zu raten.
 - Prüfe dein Ergebnis mit `./gradlew check --offline` und dem Validator mit PR-Modus (`./gradlew :tooling:validate:run --args=". --base origin/main" --offline`); im Worktree mit `-p <absoluter Worktree-Pfad>` (nennt die Hauptsitzung).

@@ -2,10 +2,10 @@ package de.tiregelwerk.sync.abnahme.umsetzung
 
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Git
 import de.tiregelwerk.sync.gemeinsam.umsetzung.ProcResult
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Refs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Runner
 import de.tiregelwerk.sync.gemeinsam.umsetzung.SystemRunner
-import de.tiregelwerk.sync.review.umsetzung.ReviewInput
 import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Duration
@@ -34,9 +34,12 @@ internal object GatesFile {
         base: String,
         runner: Runner = LONG,
     ): List<String> {
-        ReviewInput.requireBase(base)
         val dir = RunFiles.runDir(root, runId)
         require(dir.isDirectory()) { "Lauf fehlt: $dir" }
+        val out = dir.resolve(AbnahmeInput.DIR).createDirectories()
+        // Bricht der Lauf unten ab, darf keine Datei eines früheren HEAD liegen bleiben.
+        Files.deleteIfExists(out.resolve(AbnahmeInput.GATES))
+        Refs.requireBase(base)
         val git = Git(runner, "gates")
         require(git.ok(root, "status", "--porcelain", "--untracked-files=no").isBlank()) {
             "gates: uncommittete Änderungen an versionierten Dateien in $root: erst committen, die Ergebnisse gelten für HEAD"
@@ -53,10 +56,12 @@ internal object GatesFile {
                     gradle + listOf(":tooling:validate:run", "--args=. --base $base"),
                 ),
             )
-        val lines = mutableListOf("Stand HEAD $head")
+        val lines = mutableListOf("${AbnahmeInput.HEAD_LINE_PREFIX}$head")
         val red = mutableListOf<String>()
+        var validator = ""
         for (gate in gates) {
             val result = runCatching { runner.run(root, gate.cmd) }.getOrElse { ProcResult(-1, "", it.message.orEmpty()) }
+            if (gate === gates.last()) validator = if (result.exit == 0) "grün" else "rot"
             if (result.exit == 0) {
                 val coverage = result.out.lines().firstOrNull { it.startsWith("Abdeckung") }
                 lines += "${gate.name}: grün" + (coverage?.let { ", $it" } ?: "")
@@ -73,12 +78,11 @@ internal object GatesFile {
         }
         lines +=
             if (dataChanged) {
-                "Datenlint: Teil des Validators (data/ geändert), Ergebnis wie dort"
+                "Datenlint: Teil des Validators (data/ geändert), Validator $validator"
             } else {
                 "Datenlint: nicht betroffen, der PR ändert nichts in data/"
             }
         lines += "Benchmark: CI-Job validate, nicht lokal"
-        val out = dir.resolve(AbnahmeInput.DIR).createDirectories()
         Files.writeString(out.resolve(AbnahmeInput.GATES), lines.joinToString("\n") + "\n")
         return red
     }

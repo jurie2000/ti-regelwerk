@@ -1,5 +1,6 @@
 package de.tiregelwerk.sync.ablauf.umsetzung
 
+import com.fasterxml.jackson.databind.JsonNode
 import com.fasterxml.jackson.module.kotlin.readValue
 import de.tiregelwerk.sync.abnahme.umsetzung.AbnahmeInput
 import de.tiregelwerk.sync.extract.umsetzung.PackageState
@@ -121,9 +122,10 @@ object AgentInput {
         dir: Path,
         paket: Int,
     ): List<String> {
-        val keywords = keywords(required(dir, RunFiles.AUFTRAG))
+        val auftrag = RunFiles.auftrag(required(dir, RunFiles.AUFTRAG))
+        val keywords = keywords(auftrag)
         // Eine neue Quelle wird ganz gelesen: Stichworte würden Abschnitte mit Anforderungen auslassen.
-        val whole = RunFiles.auftrag(required(dir, RunFiles.AUFTRAG))["mode"]?.asText() == "neu"
+        val whole = auftrag["mode"]?.asText() == "neu"
         val text = dir.resolve("text")
         require(text.isDirectory()) { "text/ fehlt in $dir (sections zuerst ausführen)" }
         val sources = text.listDirectoryEntries().filter { it.isDirectory() }.sortedBy { it.name }
@@ -162,8 +164,8 @@ object AgentInput {
     ) = listOf("Abschnitte nach Stichworten:") +
         sections.map { "- ${text.resolve(it.source).resolve(it.file)}" }.ifEmpty { listOf("- keine (aus toc.yaml wählen)") }
 
-    private fun keywords(auftrag: Path): List<String> {
-        val keywords = RunFiles.auftrag(auftrag)["keywords"]
+    private fun keywords(auftrag: JsonNode): List<String> {
+        val keywords = auftrag["keywords"]
         require(keywords != null && keywords.isArray) { "auftrag.yaml: keywords fehlt oder ist keine Liste" }
         return keywords.map { it.asText().lowercase() }.filter { it.isNotBlank() }
     }

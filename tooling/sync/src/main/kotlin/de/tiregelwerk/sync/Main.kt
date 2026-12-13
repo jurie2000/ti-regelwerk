@@ -9,19 +9,19 @@ import de.tiregelwerk.sync.ablauf.umsetzung.PackageLoop
 import de.tiregelwerk.sync.ablauf.umsetzung.Pipeline
 import de.tiregelwerk.sync.ablauf.umsetzung.Split
 import de.tiregelwerk.sync.abnahme.umsetzung.GatesFile
+import de.tiregelwerk.sync.abnahme.umsetzung.PrText
 import de.tiregelwerk.sync.discover.umsetzung.Discover
 import de.tiregelwerk.sync.discover.umsetzung.Discoverer
 import de.tiregelwerk.sync.extract.pruefung.Coverage
 import de.tiregelwerk.sync.fetch.umsetzung.Fetch
 import de.tiregelwerk.sync.gemeinsam.umsetzung.Fetcher
+import de.tiregelwerk.sync.gemeinsam.umsetzung.Refs
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunFiles
 import de.tiregelwerk.sync.gemeinsam.umsetzung.RunStateStore
 import de.tiregelwerk.sync.klaeren.umsetzung.Find
 import de.tiregelwerk.sync.pr.umsetzung.Pr
-import de.tiregelwerk.sync.pr.umsetzung.PrText
 import de.tiregelwerk.sync.propose.umsetzung.AssignIds
 import de.tiregelwerk.sync.review.umsetzung.ReviewInit
-import de.tiregelwerk.sync.review.umsetzung.ReviewInput
 import de.tiregelwerk.sync.review.umsetzung.ReviewList
 import de.tiregelwerk.sync.scope.umsetzung.Scope
 import de.tiregelwerk.sync.scope.umsetzung.summary
@@ -208,9 +208,8 @@ internal val COMMANDS =
             },
         "gates" to
             Command(listOf("run"), listOf("base", "root")) { o, out ->
-                val red = GatesFile.run(root(o).toAbsolutePath().normalize(), o.getValue("run"), o["base"] ?: ReviewInput.DEFAULT_BASE)
-                require(red.isEmpty()) { "gates: rot: ${red.joinToString("; ")} (Ergebnis in runs/${o.getValue("run")}/abnahme/gates.txt)" }
-                out.println("Gates grün: runs/${o.getValue("run")}/abnahme/gates.txt")
+                val runId = o.getValue("run")
+                out.println(gatesOutcome(runId, GatesFile.run(root(o).toAbsolutePath().normalize(), runId, o["base"] ?: Refs.DEFAULT_BASE)))
             },
         "pr-text" to
             Command(listOf("run"), listOf("root")) { o, out ->
@@ -222,6 +221,15 @@ internal val COMMANDS =
                 out.println(AgentInput.run(root(o), o.getValue("run"), Agent.of(o.getValue("agent")), paket, base = o["base"]))
             },
     )
+
+/** Meldung zu den Ergebnissen von `gates`: bei roten Gates ein Fehler (Exit 1), sonst die Erfolgsmeldung. */
+internal fun gatesOutcome(
+    runId: String,
+    red: List<String>,
+): String {
+    require(red.isEmpty()) { "gates: rot: ${red.joinToString("; ")} (Ergebnis in runs/$runId/abnahme/gates.txt)" }
+    return "Gates grün: runs/$runId/abnahme/gates.txt"
+}
 
 private fun root(o: Map<String, String>) = Path.of(o["root"] ?: ".")
 
