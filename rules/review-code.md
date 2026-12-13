@@ -73,5 +73,6 @@ Das Repo ist öffentlich und ruft Dokumente aus dem Netz ab.
 
 ### Agents und Skills
 - [ ] Lesende Agents können nicht schreiben (Hook in
-      `.claude/hooks/agent-guard.py`, Test in `AgentsTest.kt`).
+      `.claude/hooks/agent-guard.py`, Test in `AgentsTest.kt`). Ausnahme:
+      Der `pruefer` schreibt nur seine Antwort `review-answer.yaml`.
 - [ ] Kein Agent hat Netz, `git push` oder `gh`, außer es steht im Konzept.
